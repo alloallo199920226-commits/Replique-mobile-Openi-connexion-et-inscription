@@ -1,0 +1,85 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Link, useLocation } from 'wouter';
+import { ArrowLeft, Bell, House, LayoutGrid, Users, User } from 'lucide-react';
+
+export const BASE = import.meta.env.BASE_URL;
+export const photo = (n: string) => `${BASE}photos/${n}`;
+export function RouteScrollReset() {
+  const [location] = useLocation();
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [location]);
+  return null;
+}
+export function useTitle(t: string) {
+  useEffect(() => { document.title = `${t} — Openi (démo visuelle)`;
+    let m = document.querySelector('meta[name=description]'); if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'description'); document.head.appendChild(m); }
+    m.setAttribute('content', `${t} : démonstration visuelle Openi, sans données réelles.`); }, [t]);
+}
+export function Demo({ text = 'Démo visuelle : montants illustratifs, aucune opération réelle.' }: { text?: string }) {
+  return <p className="demo" data-testid="text-demo">{text}</p>;
+}
+export function Page({ title, theme = '', back = '/my', nav = false, right, children }: { title: string; theme?: string; back?: string; nav?: boolean; right?: ReactNode; children: ReactNode }) {
+  useTitle(title);
+  return (
+    <div className={`page ${theme} ${nav ? '' : 'nonav'}`}>
+      <header className="hdr">
+        <Link href={back} className="ib" aria-label="Retour" data-testid="link-back"><ArrowLeft size={22} /></Link>
+        <h1>{title}</h1>
+        <span style={{ minWidth: 40 }}>{right}</span>
+      </header>
+      {children}
+      {nav && <BottomNav />}
+    </div>
+  );
+}
+export function BottomNav() {
+  const [loc] = useLocation();
+  const items = [['/home', 'Accueil', House], ['/products', 'Produit', LayoutGrid], ['/team', 'Équipe', Users], ['/my', 'Moi', User]] as const;
+  return (
+    <nav className="nav" aria-label="Navigation principale">
+      {items.map(([h, l, I]) => {
+        const on = loc === h || (h === '/home' && (loc === '/' || loc === '/notifications'));
+        return <Link key={h} href={h} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} data-testid={`nav-${l}`}><I size={24} /><span>{l}</span></Link>;
+      })}
+    </nav>
+  );
+}
+export const BellBtn = ({ onClick }: { onClick: () => void }) => <button className="ib" onClick={onClick} aria-label="Notifications" data-testid="button-bell"><Bell size={22} /></button>;
+
+export function Modal({ onClose, label, children }: { onClose: () => void; label: string; children: ReactNode }) {
+  const dialog = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    if (!dialog.current?.contains(document.activeElement)) dialog.current?.focus();
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); close.current(); }
+      if (e.key !== 'Tab' || !dialog.current) return;
+      const elements = Array.from(dialog.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(el => el.offsetParent !== null);
+      const first = elements[0], last = elements[elements.length - 1];
+      if (!first) { e.preventDefault(); dialog.current.focus(); }
+      else if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { e.preventDefault(); last?.focus(); }
+      else if (!e.shiftKey && (document.activeElement === last || document.activeElement === dialog.current)) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', k);
+    return () => { document.removeEventListener('keydown', k); document.body.style.overflow = previousOverflow; if (prev?.isConnected) prev.focus(); };
+  }, []);
+  return (
+    <div className="ov" onClick={onClose} data-testid="overlay">
+      <div ref={dialog} tabIndex={-1} className="dlg" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>{children}</div>
+    </div>
+  );
+}
+export function Notice({ title, text, onClose }: { title: string; text: string; onClose: () => void }) {
+  return (
+    <Modal onClose={onClose} label={title}>
+      <div className="body" style={{ paddingTop: 20 }}>
+        <h2 style={{ margin: '0 0 8px', fontSize: 18 }}>{title}</h2><p>{text}</p>
+        <button autoFocus className="btn full" onClick={onClose} data-testid="button-close-notice">OK</button>
+      </div>
+      <div style={{ height: 16 }} />
+    </Modal>
+  );
+}
