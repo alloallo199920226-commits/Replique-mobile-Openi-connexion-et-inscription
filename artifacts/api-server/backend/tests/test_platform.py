@@ -1,0 +1,441 @@
+"""Integration tests in a disposable PostgreSQL schema. No external HTTP calls."""
+import contextlib
+import json
+import os
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from unittest import TestCase, main
+from unittest.mock import patch
+from uuid import uuid4
+import psycopg
+from psycopg import sql
+
+from backend.app import app
+from backend.db import transaction, row, rows, balance, uid
+from backend.accounting import approve_deposit, admin_adjust
+from backend import sonarapay
+from backend.security import normalize, password_hash, digest, CLIENT_COOKIE, ADMIN_COOKIE
+
+HEADERS = {"X-Openi-Request": "1", "Origin": "https://localhost"}
+PASSWORD = "test-only-password-12345"
+ADMIN_PASSWORD = "test-only-admin-password-123456"
+CONTRACT = {"create_fields": {"amount": "amount", "currency": "currency", "operator": "operator",
+                             "phone": "phone", "description": "description"}, "idempotency_header": "Idempotency-Key",
+            "otp_path": "/api/public/v1/payments/{reference}/otp", "otp_field": "otp"}
+
+
+class FakeResponse:
+    def __init__(self, body, status=200, content_type="application/json"):
+        self.body, self.status_code = body, status
+        self.ok = 200 <= status < 300
+        self.headers = {"Content-Type": content_type}
+
+    def json(self):
+        return self.body
+
+
+class PlatformTests(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.real_connect = psycopg.connect
+        cls.schema = "test_openi_" + uuid4().hex
+        with cls.real_connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+            conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(cls.schema)))
+            conn.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(cls.schema)))
+            conn.execute((Path(__file__).parents[1] / "migrations/001_initial.sql").read_text())
+
+        def isolated_connect(*args, **kwargs):
+            kwargs["options"] = f"-c search_path={cls.schema}"
+            return cls.real_connect(*args, **kwargs)
+
+        cls.connection_patch = patch("psycopg.connect", isolated_connect)
+        cls.connection_patch.start()
+        cls.environment_patch = patch.dict(os.environ, {
+            "ADMIN_ACCESS_PASSWORD": ADMIN_PASSWORD, "SONARAPAY_KEY": "test-key-never-real",
+            "SONARAPAY_CONTRACT": json.dumps(CONTRACT), "OPENI_DISABLE_RECONCILER": "1",
+        })
+        cls.environment_patch.start()
+        app.config["TESTING"] = True
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.connection_patch.stop()
+        cls.environment_patch.stop()
+        with cls.real_connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(cls.schema)))
+
+    def setUp(self):
+        with transaction() as conn:
+            conn.execute("""TRUNCATE op_audit,op_admin_operations,op_purchases,op_vip,op_resources,
+                op_wallets,op_payment_requests,op_first_deposits,op_deposits,op_ledger,op_sessions,
+                op_attempts,op_users RESTART IDENTITY CASCADE""")
+        self.client = app.test_client()
+        self.counter = 0
+
+    def req(self, method, path, data=None, client=None, headers=None):
+        return (client or self.client).open("/api" + path, method=method, json=data or {},
+                                           base_url="https://localhost", headers=HEADERS if headers is None else headers)
+
+    def register(self, country="+228", sponsor=None, client=None):
+        self.counter += 1
+        length = {"+228": 8, "+225": 10, "+229": 10, "+226": 8, "+227": 8, "+237": 9}[country]
+        phone = ("01" + str(self.counter).zfill(8)) if country == "+229" else str(self.counter).zfill(length)
+        data = {"country": country, "phone": phone, "password": PASSWORD}
+        if sponsor:
+            data["referral_code"] = sponsor["referral_code"]
+        response = self.req("POST", "/auth/register", data, client=client)
+        self.assertEqual(response.status_code, 201, response.json)
+        return response.json
+
+    def admin(self):
+        client = app.test_client()
+        response = self.req("POST", "/admin/session", {"password": ADMIN_PASSWORD}, client=client)
+        self.assertEqual(response.status_code, 200, response.json)
+        return client
+
+    def test_registration_six_countries_atomic_bonus(self):
+        for code in ("+228", "+225", "+229", "+226", "+227", "+237"):
+            account = self.register(code)
+            self.assertEqual(account["balance"], 2300)
+            self.assertTrue(account["phone"].startswith(code))
+        with transaction() as conn:
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_users")["n"], 6)
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_ledger WHERE kind='bonus'")["n"], 6)
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_sessions")["n"], 6)
+
+    def test_invalid_duplicate_referral_no_partial_account(self):
+        account = self.register()
+        data = {"country": "+228", "phone": account["phone"], "password": PASSWORD}
+        self.assertEqual(self.req("POST", "/auth/register", data).status_code, 409)
+        data["phone"] = "1234"
+        self.assertEqual(self.req("POST", "/auth/register", data).status_code, 400)
+        data.update(phone="12345678", referral_code="missing")
+        self.assertEqual(self.req("POST", "/auth/register", data).status_code, 400)
+        with transaction() as conn:
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_users")["n"], 1)
+
+    def test_registration_rollback_if_session_fails(self):
+        with patch("backend.accounts.create_session", side_effect=RuntimeError("test-only-session-failure")):
+            response = self.req("POST", "/auth/register", {"country": "+228", "phone": "12345678", "password": PASSWORD})
+            self.assertEqual(response.status_code, 500)
+        with transaction() as conn:
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_users")["n"], 0)
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_ledger")["n"], 0)
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_sessions")["n"], 0)
+
+    def test_password_hash_cookie_logout_expiry(self):
+        account = self.register()
+        with transaction() as conn:
+            user = row(conn, "SELECT * FROM op_users WHERE id=%s", (account["id"],))
+            self.assertNotEqual(user["password_hash"], PASSWORD)
+            self.assertEqual(len(user["password_hash"]), 64)
+        self.assertEqual(self.req("POST", "/auth/logout").status_code, 200)
+        self.assertEqual(self.req("GET", "/me").status_code, 401)
+        wrong = self.req("POST", "/auth/login", {"country": "+228", "phone": account["phone"], "password": "incorrect-password"})
+        self.assertEqual(wrong.status_code, 401)
+        good = self.req("POST", "/auth/login", {"country": "+228", "phone": account["phone"], "password": PASSWORD, "remember": True})
+        self.assertEqual(good.status_code, 200)
+        cookie = good.headers.get("Set-Cookie")
+        for flag in ("Secure", "HttpOnly", "SameSite=Lax", "Path=/"):
+            self.assertIn(flag, cookie)
+        with transaction() as conn:
+            days = row(conn, "SELECT extract(epoch FROM expires_at-created_at)/86400 AS days FROM op_sessions LIMIT 1")["days"]
+            self.assertGreater(float(days), 6.99)
+            conn.execute("UPDATE op_sessions SET expires_at=now()-interval '1 day'")
+        self.assertEqual(self.req("GET", "/me").status_code, 401)
+
+    def test_failures_rate_limited_db(self):
+        account = self.register()
+        data = {"country": "+228", "phone": account["phone"], "password": "incorrect-password"}
+        for _ in range(8):
+            self.assertEqual(self.req("POST", "/auth/login", data).status_code, 401)
+        self.assertEqual(self.req("POST", "/auth/login", data).status_code, 429)
+        with transaction() as conn:
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_attempts WHERE scope='login-phone'")["n"], 8)
+
+    def test_csrf_methods_and_json(self):
+        self.assertEqual(self.req("POST", "/auth/register", {}, headers={}).status_code, 403)
+        self.assertEqual(self.req("POST", "/auth/register", {}, headers={"X-Openi-Request": "1", "Origin": "https://evil.example"}).status_code, 403)
+        self.assertEqual(self.req("PUT", "/countries", {}).status_code, 405)
+        response = self.client.post("/api/auth/login", base_url="https://localhost", data="x", headers={"X-Openi-Request": "1"})
+        self.assertEqual(response.status_code, 415)
+
+    def test_admin_independence_and_missing_secret(self):
+        self.register()
+        self.assertEqual(self.req("GET", "/admin/summary").status_code, 401)
+        with patch.dict(os.environ, {"ADMIN_ACCESS_PASSWORD": ""}):
+            self.assertEqual(self.req("POST", "/admin/session", {"password": ADMIN_PASSWORD}).status_code, 503)
+        admin = self.admin()
+        self.assertEqual(self.req("GET", "/admin/summary", client=admin).json["users"], 1)
+        self.assertEqual(self.req("GET", "/me", client=admin).status_code, 401)
+        with patch.dict(os.environ, {"ADMIN_ACCESS_PASSWORD": "new-test-admin-secret-rotated"}):
+            self.assertEqual(self.req("GET", "/admin/summary", client=admin).status_code, 401)
+
+    def test_admin_five_failures(self):
+        for _ in range(5):
+            self.assertEqual(self.req("POST", "/admin/session", {"password": "wrong-admin-password"}).status_code, 401)
+        self.assertEqual(self.req("POST", "/admin/session", {"password": ADMIN_PASSWORD}).status_code, 429)
+
+    def test_admin_block_revokes_and_unblock(self):
+        account, admin = self.register(), self.admin()
+        response = self.req("PATCH", f"/admin/users/{account['id']}", {"blocked": True}, client=admin)
+        self.assertEqual(response.status_code, 200, response.json)
+        self.assertEqual(self.req("GET", "/me").status_code, 401)
+        login = {"country": "+228", "phone": account["phone"], "password": PASSWORD}
+        self.assertEqual(self.req("POST", "/auth/login", login).status_code, 403)
+        self.req("PATCH", f"/admin/users/{account['id']}", {"blocked": False, "banned": True}, client=admin)
+        self.assertEqual(self.req("POST", "/auth/login", login).status_code, 403)
+        self.req("PATCH", f"/admin/users/{account['id']}", {"banned": False, "withdrawals_blocked": True}, client=admin)
+        self.assertEqual(self.req("POST", "/auth/login", login).status_code, 200)
+
+    def test_first_deposit_commissions_only(self):
+        a = self.register()
+        b = self.register(sponsor=a)
+        c = self.register(sponsor=b)
+        d = self.register(sponsor=c)
+        with transaction() as conn:
+            admin_adjust(conn, "test", d["id"], 1000, "credit", uid())
+            self.assertEqual(balance(conn, a["id"]), 2300)
+            approve_deposit(conn, d["id"], 1001, "first-ref", "manual", admin="test")
+            self.assertEqual(balance(conn, c["id"]), 2700)
+            self.assertEqual(balance(conn, b["id"]), 2320)
+            self.assertEqual(balance(conn, a["id"]), 2310)
+            approve_deposit(conn, d["id"], 1000, "second-ref", "manual", admin="test")
+            self.assertEqual(balance(conn, c["id"]), 2700)
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_first_deposits WHERE user_id=%s", (d["id"],))["n"], 1)
+
+    def test_concurrent_idempotence_and_reference_collision(self):
+        account = self.register()
+
+        def approve(_):
+            with transaction() as conn:
+                return approve_deposit(conn, account["id"], 1000, "concurrent-ref", "manual", admin="test")
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            result = list(pool.map(approve, range(5)))
+        self.assertEqual(sum(not r["duplicate"] for r in result), 1)
+        with transaction() as conn:
+            self.assertEqual(balance(conn, account["id"]), 3300)
+        other = self.register()
+        from backend.errors import ApiError
+        with self.assertRaises(ApiError), transaction() as conn:
+            approve_deposit(conn, other["id"], 1000, "concurrent-ref", "manual", admin="test")
+        with self.assertRaises(ApiError), transaction() as conn:
+            approve_deposit(conn, account["id"], 1001, "concurrent-ref", "manual", admin="test")
+
+    def test_admin_adjustment_not_deposit_idempotent_and_no_overdraft(self):
+        account, admin = self.register(), self.admin()
+        data = {"user_id": account["id"], "amount": 1000, "direction": "credit", "operation_id": uid()}
+        first = self.req("POST", "/admin/adjustments", data, client=admin)
+        self.assertEqual(first.status_code, 200, first.json)
+        self.assertEqual(first.json["balance"], 3300)
+        self.assertEqual(self.req("POST", "/admin/adjustments", data, client=admin).json, first.json)
+        data["amount"] = 999
+        self.assertEqual(self.req("POST", "/admin/adjustments", data, client=admin).status_code, 409)
+        data.update(amount=4000, direction="debit", operation_id=uid())
+        self.assertEqual(self.req("POST", "/admin/adjustments", data, client=admin).status_code, 409)
+        with transaction() as conn:
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_deposits")["n"], 0)
+            self.assertEqual(balance(conn, account["id"]), 3300)
+
+    def test_manual_scope_and_confirmation(self):
+        account, admin = self.register("+229"), self.admin()
+        data = {"phone": account["phone"], "amount": 1000, "reference": "manual-ref", "funds_received": True}
+        self.assertEqual(self.req("POST", "/admin/deposits", data, client=admin).status_code, 400)
+        account = self.register("+225")
+        data.update(phone=account["phone"], funds_received=False)
+        self.assertEqual(self.req("POST", "/admin/deposits", data, client=admin).status_code, 400)
+        data["funds_received"] = True
+        self.assertEqual(self.req("POST", "/admin/deposits", data, client=admin).status_code, 200)
+
+    def test_wallet_owner_isolation(self):
+        self.register()
+        wallet = self.req("POST", "/wallets", {"phone": "12345678", "holder": "Compte de test"})
+        self.assertEqual(wallet.status_code, 201, wallet.json)
+        other = app.test_client()
+        self.register(client=other)
+        self.assertEqual(self.req("DELETE", f"/wallets/{wallet.json['id']}", client=other).status_code, 404)
+        self.assertEqual(len(self.req("GET", "/wallets", client=other).json), 0)
+        self.assertEqual(self.req("DELETE", f"/wallets/{wallet.json['id']}").status_code, 200)
+
+    def test_products_vip_snapshot_no_money_and_delete_protection(self):
+        account, admin = self.register(), self.admin()
+        payload = {"data": {"name": "Produit test", "price": 1500, "duration_days": 30}, "active": True}
+        product = self.req("POST", "/admin/resources/products", payload, client=admin)
+        self.assertEqual(product.status_code, 201, product.json)
+        product_id = product.json["id"]
+        data = {"user_id": account["id"], "product_id": product_id, "operation_id": uid()}
+        vip = self.req("POST", "/admin/vip", data, client=admin)
+        self.assertEqual(vip.status_code, 200, vip.json)
+        self.assertEqual(self.req("POST", "/admin/vip", data, client=admin).json["id"], vip.json["id"])
+        data["operation_id"] = uid()
+        self.assertEqual(self.req("POST", "/admin/vip", data, client=admin).status_code, 409)
+        payload["data"]["name"] = "Renommé"
+        self.req("PATCH", f"/admin/resources/products/{product_id}", payload, client=admin)
+        self.assertEqual(self.req("GET", "/me").json["vip"][0]["snapshot"]["name"], "Produit test")
+        self.assertEqual(self.req("GET", "/me").json["balance"], 2300)
+        self.assertEqual(self.req("DELETE", f"/admin/resources/products/{product_id}", client=admin).status_code, 409)
+        self.assertEqual(self.req("DELETE", f"/admin/vip/{vip.json['id']}", client=admin).status_code, 200)
+        self.assertEqual(self.req("DELETE", f"/admin/resources/products/{product_id}", client=admin).status_code, 409)
+
+    def test_channels_country_filter_and_configuration(self):
+        account, admin = self.register(), self.admin()
+        body = {"active": True, "data": {"country": "+225", "operator": "Test", "beneficiary": "Test",
+                "merchant_account": "1234", "ussd_template": "*123*{account}*{amount}#", "order": 2}}
+        self.assertEqual(self.req("POST", "/admin/resources/channels", body, client=admin).status_code, 201)
+        self.assertEqual(self.req("GET", "/payment-channels/me").json, [])
+        body["data"]["country"] = "+228"
+        self.req("POST", "/admin/resources/channels", body, client=admin)
+        self.assertEqual(len(self.req("GET", "/payment-channels/me").json), 1)
+        self.register("+229")
+        self.assertEqual(self.req("GET", "/payment-channels/me").json, [])
+
+    def payment_fixture(self):
+        account = self.register("+229")
+        payment_id = uid()
+        with transaction() as conn:
+            conn.execute("""INSERT INTO op_payment_requests(id,user_id,client_request_id,amount,operator,payer_phone,key_fingerprint,reference)
+                VALUES(%s,%s,%s,1000,'mtn_bj',%s,%s,%s)""",
+                (payment_id, account["id"], uid(), account["phone"], digest("test-key-never-real"), f"ref-{payment_id}"))
+        tx = {"transaction": {"reference": f"ref-{payment_id}", "status": "successful", "amount": 1000, "currency": "XOF"}}
+        return account, payment_id, tx
+
+    def test_payment_pending_success_exactly_once(self):
+        account, payment_id, payload = self.payment_fixture()
+        payload["transaction"]["status"] = "pending"
+        sonarapay.settle(payment_id, payload)
+        with transaction() as conn:
+            self.assertEqual(balance(conn, account["id"]), 2300)
+        payload["transaction"]["status"] = "successful"
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(lambda _: sonarapay.settle(payment_id, payload), range(4)))
+        with transaction() as conn:
+            self.assertEqual(balance(conn, account["id"]), 3300)
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_deposits")["n"], 1)
+
+    def test_payment_mismatch_no_credit(self):
+        for mismatch in ({"amount": 1001}, {"currency": "USD"}, {"reference": "wrong-ref"}, {"phone": "+2290199999999"}):
+            account, payment_id, payload = self.payment_fixture()
+            payload["transaction"].update(mismatch)
+            result = sonarapay.settle(payment_id, payload)
+            self.assertEqual(result["status"], "review")
+            with transaction() as conn:
+                self.assertEqual(balance(conn, account["id"]), 2300)
+
+    def test_payment_failed_and_unknown_status_do_not_credit(self):
+        for state in ("failed", "unexpected_provider_state"):
+            account, payment_id, payload = self.payment_fixture()
+            payload["transaction"]["status"] = state
+            result = sonarapay.settle(payment_id, payload)
+            self.assertEqual(result["status"], "failed" if state == "failed" else "unknown")
+            self.assertIsNone(result["credited_at"])
+            with transaction() as conn:
+                self.assertEqual(balance(conn, account["id"]), 2300)
+
+    def test_team_masks_members_and_counts_real_levels(self):
+        ancestor_client = app.test_client()
+        ancestor = self.register(client=ancestor_client)
+        child = self.register(sponsor=ancestor)
+        grandchild = self.register(sponsor=child)
+        self.register(sponsor=grandchild)
+        result = self.req("GET", "/team", client=ancestor_client)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json["total"], 3)
+        self.assertEqual([level["count"] for level in result.json["levels"]], [1, 1, 1])
+        self.assertNotIn(child["phone"], json.dumps(result.json))
+        self.assertIn("****", result.json["levels"][0]["members"][0]["phone"])
+
+    def test_payment_creation_is_not_success_and_stable_id(self):
+        account = self.register("+229")
+        data = {"amount": 1000, "operator": "mtn_bj", "payer_phone": account["phone"], "client_request_id": uid()}
+        calls = []
+
+        def transport(method, url, **kwargs):
+            calls.append((method, kwargs))
+            if method == "POST":
+                return FakeResponse({"transaction": {"reference": "provider-test-ref", "status": "successful"}})
+            return FakeResponse({"transaction": {"reference": "provider-test-ref", "status": "pending"}})
+
+        with patch.object(sonarapay.transport, "request", side_effect=transport):
+            response = self.req("POST", "/sonarapay/payments", data)
+            self.assertEqual(response.status_code, 201, response.json)
+            self.assertEqual(response.json["status"], "pending")
+            self.assertIsNone(response.json["credited_at"])
+            again = self.req("POST", "/sonarapay/payments", data)
+            self.assertEqual(response.json["id"], again.json["id"])
+        self.assertEqual(sum(c[0] == "POST" for c in calls), 1)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 2300)
+
+    def test_network_uncertainty_retry_same_key_and_rotation(self):
+        account = self.register("+229")
+        data = {"amount": 1000, "operator": "mtn_bj", "payer_phone": account["phone"], "client_request_id": uid()}
+        import requests
+        with patch.object(sonarapay.transport, "request", side_effect=requests.Timeout):
+            created = self.req("POST", "/sonarapay/payments", data)
+        payment_id = created.json["id"]
+        self.assertEqual(created.json["status"], "unknown")
+        with transaction() as conn:
+            conn.execute("UPDATE op_payment_requests SET checked_at=now()-interval '10 seconds' WHERE id=%s", (payment_id,))
+        calls = []
+
+        def transport(method, url, **kwargs):
+            calls.append(kwargs)
+            return FakeResponse({"transaction": {"reference": "retry-same-ref", "status": "pending"}})
+        with patch.object(sonarapay.transport, "request", side_effect=transport):
+            self.req("POST", f"/sonarapay/payments/{payment_id}/retry")
+        self.assertEqual(calls[0]["headers"]["Idempotency-Key"], payment_id)
+        with transaction() as conn:
+            conn.execute("UPDATE op_payment_requests SET checked_at=now()-interval '10 seconds' WHERE id=%s", (payment_id,))
+        with patch.dict(os.environ, {"SONARAPAY_KEY": "rotated-test-key"}), patch.object(sonarapay.transport, "request") as http:
+            result = self.req("POST", f"/sonarapay/payments/{payment_id}/retry")
+            self.assertEqual(result.json["error_code"], "integration_key_changed")
+            http.assert_not_called()
+
+    def test_provider_html_vs_auth_error_and_otp_not_stored(self):
+        account, payment_id, payload = self.payment_fixture()
+        with patch.object(sonarapay.transport, "request", return_value=FakeResponse(None, 403, "text/html")):
+            result = sonarapay.process_payment(payment_id)
+            self.assertEqual(result["error_code"], "gateway_non_json")
+        with transaction() as conn:
+            conn.execute("UPDATE op_payment_requests SET checked_at=now()-interval '10 seconds' WHERE id=%s", (payment_id,))
+        with patch.object(sonarapay.transport, "request", return_value=FakeResponse({"error": "denied"}, 401)):
+            result = sonarapay.process_payment(payment_id)
+            self.assertEqual(result["error_code"], "provider_authentication")
+        with transaction() as conn:
+            conn.execute("UPDATE op_payment_requests SET checked_at=now()-interval '10 seconds' WHERE id=%s", (payment_id,))
+        payload["transaction"]["status"] = "otp_required"
+        with patch.object(sonarapay.transport, "request", return_value=FakeResponse(payload)):
+            result = sonarapay.process_payment(payment_id, retry=True, otp="123456")
+            self.assertEqual(result["status"], "otp_required")
+        with transaction() as conn:
+            record = row(conn, "SELECT * FROM op_payment_requests WHERE id=%s", (payment_id,))
+            self.assertNotIn("123456", str(record))
+
+    def test_payment_foreign_owner_and_configuration_gate(self):
+        account, payment_id, payload = self.payment_fixture()
+        other = app.test_client()
+        self.register("+229", client=other)
+        self.assertEqual(self.req("GET", f"/sonarapay/payments/{payment_id}", client=other).status_code, 404)
+        with patch.dict(os.environ, {"SONARAPAY_CONTRACT": "{}"}):
+            self.assertFalse(self.req("GET", "/config").json["sonar_configured"])
+            response = self.req("POST", "/sonarapay/payments", {"amount": 1000, "operator": "mtn_bj", "payer_phone": account["phone"], "client_request_id": uid()})
+            self.assertEqual(response.status_code, 503)
+
+    def test_accounting_rollback_after_credit_before_tracking(self):
+        account, payment_id, payload = self.payment_fixture()
+        real = sonarapay.approve_deposit
+
+        def fail_after_credit(*args, **kwargs):
+            real(*args, **kwargs)
+            raise RuntimeError("test-only-failure-after-ledger")
+        with patch.object(sonarapay, "approve_deposit", side_effect=fail_after_credit):
+            with self.assertRaises(RuntimeError):
+                sonarapay.settle(payment_id, payload)
+        with transaction() as conn:
+            self.assertEqual(balance(conn, account["id"]), 2300)
+        sonarapay.settle(payment_id, payload)
+        with transaction() as conn:
+            self.assertEqual(balance(conn, account["id"]), 3300)
+
+
+if __name__ == "__main__":
+    main()

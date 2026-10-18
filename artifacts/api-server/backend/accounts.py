@@ -1,0 +1,179 @@
+import hmac
+import secrets
+from flask import Blueprint, request, jsonify
+from psycopg.errors import UniqueViolation
+from .config import COUNTRIES, BONUS
+from .db import transaction, row, rows, uid, ledger, balance
+from .errors import require, ApiError, text, identifier
+from .security import (
+    normalize, password_hash, create_session, set_cookie, current_user, require_user,
+    throttle, attempt_subject, clear_attempts, digest, CLIENT_COOKIE,
+)
+
+api = Blueprint("accounts", __name__)
+
+
+def public_account(conn, user):
+    amounts = row(conn, """SELECT coalesce(sum(amount) FILTER(WHERE kind IN ('bonus','commission','vip_income','gift','attendance','task')),0) AS income,
+        coalesce(-sum(amount) FILTER(WHERE kind='withdrawal'),0) AS withdrawn FROM op_ledger WHERE user_id=%s""", (user["id"],))
+    return {
+        **{k: user[k] for k in ("id", "phone", "country", "referral_code", "blocked", "banned", "withdrawals_blocked")},
+        "balance": balance(conn, user["id"]), "income": int(amounts["income"]), "withdrawn": int(amounts["withdrawn"]),
+        "vip": rows(conn, "SELECT id,product_id,snapshot,created_at,expires_at,revoked_at FROM op_vip WHERE user_id=%s ORDER BY created_at DESC", (user["id"],)),
+    }
+
+
+@api.get("/countries")
+def countries():
+    return jsonify(COUNTRIES)
+
+
+@api.post("/auth/register")
+def register():
+    data = request.get_json()
+    phone = normalize(data.get("country"), data.get("phone"))
+    salt, hashed = password_hash(data.get("password"))
+    throttle("register", attempt_subject(), 8)
+    referral = data.get("referral_code", "")
+    require(isinstance(referral, str) and len(referral) <= 40, "Code de parrainage invalide.")
+    try:
+        with transaction() as conn:
+            sponsor = row(conn, "SELECT id FROM op_users WHERE referral_code=%s", (referral.strip(),)) if referral.strip() else None
+            require(not referral.strip() or sponsor is not None, "Code de parrainage introuvable.")
+            user_id = uid()
+            user = row(conn, """INSERT INTO op_users(id,phone,country,salt,password_hash,referral_code,sponsor_id)
+                VALUES(%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
+                (user_id, phone, data["country"], salt, hashed, secrets.token_hex(6), sponsor["id"] if sponsor else None))
+            ledger(conn, user_id, "bonus", BONUS, f"signup:{user_id}", "Bonus de bienvenue")
+            token, expiry = create_session(conn, user_id)
+            result = public_account(conn, user)
+    except UniqueViolation:
+        raise ApiError("Ce numéro est déjà enregistré.", 409, "phone_exists")
+    return set_cookie(jsonify(result), token, expiry), 201
+
+
+@api.post("/auth/login")
+def login():
+    data = request.get_json()
+    phone = normalize(data.get("country"), data.get("phone"))
+    # Both limits are database-shared. Success removes only its reservations.
+    ids = [throttle("login-ip", attempt_subject(), 8), throttle("login-phone", digest(phone), 8)]
+    password = data.get("password")
+    require(isinstance(password, str) and len(password) <= 256 and len(password.encode()) <= 1024,
+            "Numéro ou mot de passe incorrect.", 401)
+    with transaction() as conn:
+        user = row(conn, "SELECT * FROM op_users WHERE phone=%s", (phone,))
+        # Equal-cost PBKDF2 for nonexistent accounts.
+        salt = user["salt"] if user else "00" * 24
+        candidate = password_hash(password if len(password) >= 8 else "invalid-password", salt)[1]
+        valid = user is not None and hmac.compare_digest(candidate, user["password_hash"]) and len(password) >= 8
+        require(valid, "Numéro ou mot de passe incorrect.", 401, "invalid_credentials")
+        require(not user["blocked"] and not user["banned"], "Compte bloqué ou banni.", 403, "account_blocked")
+        require(type(data.get("remember", False)) is bool, "Option de session invalide.")
+        token, expiry = create_session(conn, user["id"], remember=data.get("remember", False))
+        result = public_account(conn, user)
+    clear_attempts(ids)
+    return set_cookie(jsonify(result), token, expiry)
+
+
+@api.post("/auth/logout")
+def logout():
+    with transaction() as conn:
+        conn.execute("DELETE FROM op_sessions WHERE token_hash=%s AND user_id IS NOT NULL", (digest(request.cookies.get(CLIENT_COOKIE, "")),))
+    response = jsonify({"ok": True})
+    response.delete_cookie(CLIENT_COOKIE, secure=True, httponly=True, samesite="Lax", path="/")
+    return response
+
+
+@api.get("/me")
+def me():
+    user = require_user()
+    with transaction() as conn:
+        return jsonify(public_account(conn, user))
+
+
+@api.get("/team")
+def team():
+    user = require_user()
+    with transaction() as conn:
+        members = rows(conn, """WITH RECURSIVE team AS (
+          SELECT id,phone,created_at,1 AS level,ARRAY[id] AS visited FROM op_users WHERE sponsor_id=%s
+          UNION ALL
+          SELECT u.id,u.phone,u.created_at,t.level+1,t.visited||u.id FROM op_users u JOIN team t ON u.sponsor_id=t.id
+          WHERE t.level<3 AND NOT u.id=ANY(t.visited)
+        ) SELECT t.*, (SELECT count(*) FROM op_purchases p WHERE p.user_id=t.id) AS purchases FROM team t ORDER BY created_at DESC""", (user["id"],))
+        commissions = rows(conn, """SELECT (metadata->>'level')::int AS level,sum(amount)::bigint AS amount
+            FROM op_ledger WHERE user_id=%s AND kind='commission' GROUP BY metadata->>'level'""", (user["id"],))
+        by_level = {r["level"]: int(r["amount"]) for r in commissions}
+        levels = []
+        for level, rate in enumerate((40, 2, 1), 1):
+            group = [m for m in members if m["level"] == level]
+            levels.append({"level": level, "rate": rate, "count": len(group), "commission": by_level.get(level, 0),
+                           "members": [{"phone": m["phone"][:4] + "****" + m["phone"][-3:], "created_at": m["created_at"], "purchases": m["purchases"]} for m in group]})
+    return jsonify({"total": len(members), "commissions": sum(by_level.values()), "referral_code": user["referral_code"], "levels": levels})
+
+
+def page_number():
+    try:
+        value = int(request.args.get("page", "1"))
+        require(1 <= value <= 100000, "Page invalide.")
+        return value
+    except ValueError:
+        raise ApiError("Page invalide.")
+
+
+@api.get("/activity")
+def activity():
+    user, page = require_user(), page_number()
+    kind = request.args.get("kind")
+    require(kind is None or kind in ("withdrawal", "deposit", "bonus", "commission", "admin_credit", "admin_debit"), "Type invalide.")
+    with transaction() as conn:
+        total = row(conn, "SELECT count(*) AS n FROM op_ledger WHERE user_id=%s AND (%s::text IS NULL OR kind=%s)", (user["id"], kind, kind))["n"]
+        items = rows(conn, """SELECT id,kind,label,amount,created_at FROM op_ledger WHERE user_id=%s AND (%s::text IS NULL OR kind=%s)
+            ORDER BY created_at DESC,id DESC LIMIT 30 OFFSET %s""", (user["id"], kind, kind, (page-1)*30))
+    return jsonify({"items": items, "total": total, "page": page})
+
+
+@api.get("/products")
+def products():
+    with transaction() as conn:
+        return jsonify(rows(conn, "SELECT id,kind,data,active FROM op_resources WHERE kind='products' AND active ORDER BY created_at"))
+
+
+@api.get("/wallets")
+def wallets():
+    user = require_user()
+    with transaction() as conn:
+        return jsonify(rows(conn, "SELECT id,operator,phone,holder FROM op_wallets WHERE user_id=%s ORDER BY created_at DESC", (user["id"],)))
+
+
+@api.post("/wallets")
+def add_wallet():
+    user, data = require_user(), request.get_json()
+    require(user["country"] == "+228", "Les portefeuilles sont limités au Togo.")
+    phone, holder = normalize("+228", data.get("phone")), text(data.get("holder"), "Nom du titulaire", 120)
+    try:
+        with transaction() as conn:
+            result = row(conn, "INSERT INTO op_wallets(id,user_id,operator,phone,holder) VALUES(%s,%s,'TOGOCEL',%s,%s) RETURNING id,operator,phone,holder", (uid(), user["id"], phone, holder))
+    except UniqueViolation:
+        raise ApiError("Ce portefeuille existe déjà.", 409)
+    return jsonify(result), 201
+
+
+@api.delete("/wallets/<wallet_id>")
+def delete_wallet(wallet_id):
+    user = require_user()
+    with transaction() as conn:
+        deleted = conn.execute("DELETE FROM op_wallets WHERE id=%s AND user_id=%s RETURNING id", (identifier(wallet_id), user["id"])).fetchone()
+        require(deleted, "Portefeuille introuvable.", 404)
+    return jsonify({"ok": True})
+
+
+@api.get("/payment-channels/me")
+def channels():
+    user = require_user()
+    if user["country"] == "+229":
+        return jsonify([])
+    with transaction() as conn:
+        return jsonify(rows(conn, """SELECT id,kind,data,active FROM op_resources WHERE kind='channels' AND active
+             AND data->>'country'=%s ORDER BY (data->>'order')::int,created_at""", (user["country"],)))

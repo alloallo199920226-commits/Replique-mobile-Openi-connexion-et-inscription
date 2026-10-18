@@ -10,11 +10,11 @@ export function RouteScrollReset() {
   return null;
 }
 export function useTitle(t: string) {
-  useEffect(() => { document.title = `${t} — Openi (démo visuelle)`;
+  useEffect(() => { document.title = `${t} — Openi`;
     let m = document.querySelector('meta[name=description]'); if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'description'); document.head.appendChild(m); }
-    m.setAttribute('content', `${t} : démonstration visuelle Openi, sans données réelles.`); }, [t]);
+    m.setAttribute('content', `${t} : portail de compte Openi.`); }, [t]);
 }
-export function Demo({ text = 'Démo visuelle : montants illustratifs, aucune opération réelle.' }: { text?: string }) {
+export function Demo({ text }: { text: string }) {
   return <p className="demo" data-testid="text-demo">{text}</p>;
 }
 export function Page({ title, theme = '', back = '/my', nav = false, right, children }: { title: string; theme?: string; back?: string; nav?: boolean; right?: ReactNode; children: ReactNode }) {
@@ -82,4 +82,10 @@ export function Notice({ title, text, onClose }: { title: string; text: string; 
       <div style={{ height: 16 }} />
     </Modal>
   );
+}
+export function Loading({ label = 'Chargement…' }: { label?: string }) {
+  return <div role="status" aria-busy="true" style={{ padding: 24, display: 'grid', gap: 10 }} data-testid="status-loading"><div className="skel" style={{ height: 22, width: '60%' }} /><div className="skel" style={{ height: 70 }} /><div className="skel" style={{ height: 70 }} /><span className="sr-only">{label}</span></div>;
+}
+export function ErrorBox({ text, onRetry }: { text: string; onRetry?: () => void }) {
+  return <div role="alert" className="demo" style={{ background: '#fdecea', color: '#a12a1c', borderColor: '#f5c2bb' }} data-testid="status-error">{text}{onRetry && <> <button type="button" onClick={onRetry} style={{ textDecoration: 'underline', background: 'none', border: 0, color: 'inherit', cursor: 'pointer', font: 'inherit', fontWeight: 700 }} data-testid="button-retry">Réessayer</button></>}</div>;
 }

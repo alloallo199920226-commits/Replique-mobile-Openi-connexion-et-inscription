@@ -1,6 +1,6 @@
-# [Project name]
+# Openi
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Portail mobile francophone de comptes, registre financier et équipes, avec console d'administration indépendante.
 
 ## Run & Operate
 
@@ -8,37 +8,51 @@ _Replace the heading above with the project's name, and this line with one sente
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+- `cd artifacts/api-server && python3 -m backend.migrate_dev` — appliquer les migrations versionnées, développement uniquement
+- `cd artifacts/api-server && OPENI_DISABLE_RECONCILER=1 python3 -m unittest backend.tests.test_platform -v` — tests dans un schéma jetable isolé, sans paiements externes
 - Required env: `DATABASE_URL` — Postgres connection string
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
+- API : Python 3.13, Flask, Gunicorn ; le lanceur Node conserve l'artifact et le port existants
+- DB : PostgreSQL, psycopg, migrations SQL Python versionnées
+- Contrats : OpenAPI, clients et types Zod générés
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/api-server/backend/` : comptes, sécurité, comptabilité, SonaraPay, administration
+- `artifacts/api-server/backend/migrations/` : schéma applicatif, développement uniquement
+- `artifacts/api-server/backend/README.md` : configuration, contrats, sécurité, limites et fonctions non activées
+- `artifacts/openi-auth-preview/src/` : frontend conservé et raccordé ; console dans `src/admin/`
+- `lib/api-spec/openapi.yaml` : contrat API canonique
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Conserver l'identité visuelle et la navigation existantes, conformément au cahier des charges fourni.
+- Ne pas connecter la base du projet d'origine. Ne pas modifier les soldes dans une migration.
+- Ne jamais lancer d'encaissement réel pendant les tests sans autorisation explicite.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+Comptes réels et sessions sécurisées, bonus de bienvenue, historique du registre,
+équipe sur trois niveaux, portefeuilles TOGOCEL, administration indépendante.
+SonaraPay reste bloqué tant que sa clé et son contrat SDK officiel ne sont pas
+configurés. La console exige un secret administrateur dédié sans valeur par défaut.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+Toujours vouvoyer l'utilisateur. Les captures sont des références, jamais des
+arrière-plans contenant l'interface ; conserver de vrais éléments responsives.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- **Ne pas exécuter `db push`** : le schéma Drizzle du template n'est pas la source du schéma applicatif Python.
+- Aucune DDL au démarrage/build de production. Publish gère la différence des schémas de la base Replit.
+- Les fonctions exclues restent indisponibles, jamais de simulation de succès présentée comme réelle.
+- Aucune donnée financière fictive ne doit alimenter un compte réel.
 
 ## Pointers
 

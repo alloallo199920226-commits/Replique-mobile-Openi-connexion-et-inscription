@@ -2,8 +2,8 @@ openapi: 3.1.0
 info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
-  version: 0.1.0
-  description: API specification
+  version: 1.0.0
+  description: Openi — comptes, registre financier, administration et demandes de paiement.
 servers:
   - url: /api
     description: Base API path
@@ -24,8 +24,550 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /config:
+    get:
+      operationId: getPlatformConfig
+      responses:
+        "200":
+          description: Configuration publique et fonctions non activées
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformConfig" }
+  /countries:
+    get:
+      operationId: getCountries
+      responses:
+        "200":
+          description: Pays autorisés
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Country" } }
+  /auth/register:
+    post:
+      operationId: registerAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegistrationInput" }
+      responses:
+        "201":
+          description: Compte et session créés
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+  /auth/login:
+    post:
+      operationId: loginAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginInput" }
+      responses:
+        "200":
+          description: Session créée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+  /auth/logout:
+    post:
+      operationId: logoutAccount
+      responses:
+        "200":
+          description: Session supprimée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+  /me:
+    get:
+      operationId: getAccount
+      responses:
+        "200":
+          description: Compte courant
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+  /team:
+    get:
+      operationId: getTeam
+      responses:
+        "200":
+          description: Équipe réelle sur trois niveaux
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Team" }
+  /activity:
+    get:
+      operationId: getActivity
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: kind, in: query, schema: { type: string, enum: [withdrawal, deposit, bonus, commission, admin_credit, admin_debit] } }
+      responses:
+        "200":
+          description: Historique paginé, page et kind en paramètres
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Activity" }
+  /products:
+    get:
+      operationId: getProducts
+      responses:
+        "200":
+          description: Produits actifs configurés en administration
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Resource" } }
+  /wallets:
+    get:
+      operationId: getWallets
+      responses:
+        "200":
+          description: Portefeuilles du compte
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Wallet" } }
+    post:
+      operationId: createWallet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WalletInput" }
+      responses:
+        "201":
+          description: Portefeuille ajouté
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Wallet" }
+  /wallets/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: deleteWallet
+      responses:
+        "200":
+          description: Portefeuille supprimé
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+  /payment-channels/me:
+    get:
+      operationId: getPaymentChannels
+      responses:
+        "200":
+          description: Canaux actifs correspondant au pays du compte
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Resource" } }
+  /sonarapay/payments:
+    get:
+      operationId: getPaymentRequests
+      responses:
+        "200":
+          description: Demandes du compte, jamais assimilées à des crédits
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/PaymentRequest" } }
+    post:
+      operationId: createPaymentRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaymentInput" }
+      responses:
+        "201":
+          description: Demande enregistrée, paiement non présumé réussi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentRequest" }
+  /sonarapay/payments/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getPaymentRequest
+      responses:
+        "200":
+          description: Statut vérifié au plus toutes les cinq secondes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentRequest" }
+  /sonarapay/payments/{id}/retry:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: retryPaymentRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaymentRetryInput" }
+      responses:
+        "200":
+          description: Reprise de la même demande, OTP non conservé
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentRequest" }
+  /admin/session:
+    get:
+      operationId: getAdminSession
+      responses:
+        "200":
+          description: Session de console valide
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+    post:
+      operationId: loginAdmin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminCredentials" }
+      responses:
+        "200":
+          description: Session administrative créée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+    delete:
+      operationId: logoutAdmin
+      responses:
+        "200":
+          description: Session révoquée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+  /admin/summary:
+    get:
+      operationId: getAdminSummary
+      responses:
+        "200":
+          description: Totaux réels et état de configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+  /admin/users:
+    get:
+      operationId: getAdminUsers
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: q, in: query, schema: { type: string, maxLength: 40 } }
+      responses:
+        "200":
+          description: Recherche par téléphone q, pagination page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+  /admin/users/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getAdminUser
+      responses:
+        "200":
+          description: Compte, registre, demandes de paiement et VIP
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+    patch:
+      operationId: updateAdminUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserFlags" }
+      responses:
+        "200":
+          description: Indicateurs modifiés et sessions révoquées si nécessaire
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+  /admin/adjustments:
+    post:
+      operationId: createAdminAdjustment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdjustmentInput" }
+      responses:
+        "200":
+          description: Opération comptable idempotente
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+  /admin/deposits:
+    post:
+      operationId: approveManualDeposit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepositInput" }
+      responses:
+        "200":
+          description: Dépôt approuvé atomiquement, réservé Togo et Côte d’Ivoire
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+  /admin/resources/{kind}:
+    parameters:
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [products, channels, announcements, gifts] } }
+    get:
+      operationId: getAdminResources
+      responses:
+        "200":
+          description: Ressources configurées
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Resource" } }
+    post:
+      operationId: createAdminResource
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResourceInput" }
+      responses:
+        "201":
+          description: Ressource créée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Resource" }
+  /admin/resources/{kind}/{id}:
+    parameters:
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [products, channels, announcements, gifts] } }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateAdminResource
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResourceInput" }
+      responses:
+        "200":
+          description: Ressource modifiée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Resource" }
+    delete:
+      operationId: deleteAdminResource
+      responses:
+        "200":
+          description: Suppression si aucun historique lié
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+  /admin/vip:
+    post:
+      operationId: assignAdminVip
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VipInput" }
+      responses:
+        "200":
+          description: Attribution gratuite, aucun dépôt ni revenu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+  /admin/vip/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: revokeAdminVip
+      responses:
+        "200":
+          description: Attribution révoquée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+  /admin/audit:
+    get:
+      operationId: getAdminAudit
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Journal administratif paginé
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
 components:
   schemas:
+    Result: { type: object, additionalProperties: true }
+    Country:
+      type: object
+      required: [code, name, length]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        length: { type: integer }
+    PlatformConfig:
+      type: object
+      required: [bonus, min_deposit, max_deposit, rates, sonar_configured, admin_path, disabled]
+      properties:
+        bonus: { type: integer }
+        min_deposit: { type: integer }
+        max_deposit: { type: integer }
+        rates: { type: array, items: { type: integer } }
+        sonar_configured: { type: boolean }
+        admin_path: { type: string }
+        disabled: { type: array, items: { type: string } }
+    LoginInput:
+      type: object
+      required: [country, phone, password]
+      properties:
+        country: { type: string }
+        phone: { type: string }
+        password: { type: string, minLength: 8, maxLength: 256 }
+        remember: { type: boolean }
+    RegistrationInput:
+      allOf:
+        - { $ref: "#/components/schemas/LoginInput" }
+        - type: object
+          properties:
+            referral_code: { type: string }
+    Account:
+      type: object
+      required: [id, phone, country, referral_code, balance, income, withdrawn, blocked, banned, withdrawals_blocked]
+      properties:
+        id: { type: string }
+        phone: { type: string }
+        country: { type: string }
+        referral_code: { type: string }
+        balance: { type: integer }
+        income: { type: integer }
+        withdrawn: { type: integer }
+        blocked: { type: boolean }
+        banned: { type: boolean }
+        withdrawals_blocked: { type: boolean }
+        vip: { type: array, items: { $ref: "#/components/schemas/Result" } }
+    Team:
+      type: object
+      required: [total, commissions, levels, referral_code]
+      properties:
+        total: { type: integer }
+        commissions: { type: integer }
+        referral_code: { type: string }
+        levels: { type: array, items: { $ref: "#/components/schemas/TeamLevel" } }
+    TeamLevel:
+      type: object
+      required: [level, rate, count, commission, members]
+      properties:
+        level: { type: integer }
+        rate: { type: integer }
+        count: { type: integer }
+        commission: { type: integer }
+        members: { type: array, items: { $ref: "#/components/schemas/Result" } }
+    Activity:
+      type: object
+      required: [items, total, page]
+      properties:
+        total: { type: integer }
+        page: { type: integer }
+        items: { type: array, items: { $ref: "#/components/schemas/LedgerEntry" } }
+    LedgerEntry:
+      type: object
+      required: [id, kind, label, amount, created_at]
+      properties:
+        id: { type: string }
+        kind: { type: string }
+        label: { type: string }
+        amount: { type: integer }
+        created_at: { type: string }
+    Resource:
+      type: object
+      required: [id, kind, data, active]
+      properties:
+        id: { type: string }
+        kind: { type: string }
+        active: { type: boolean }
+        data: { $ref: "#/components/schemas/Result" }
+    ResourceInput:
+      type: object
+      required: [data, active]
+      properties:
+        data: { $ref: "#/components/schemas/Result" }
+        active: { type: boolean }
+    WalletInput:
+      type: object
+      required: [phone, holder]
+      properties:
+        phone: { type: string }
+        holder: { type: string }
+    Wallet:
+      allOf:
+        - { $ref: "#/components/schemas/WalletInput" }
+        - type: object
+          required: [id, operator]
+          properties:
+            id: { type: string }
+            operator: { type: string }
+    PaymentInput:
+      type: object
+      required: [client_request_id, amount, operator, payer_phone]
+      properties:
+        client_request_id: { type: string, format: uuid }
+        amount: { type: integer, minimum: 500, maximum: 500000000 }
+        operator: { type: string, enum: [mtn_bj, moov_bj, celtiis_bj] }
+        payer_phone: { type: string }
+    PaymentRetryInput:
+      type: object
+      properties:
+        otp: { type: string, maxLength: 16 }
+    PaymentRequest:
+      type: object
+      required: [id, amount, operator, payer_phone, status, created_at]
+      properties:
+        id: { type: string }
+        amount: { type: integer }
+        operator: { type: string }
+        payer_phone: { type: string }
+        status: { type: string }
+        reference: { type: [string, "null"] }
+        ussd: { type: [string, "null"] }
+        error_code: { type: [string, "null"] }
+        created_at: { type: string }
+        credited_at: { type: [string, "null"] }
+    AdminCredentials:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string }
+    UserFlags:
+      type: object
+      properties:
+        blocked: { type: boolean }
+        banned: { type: boolean }
+        withdrawals_blocked: { type: boolean }
+    AdjustmentInput:
+      type: object
+      required: [user_id, amount, direction, operation_id]
+      properties:
+        user_id: { type: string, format: uuid }
+        amount: { type: integer }
+        direction: { type: string, enum: [credit, debit] }
+        operation_id: { type: string, format: uuid }
+    DepositInput:
+      type: object
+      required: [phone, amount, reference, funds_received]
+      properties:
+        phone: { type: string }
+        amount: { type: integer }
+        reference: { type: string }
+        funds_received: { type: boolean }
+    VipInput:
+      type: object
+      required: [user_id, product_id, operation_id]
+      properties:
+        user_id: { type: string, format: uuid }
+        product_id: { type: string, format: uuid }
+        operation_id: { type: string, format: uuid }
     HealthStatus:
       type: object
       properties:

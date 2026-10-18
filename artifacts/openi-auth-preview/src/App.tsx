@@ -1,40 +1,64 @@
-import { Redirect, Route, Router, Switch } from 'wouter';
+import { Redirect, Route, Router, Switch, useLocation } from 'wouter';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Auth from './pages/Auth';
 import Home from './pages/Home';
-import { RouteScrollReset } from './lib/ui';
+import AdminApp from './admin/AdminApp';
+import { Loading, RouteScrollReset } from './lib/ui';
+import { RequireAuth, useConfig } from './lib/session';
 import { Team, My, Recharge, Attendance } from './pages/Main';
 import { Tasks, HistoryPage, Support, Rules, Bank, Gift, Password, Withdraw, About, Download, Products } from './pages/More';
 
+const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } } });
+
+const priv = (C: () => React.JSX.Element) => () => <RequireAuth><C /></RequireAuth>;
+const PHome = priv(() => <Home />);
+const PNotif = priv(() => <Home notif />);
+const PTeam = priv(Team), PMy = priv(My), PRecharge = priv(Recharge), PAtt = priv(Attendance), PTasks = priv(Tasks), PHist = priv(HistoryPage),
+  PBank = priv(Bank), PGift = priv(Gift), PProd = priv(Products), PWd = priv(Withdraw), PPw = priv(Password);
+
+function Shell() {
+  const [loc] = useLocation();
+  const cfg = useConfig();
+  const adminPath = (cfg.data?.admin_path || '/console').replace(/\/$/, '') || '/console';
+  if (loc === adminPath || loc.startsWith(adminPath + '/')) return <AdminApp />;
+  const known = ['/', '/login', '/register', '/home', '/notifications', '/team', '/my', '/recharge', '/attendance', '/tasks', '/history', '/support', '/rules', '/bank', '/gift', '/products', '/withdraw', '/about', '/password', '/download'];
+  if (cfg.isLoading && !known.includes(loc)) return <div className="shell"><Loading /></div>;
+  return (
+    <div className="shell">
+      <Switch>
+        <Route path="/login"><Auth mode="login" key="login" /></Route>
+        <Route path="/register"><Auth mode="register" key="register" /></Route>
+        <Route path="/" component={PHome} />
+        <Route path="/home" component={PHome} />
+        <Route path="/notifications" component={PNotif} />
+        <Route path="/team" component={PTeam} />
+        <Route path="/my" component={PMy} />
+        <Route path="/recharge" component={PRecharge} />
+        <Route path="/attendance" component={PAtt} />
+        <Route path="/tasks" component={PTasks} />
+        <Route path="/history" component={PHist} />
+        <Route path="/support" component={Support} />
+        <Route path="/rules" component={Rules} />
+        <Route path="/bank" component={PBank} />
+        <Route path="/gift" component={PGift} />
+        <Route path="/products" component={PProd} />
+        <Route path="/withdraw" component={PWd} />
+        <Route path="/about" component={About} />
+        <Route path="/password" component={PPw} />
+        <Route path="/download" component={Download} />
+        <Route><Redirect to="/home" /></Route>
+      </Switch>
+    </div>
+  );
+}
 function App() {
   return (
-    <Router base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-      <RouteScrollReset />
-      <div className="shell">
-        <Switch>
-          <Route path="/login"><Auth mode="login" key="login" /></Route>
-          <Route path="/register"><Auth mode="register" key="register" /></Route>
-          <Route path="/"><Home /></Route>
-          <Route path="/home"><Home /></Route>
-          <Route path="/notifications"><Home notif /></Route>
-          <Route path="/team" component={Team} />
-          <Route path="/my" component={My} />
-          <Route path="/recharge" component={Recharge} />
-          <Route path="/attendance" component={Attendance} />
-          <Route path="/tasks" component={Tasks} />
-          <Route path="/history" component={HistoryPage} />
-          <Route path="/support" component={Support} />
-          <Route path="/rules" component={Rules} />
-          <Route path="/bank" component={Bank} />
-          <Route path="/gift" component={Gift} />
-          <Route path="/products" component={Products} />
-          <Route path="/withdraw" component={Withdraw} />
-          <Route path="/about" component={About} />
-          <Route path="/password" component={Password} />
-          <Route path="/download" component={Download} />
-          <Route><Redirect to="/home" /></Route>
-        </Switch>
-      </div>
-    </Router>
+    <QueryClientProvider client={queryClient}>
+      <Router base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+        <RouteScrollReset />
+        <Shell />
+      </Router>
+    </QueryClientProvider>
   );
 }
 export default App;

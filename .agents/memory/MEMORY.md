@@ -1,2 +1,2 @@
-- [Openi clone authorization](openi-clone-authorization.md) — the owner approved a visual-only auth-screen study with no real credential collection.
+- [Openi authorization](openi-clone-authorization.md) — owner approved expanding the visual prototype into real accounts/backend; preserve frontend, no real test payments or shared production DB.
 - [Screenshot fidelity and responsiveness](responsive-references.md) — use screenshots only as references, never as page backgrounds; real responsive elements and separate web photos.

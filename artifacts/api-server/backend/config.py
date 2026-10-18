@@ -1,0 +1,31 @@
+import os
+
+COUNTRIES = [
+    {"code": "+228", "name": "Togo", "length": 8},
+    {"code": "+225", "name": "Côte d’Ivoire", "length": 10},
+    {"code": "+229", "name": "Bénin", "length": 10},
+    {"code": "+226", "name": "Burkina Faso", "length": 8},
+    {"code": "+227", "name": "Niger", "length": 8},
+    {"code": "+237", "name": "Cameroun", "length": 9},
+]
+RATES = [40, 2, 1]
+BONUS = 2300
+MIN_DEPOSIT = 500
+MAX_DEPOSIT = 500_000_000
+OPERATORS = ["mtn_bj", "moov_bj", "celtiis_bj"]
+DISABLED = [
+    "withdrawals", "purchases", "vip_income", "attendance", "tasks",
+    "gift_redemption", "blog", "support_requests", "notifications", "password_recovery",
+]
+
+
+def admin_path():
+    value = os.getenv("ADMIN_PATH", "/console")
+    # A configurable UI address, never an authentication factor.
+    import re
+    return value if re.fullmatch(r"/[a-zA-Z0-9_-]{3,80}", value) and value not in ("/login", "/register", "/home", "/api") else "/console"
+
+
+def admin_secret():
+    value = os.getenv("ADMIN_ACCESS_PASSWORD", "")
+    return value if 16 <= len(value) <= 256 else None

@@ -47,3 +47,8 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+.pythonlibs/
+.venv/
+__pycache__/
+*.pyc
+/generated-artifacts/
