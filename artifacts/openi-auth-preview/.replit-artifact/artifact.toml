@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Openi — aperçu connexion et inscription"
+description = "Étude visuelle interactive des écrans mobiles de connexion et d’inscription visibles dans les captures. Les formulaires sont entièrement locaux et ne transmettent ni ne sauvegardent aucune donnée."
+version = "1.0.0"
+id = "artifacts/openi-auth-preview"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23972
+
+[services.development]
+run = "pnpm --filter @workspace/openi-auth-preview run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/openi-auth-preview", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/openi-auth-preview/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23972"
+BASE_PATH = "/"
