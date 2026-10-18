@@ -1,0 +1,763 @@
+Voici un **prompt à copier dans votre autre projet**. Il demande de conserver son frontend et de reproduire la logique backend de cette plateforme, sans inventer de nouvelles règles financières.
+
+---
+
+# PROMPT — REPRODUIRE LE BACKEND ET LA BASE DE DONNÉES SUR UN FRONTEND EXISTANT
+
+## 1. Objectif
+
+Le frontend de ce projet est déjà réalisé. Vous devez maintenant mettre en place :
+
+- le backend ;
+- la base de données ;
+- l’authentification ;
+- les autorisations ;
+- la logique financière ;
+- les paiements SonaraPay pour le Bénin ;
+- l’administration ;
+- le raccordement des interfaces existantes aux données réelles.
+
+**Le design de ce projet est différent de celui du projet d’origine, mais sa logique backend et ses règles métier doivent rester identiques.**
+
+Ne reconstruisez pas le frontend. Ne remplacez pas son identité visuelle, ses composants ou sa navigation. Modifiez uniquement ce qui est nécessaire pour connecter les interfaces aux services backend.
+
+Ce travail est une reproduction fonctionnelle du backend décrit ci-dessous, pas une autorisation d’ajouter des règles financières nouvelles.
+
+---
+
+## 2. Consignes de travail
+
+Avant de modifier le projet :
+
+1. Examinez sa structure et sa technologie.
+2. Recensez les pages, formulaires, boutons et données actuellement simulées.
+3. Identifiez les éventuels services backend et bases déjà présents.
+4. Établissez la correspondance entre chaque interface et les fonctions décrites dans ce prompt.
+5. Réutilisez l’architecture existante lorsqu’elle convient.
+6. Si les sources du backend d’origine sont fournies, utilisez-les comme référence prioritaire pour les contrats d’API et la logique métier.
+
+### Restrictions
+
+- Ne supprimez pas de données existantes.
+- Ne modifiez pas les soldes pour effectuer une migration.
+- Ne remplacez pas une base existante sans accord.
+- Ne connectez pas automatiquement ce projet à la base de production du projet d’origine.
+- Une reproduction du backend ne signifie pas que les deux projets doivent partager physiquement la même base.
+- Si le partage du même backend ou de la même base est nécessaire, faites confirmer ce choix avant toute connexion.
+- Ne demandez jamais de clé privée ou de mot de passe dans le chat : utilisez le gestionnaire de secrets.
+- Ne lancez pas de paiement réel pendant les tests sans autorisation explicite.
+- Ne présentez jamais une simulation comme une opération financière réelle.
+
+---
+
+## 3. Architecture attendue
+
+L’architecture de référence repose sur :
+
+- un backend Python ;
+- une base PostgreSQL ;
+- des API JSON ;
+- des sessions conservées côté serveur ;
+- des cookies sécurisés ;
+- un registre financier central ;
+- un service de validation des dépôts partagé ;
+- un client serveur SonaraPay ;
+- une authentification administrateur indépendante.
+
+Séparez les responsabilités dans des modules distincts :
+
+1. Routage et réponses HTTP.
+2. Authentification client.
+3. Sessions et autorisations.
+4. Comptes, historiques et équipes.
+5. Règles financières.
+6. Validation comptable des dépôts.
+7. Transport HTTP SonaraPay.
+8. Gestion des demandes SonaraPay.
+9. Authentification administrateur.
+10. API d’administration.
+11. Accès à la base et migrations.
+
+N’exécutez pas un serveur provenant d’une archive importée simplement parce que son interface est utilisée.
+
+---
+
+## 4. Règles financières à respecter exactement
+
+Les règles actives sont :
+
+- Devise des opérations décrites : **FCFA, montants entiers**.
+- Bonus de bienvenue : **2 300 FCFA**.
+- Dépôt minimum : **500 FCFA**.
+- Montant maximal d’un dépôt : **500 000 000 FCFA**.
+- Commissions de parrainage :
+  - niveau 1 : **40 %** ;
+  - niveau 2 : **2 %** ;
+  - niveau 3 : **1 %**.
+- Commissions uniquement sur le **premier dépôt effectivement approuvé** de chaque filleul.
+- Aucun versement rétroactif automatique.
+- Aucun revenu VIP automatique dans le périmètre actuel.
+- Aucun taux de frais ne doit être inventé.
+
+Utilisez des calculs entiers pour l’argent. Arrondissez les commissions à l’entier inférieur.
+
+Le seuil de retrait de **2 200 FCFA** existe dans la configuration de référence, mais le service de paiement des retraits n’est pas encore activé. Ne transformez pas ce seuil en autorisation de construire arbitrairement un circuit de retrait.
+
+---
+
+## 5. Inscription
+
+### Informations attendues
+
+- Indicatif du pays.
+- Numéro de téléphone.
+- Mot de passe.
+- Code de parrainage facultatif.
+
+### Pays autorisés
+
+| Pays | Indicatif | Longueur locale |
+|---|---|---|
+| Togo | +228 | 8 chiffres |
+| Côte d’Ivoire | +225 | 10 chiffres |
+| Bénin | +229 | 10 chiffres |
+| Burkina Faso | +226 | 8 chiffres |
+| Niger | +227 | 8 chiffres |
+| Cameroun | +237 | 9 chiffres |
+
+### Traitement
+
+1. Valider le pays.
+2. Normaliser le téléphone au format international.
+3. Vérifier sa longueur.
+4. Empêcher deux comptes portant le même numéro normalisé.
+5. Valider un mot de passe de 8 à 256 caractères, avec une taille encodée raisonnablement limitée.
+6. Vérifier le code de parrainage s’il est renseigné.
+7. Créer le compte.
+8. Générer un code de parrainage unique.
+9. Inscrire une seule fois le bonus de bienvenue dans le registre financier.
+10. Créer une session.
+
+**La création du compte, le bonus et la session doivent être transactionnels : tout réussit ou tout est annulé.**
+
+Aucun e-mail ni SMS n’est demandé dans ce parcours. Ne prétendez pas que le téléphone a été vérifié.
+
+La récupération du mot de passe n’appartient pas au périmètre actuel. Ne créez pas de récupération non sécurisée fondée uniquement sur la connaissance du numéro.
+
+---
+
+## 6. Mots de passe et connexion
+
+### Stockage
+
+Utilisez la méthode de référence :
+
+- PBKDF2-HMAC-SHA256 ;
+- 310 000 itérations ;
+- sel aléatoire propre à chaque compte ;
+- stockage du sel et de l’empreinte ;
+- aucune conservation du mot de passe en clair.
+
+### Connexion
+
+1. Normaliser le numéro.
+2. Rechercher le compte.
+3. Vérifier le mot de passe avec une comparaison adaptée.
+4. Refuser les comptes bloqués ou bannis.
+5. Créer une session.
+
+Utilisez un message général pour un numéro inexistant ou un mauvais mot de passe.
+
+Prévoyez une limitation des échecs correspondant à huit tentatives incorrectes dans une fenêtre de quinze minutes. Documentez sa portée et son comportement ; n’affirmez pas qu’une protection en mémoire est partagée entre plusieurs instances.
+
+---
+
+## 7. Sessions clients
+
+Utilisez un jeton aléatoire opaque, conservé dans un cookie :
+
+- `HttpOnly` ;
+- `Secure` ;
+- `SameSite=Lax` ;
+- chemin `/`.
+
+La base conserve uniquement l’empreinte du jeton.
+
+### Durées
+
+- Un jour par défaut.
+- Sept jours si l’utilisateur sélectionne « rester connecté » lors de la connexion.
+- Un jour après une inscription.
+
+Chaque requête privée vérifie :
+
+- l’existence de la session ;
+- son expiration ;
+- l’existence de l’utilisateur ;
+- l’absence de bannissement ou de blocage.
+
+La déconnexion supprime la session et expire le cookie.
+
+Ne stockez pas le jeton de session dans `localStorage`.
+
+---
+
+## 8. Base de données
+
+Utilisez des migrations versionnées. Si les sources sont disponibles, conservez les noms et contraintes compatibles avec elles.
+
+La structure de référence comprend les ensembles suivants.
+
+### Utilisateurs
+
+- Identifiant.
+- Téléphone international unique.
+- Sel et empreinte du mot de passe.
+- Code de parrainage unique.
+- Parrain éventuel.
+- Date de création.
+- Indicateurs de blocage, bannissement et interdiction des retraits.
+- Éventuel indicateur administratif historique, qui ne doit pas remplacer la session de console dédiée.
+
+### Sessions clients
+
+- Empreinte du jeton.
+- Utilisateur.
+- Création.
+- Expiration.
+
+### Registre financier
+
+- Identifiant.
+- Utilisateur.
+- Type d’écriture.
+- Libellé.
+- Montant signé en FCFA.
+- Référence unique lorsque nécessaire.
+- Métadonnées.
+- Date.
+
+### Dépôts approuvés
+
+- Bénéficiaire.
+- Montant.
+- Référence de paiement unique.
+- Mode manuel ou automatique.
+- Origine de l’autorisation administrative si applicable.
+- Date.
+
+### Premiers dépôts
+
+Une relation unique par utilisateur permettant de protéger l’attribution des commissions.
+
+### Demandes SonaraPay
+
+- Identifiant interne UUID.
+- Utilisateur.
+- Identifiant client de demande.
+- Montant.
+- Opérateur.
+- Téléphone payeur.
+- Empreinte de la clé d’intégration utilisée.
+- Référence du prestataire, unique lorsqu’elle existe.
+- Statut.
+- Code USSD éventuellement fourni par SonaraPay.
+- Code d’erreur technique contrôlé.
+- Dates de création, initiation et vérification.
+- Verrou temporaire de traitement.
+- Nombre de tentatives.
+- Date de crédit effectif.
+
+Contrainte : une demande ne peut être marquée créditée sans référence de prestataire et état de réussite.
+
+### Autres données
+
+- Portefeuilles de retrait.
+- Sessions administrateur.
+- Tentatives de connexion administrateur.
+- Ressources administratives : produits, canaux, annonces et codes cadeaux.
+- Opérations administratives idempotentes.
+- Attributions VIP.
+- Journal d’audit.
+- Éventuelles anciennes simulations, séparées des données financières réelles.
+
+Ajoutez les clés étrangères, index, contraintes d’unicité et contrôles de montants appropriés.
+
+---
+
+## 9. Solde et comptabilité
+
+Le solde doit être calculé ainsi :
+
+**Solde = somme des écritures financières signées du compte.**
+
+Ne gérez pas deux sources de vérité indépendantes.
+
+Les écritures comprennent notamment :
+
+- bonus ;
+- dépôts confirmés ;
+- commissions ;
+- crédits administrateur ;
+- débits administrateur ;
+- achats et retraits réellement enregistrés, si ces services sont activés ultérieurement.
+
+Une demande de paiement en attente ne modifie pas le solde.
+
+Un crédit administrateur n’est pas un dépôt client et ne doit pas déclencher de commission de premier dépôt.
+
+Les données de démonstration ne doivent jamais alimenter le solde réel.
+
+---
+
+## 10. Parrainage
+
+Construisez une équipe sur trois niveaux.
+
+L’API doit fournir :
+
+- les effectifs par niveau ;
+- le total de l’équipe ;
+- les membres avec téléphones masqués ;
+- les achats réellement enregistrés ;
+- les commissions réellement inscrites ;
+- les taux applicables.
+
+### Déclenchement des commissions
+
+Les commissions sont calculées uniquement pendant la validation du premier dépôt réel.
+
+Exemple pour 1 000 FCFA :
+
+- 400 FCFA au premier niveau ;
+- 20 FCFA au deuxième ;
+- 10 FCFA au troisième.
+
+Empêchez :
+
+- les doubles versements ;
+- les cycles dans la remontée des parrains ;
+- les commissions sur les bonus ou crédits administratifs ;
+- les commissions sur les dépôts suivants ;
+- les commissions rétroactives non demandées.
+
+La validation du dépôt et les commissions doivent appartenir à la même transaction comptable.
+
+---
+
+## 11. Validation des dépôts
+
+Créez un service interne commun aux validations manuelles autorisées et aux confirmations automatiques vérifiées.
+
+Il doit :
+
+1. Valider le bénéficiaire et le montant.
+2. Vérifier l’autorisation du mode de validation.
+3. Verrouiller les opérations du bénéficiaire.
+4. Enregistrer une référence unique.
+5. Détecter une validation déjà effectuée.
+6. Refuser une référence réutilisée pour un autre compte ou montant.
+7. Inscrire le crédit.
+8. Calculer les commissions si c’est le premier dépôt.
+9. Valider l’ensemble atomiquement.
+
+Une répétition identique doit renvoyer le résultat existant sans recréditer.
+
+### Parcours manuel de référence
+
+- Réservé à la console administrateur authentifiée.
+- Confirmation explicite que les fonds ont réellement été reçus.
+- Numéro complet du bénéficiaire.
+- Montant.
+- Référence réelle.
+
+Ce parcours historique accepte actuellement les comptes de Côte d’Ivoire et du Togo. Ne l’étendez pas silencieusement à d’autres pays.
+
+Une validation manuelle n’est pas une preuve automatique fournie par un prestataire.
+
+---
+
+## 12. SonaraPay : Bénin uniquement
+
+### Documentation et secrets
+
+Suivez la documentation officielle fournie pour **SDK Payin**, sans redirection.
+
+- Base : `https://sonarapay.app`.
+- Secret : `SONARAPAY_KEY`.
+- En-tête : `Api-Key`.
+- Création : `POST /api/public/v1/payments`.
+- Vérification : `GET /api/public/v1/payments/{reference}`.
+
+Ne confondez pas une clé SDK Payin avec une clé Gopay.
+
+Utilisez un `User-Agent` identifiant honnêtement l’application. Le client Python par défaut peut recevoir un refus HTML de la passerelle : ne classez pas automatiquement ce refus comme une clé invalide.
+
+N’exposez jamais la clé au navigateur, aux journaux ou aux réponses API.
+
+### Opérateurs
+
+- `mtn_bj`
+- `moov_bj`
+- `celtiis_bj`
+
+Le service est limité aux comptes du Bénin.
+
+Le numéro payeur doit respecter le format `+229` suivi de dix chiffres commençant par `01`.
+
+### Création
+
+1. Valider les données.
+2. Enregistrer la demande avant l’appel externe.
+3. Utiliser une clé d’idempotence stable liée à cette demande.
+4. Appeler SonaraPay.
+5. Enregistrer la référence obtenue.
+6. Vérifier ensuite le statut côté serveur.
+
+Une réponse de création ne constitue pas une preuve de paiement.
+
+### Confirmation
+
+Créditez uniquement si le serveur vérifie :
+
+- `transaction.status === "successful"` ;
+- la bonne référence ;
+- le montant exact ;
+- la devise `XOF`.
+
+Si la réponse contient le pays, l’opérateur, le téléphone ou la description, vérifiez aussi leur correspondance.
+
+En cas d’incohérence : état de vérification, aucun crédit.
+
+### États
+
+Prévoyez :
+
+- `pending`
+- `processing`
+- `settling`
+- `otp_required`
+- `successful`
+- `failed`
+- `unknown`
+- `review`
+
+Conservez séparément la confirmation du crédit comptable.
+
+### Résilience
+
+- Une demande non terminée est reprise plutôt que dupliquée.
+- Dix nouvelles demandes maximum par heure et par utilisateur.
+- Vérifications espacées d’au moins cinq secondes.
+- Verrou temporaire pour coordonner les instances.
+- Réessais d’initiation limités et conservant la même clé d’idempotence.
+- En cas de délai réseau, ne supposez pas que l’opération a échoué.
+- Ne créez pas automatiquement une seconde opération financière.
+- Une rotation de clé ne doit pas réinitier une demande incertaine sous une autre identité d’intégration.
+
+### OTP
+
+Si le prestataire le demande :
+
+- transmettre temporairement le code pour la même demande ;
+- ne pas le conserver ;
+- effacer le champ après transmission ;
+- ne jamais demander le PIN Mobile Money.
+
+### Suivi
+
+Implémentez :
+
+- un suivi client ;
+- une reprise après actualisation ;
+- une reprise depuis l’historique ;
+- une vérification périodique serveur des demandes disposant d’une référence ;
+- un crédit exactement une fois, même après panne ou appels concurrents.
+
+Le parcours de référence repose sur les consultations de statut. N’inventez pas un webhook marchand actif.
+
+---
+
+## 13. Canaux de paiement manuels
+
+Pour les pays hors parcours SonaraPay :
+
+- charger uniquement les canaux actifs correspondant au pays du compte ;
+- respecter l’ordre défini en administration ;
+- renvoyer l’opérateur, le bénéficiaire, le compte marchand, le logo et le modèle USSD ;
+- remplacer correctement les variables du modèle USSD selon la convention retenue.
+
+Ne mélangez pas les instructions de transfert manuel et un paiement SDK automatique : cela pourrait faire payer le client deux fois.
+
+L’affichage d’instructions ne doit pas créer un crédit financier.
+
+---
+
+## 14. Administration indépendante
+
+L’administration doit être indépendante de la connexion client.
+
+### Accès
+
+- Une adresse personnalisée configurable pour ce nouveau projet.
+- Un mot de passe dédié dans `ADMIN_ACCESS_PASSWORD`.
+- Aucune promotion automatique d’un client.
+- Aucun droit accordé par la seule connaissance de l’URL.
+- Aucun accès de secours si le secret manque ou est invalide.
+
+### Session
+
+- Mot de passe dédié de 16 à 256 caractères.
+- Session de dix heures.
+- Cookie distinct : `HttpOnly`, `Secure`, `SameSite=Strict`.
+- Empreinte de session liée au secret administratif.
+- Changer le secret doit invalider les anciennes sessions lorsque la nouvelle configuration est utilisée.
+- Après cinq échecs, blocage de quinze minutes.
+- Tentatives administratives conservées en base.
+
+Ne présentez pas une console à mot de passe partagé comme un système de rôles administrateurs nominatifs.
+
+---
+
+## 15. Fonctions administratives
+
+Implémentez :
+
+### Utilisateurs
+
+- Recherche et pagination.
+- Détail du compte.
+- Solde et historique.
+- Bannissement et blocage.
+- Débannissement et déblocage.
+- Révocation des sessions lors d’un bannissement ou blocage.
+- Indicateur d’interdiction des retraits.
+
+### Crédit et débit
+
+- Session administrateur obligatoire.
+- Montant entier positif.
+- Identifiant d’opération unique.
+- Verrou du compte.
+- Refus d’un débit dépassant le solde.
+- Écriture financière signée.
+- Résultat idempotent.
+- Journal d’audit.
+
+### Produits
+
+- Création et modification.
+- Désactivation et réactivation.
+- Suppression définitive refusée si des achats ou attributions existent.
+- Conservation des historiques.
+
+### Attributions VIP
+
+- Attribution gratuite à un utilisateur.
+- Conservation d’un instantané du produit.
+- Durée et expiration.
+- Révocation.
+- Protection contre les doubles attributions.
+
+Une attribution gratuite ne constitue pas un dépôt, un achat ou un revenu payé.
+
+### Ressources
+
+- Canaux de paiement.
+- Annonces : brouillon, publication, retrait.
+- Codes cadeaux : création, montant, expiration, plafond et désactivation.
+
+La suppression massive des utilisateurs reste désactivée.
+
+---
+
+## 16. Fonctionnalités non activées dans le backend de référence
+
+Ne les présentez pas comme opérationnelles uniquement parce que leur frontend existe :
+
+- paiement des retraits ;
+- achat client des produits ;
+- versement automatique des revenus VIP ;
+- pointage quotidien récompensé ;
+- missions récompensées ;
+- utilisation client des codes cadeaux ;
+- blogue et récompenses de publication ;
+- réception des demandes de support ;
+- diffusion dynamique complète des annonces ;
+- notifications individuelles persistantes avec état lu/non lu ;
+- récupération du mot de passe.
+
+Pour ces interfaces :
+
+- afficher clairement leur indisponibilité ;
+- ne pas annoncer un succès ;
+- ne pas modifier le solde ;
+- ne pas injecter de fausses opérations.
+
+Si leur activation est demandée, faites d’abord préciser les règles métier manquantes. Ne déduisez pas des règles financières depuis un simple écran.
+
+### Portefeuilles de retrait
+
+La gestion de référence permet uniquement d’ajouter, lister et supprimer des portefeuilles TOGOCEL au format togolais, avec nom du titulaire.
+
+Cette gestion ne signifie pas que les retraits sont payables.
+
+---
+
+## 17. Contrats d’API
+
+Conservez ces familles de routes lorsque cela facilite la compatibilité :
+
+### Authentification
+
+- `GET /api/countries`
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `POST /api/auth/logout`
+- `GET /api/me`
+
+### Espace client
+
+- `GET /api/team`
+- `GET /api/activity`
+- `GET /api/products`
+- `GET /api/wallets`
+- `POST /api/wallets`
+- `DELETE /api/wallets/{id}`
+- `GET /api/payment-channels/me`
+
+### SonaraPay
+
+- `POST /api/sonarapay/payments`
+- `GET /api/sonarapay/payments`
+- `GET /api/sonarapay/payments/{id}`
+- `POST /api/sonarapay/payments/{id}/retry`
+
+### Administration
+
+- Connexion et déconnexion.
+- Synthèse.
+- Recherche et détail utilisateur.
+- Historique financier.
+- Crédit et débit.
+- Blocage et bannissement.
+- Attribution et révocation VIP.
+- Gestion des produits, canaux, annonces et codes cadeaux.
+- Approbation manuelle des dépôts dans son périmètre autorisé.
+
+Documentez les corps de requête, les réponses et les erreurs.
+
+Si les sources d’origine sont disponibles, respectez leurs contrats exacts ou ajoutez un adaptateur explicite pour le nouveau frontend.
+
+---
+
+## 18. Ne pas reproduire les incohérences de l’ancienne interface
+
+Reproduisez les règles métier, **pas les valeurs factices ou les indicateurs obsolètes**.
+
+En particulier :
+
+- déterminer correctement le pays pour les six indicatifs ;
+- ne pas afficher de faux totaux Cameroun ;
+- ne pas annoncer zéro demande en attente sans les compter ;
+- ne pas déclarer SonaraPay non configuré si son service est configuré ;
+- ne pas considérer un achat comme un revenu ;
+- ne pas considérer une attribution VIP comme un achat ;
+- ne pas afficher des frais ou montants nets inconnus comme des zéros ;
+- distinguer les demandes de paiement des écritures financières confirmées.
+
+Si un indicateur n’est pas implémenté, l’indiquer comme indisponible plutôt que fabriquer une valeur.
+
+---
+
+## 19. Sécurité
+
+Mettez en place :
+
+- validation serveur des données ;
+- contrôle des méthodes HTTP ;
+- corps JSON limités en taille ;
+- protection contre les requêtes intersites ;
+- requêtes SQL paramétrées ;
+- vérification des autorisations sur chaque API ;
+- contrôle de propriété des ressources ;
+- cookies sécurisés ;
+- limitation des tentatives ;
+- transactions et verrous pour les opérations sensibles ;
+- unicité des références ;
+- journaux sans clés privées, cookies, mots de passe, OTP ou PIN ;
+- protection des fichiers serveur et des sauvegardes contre un accès public.
+
+Privilégiez des API de même origine. Si les deux applications doivent réellement utiliser un backend commun sur un autre domaine, concevez explicitement les règles de cookies, d’origine et d’autorisation avant le raccordement.
+
+---
+
+## 20. Tests obligatoires
+
+Avant de déclarer le travail terminé, vérifiez :
+
+### Authentification
+
+- Les six pays.
+- Les numéros invalides et doublons.
+- Les mots de passe incorrects.
+- Les sessions expirées.
+- La déconnexion.
+- Les comptes bloqués et bannis.
+- L’impossibilité d’accéder aux données d’un autre utilisateur.
+
+### Finance
+
+- Bonus attribué une seule fois.
+- Solde calculé depuis le registre.
+- Dépôt en attente sans effet financier.
+- Crédit unique malgré des appels simultanés.
+- Référence réutilisée pour un autre compte refusée.
+- Commissions uniquement sur le premier dépôt.
+- Aucun commissionnement des crédits administratifs.
+- Débit administrateur supérieur au solde refusé.
+
+### SonaraPay
+
+Utilisez un transport simulé pour tester :
+
+- attente ;
+- succès ;
+- refus ;
+- montant ou devise incohérent ;
+- OTP ;
+- délai réseau ;
+- reprise avec la même clé d’idempotence ;
+- rotation de clé ;
+- refus HTML de passerelle ;
+- erreur JSON d’authentification ;
+- panne après crédit mais avant mise à jour du suivi.
+
+Ne déclenchez aucun encaissement réel sans autorisation.
+
+### Frontend
+
+- Connexion des formulaires.
+- États de chargement et erreurs.
+- Reprise après actualisation.
+- Historique cohérent.
+- Aucun changement visuel inutile.
+- Aucun faux message de réussite.
+
+---
+
+## 21. Livrables
+
+À la fin, fournissez :
+
+1. Le backend fonctionnel.
+2. Les migrations de base de données.
+3. Le frontend existant raccordé aux services réellement actifs.
+4. La liste des secrets nécessaires, sans leur valeur.
+5. La documentation des API.
+6. Les tests et leurs résultats.
+7. Les instructions de configuration.
+8. La liste explicite des fonctions non activées.
+9. Les éventuelles différences avec le backend de référence.
+
+**N’annoncez pas que toute la plateforme est opérationnelle si certains boutons ne font qu’afficher une interface. Distinguez toujours : fonction active, configuration administrative, fonction non activée et paiement réellement confirmé.**
