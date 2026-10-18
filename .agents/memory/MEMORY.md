@@ -1,0 +1,1 @@
+- [Openi clone authorization](openi-clone-authorization.md) — the owner approved a visual-only auth-screen study with no real credential collection.
