@@ -62,7 +62,7 @@ export function SonarPay({ amount, valid, configured }: { amount: number; valid:
   return (
     <div data-testid="panel-sonar">
       <p style={{ textAlign: 'center', fontSize: 12, color: '#888', margin: '16px 0 10px' }}>Paiement mobile Bénin</p>
-      {!configured && <p className="err" role="alert" data-testid="status-unconfigured">Paiement mobile non configuré : la clé SONARAPAY_KEY et le contrat SDK officiel SonaraPay (SONARAPAY_CONTRACT) sont requis ; le guide SDK officiel est manquant. Aucun autre prestataire n'est utilisé. Recharge indisponible.</p>}
+      {!configured && <p role="status" style={{ textAlign: 'center', fontSize: 13, color: '#666' }} data-testid="status-unconfigured">Paiement mobile temporairement indisponible.</p>}
       <div role="radiogroup" aria-label="Opérateur" style={{ display: 'grid', gap: 8, background: '#fff', borderRadius: 14, padding: 12, margin: '0 12px' }}>
         {OPS.map(([v, n]) => { const sel = op === v; return <button key={v} type="button" role="radio" aria-checked={sel} onClick={() => setOp(v)} data-testid={`operator-${v}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 12px', borderRadius: 8, border: sel ? '1px solid #9dbbe0' : '1px solid #e3e5ea', background: sel ? '#9dbbe0' : '#fff', color: sel ? '#fff' : '#222', fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' }}><CreditCard size={18} color={sel ? '#fff' : '#3aa57a'} /><span style={{ flex: 1, textAlign: 'left' }}>{n}</span></button>; })}
         <label htmlFor="payer" className="sr-only">Numéro payeur</label>

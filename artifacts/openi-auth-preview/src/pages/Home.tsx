@@ -1,45 +1,53 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'wouter';
+import { X } from 'lucide-react';
+import { useGetAnnouncements } from '@workspace/api-client-react';
+import { Link, useLocation } from 'wouter';
 import { Wallet, Banknote, Headset, CalendarCheck } from 'lucide-react';
-import { BellBtn, BottomNav, Modal, photo, useTitle } from '../lib/ui';
-import { fcfa } from '../lib/api';
-import { useAccount, useConfig } from '../lib/session';
+import { BellBtn, BottomNav, Modal, Page, Loading, ErrorBox, photo, useTitle } from '../lib/ui';
+import { errMsg, fcfa, str } from '../lib/api';
+import { useAccount } from '../lib/session';
 
 let seen = false;
 function NotifyModal({ onClose }: { onClose: () => void }) {
-  const cfg = useConfig().data;
+  const q = useGetAnnouncements();
+  const list = (q.data || []).filter((x) => x.data.title || x.data.body);
   return (
-    <Modal onClose={onClose} label="Notification">
-      <div className="top" aria-hidden>NOTIFY</div><div className="logo" aria-hidden>SHOKZ</div>
-      <button className="ib" onClick={onClose} aria-label="Fermer" style={{ position: 'absolute', top: 6, right: 6, color: '#fff' }} data-testid="button-x">X</button>
-      <div className="body" tabIndex={0} aria-label="Contenu de la notification">
-        <p style={{ background: '#eef3ff', padding: 8, borderRadius: 8, fontSize: 12.5 }}>Information générale, non personnelle et non enregistrée. Aucune notification individuelle n'est active.</p>
-        <p>Les recharges sont créditées uniquement après confirmation réelle du paiement{cfg ? ` (minimum ${cfg.min_deposit.toLocaleString('en-US')} FCFA)` : ''}.</p>
-        <p>Les retraits, l'achat de produits, la présence quotidienne, les tâches et les cadeaux ne sont pas actifs pour le moment.</p>
-        <p>Les commissions d'équipe ne sont versées que sur le premier dépôt approuvé d'un membre invité, sans effet rétroactif.</p>
+    <Modal onClose={onClose} label="Notifications">
+      <div className="top" aria-hidden>Annonces</div>
+      <button className="ib" onClick={onClose} aria-label="Fermer" style={{ position: 'absolute', top: 6, right: 6, color: '#fff' }} data-testid="button-x"><X size={20} /></button>
+      <div className="body" tabIndex={0} aria-label="Annonces" style={{ paddingTop: 20 }}>
+        {q.isLoading && <div className="skel" style={{ height: 60 }} />}
+        {q.isError && <p className="err" role="alert" style={{ margin: 0 }}>Annonces indisponibles : {errMsg(q.error)}</p>}
+        {q.isSuccess && list.length === 0 && <p style={{ color: '#666', textAlign: 'center' }} data-testid="text-no-announcement">Aucune annonce pour le moment.</p>}
+        {list.map((x) => <div key={x.id} style={{ marginBottom: 14 }} data-testid={`announcement-${x.id}`}><b>{str(x.data.title)}</b>{str(x.data.body).split(/\n+/).map((l, i) => <p key={i} style={{ margin: '4px 0 0' }}>{l}</p>)}</div>)}
       </div>
-      <div style={{ padding: '8px 16px 16px', display: 'grid', gap: 10 }}>
-        <p role="status" style={{ fontSize: 12.5, margin: 0, textAlign: 'center' }}>Aucun canal Telegram officiel n'est configuré.</p>
-        <button className="btn" onClick={onClose} autoFocus data-testid="button-ok">OK</button>
-      </div>
+      <div style={{ padding: '8px 16px 16px' }}><button className="btn full" onClick={onClose} autoFocus data-testid="button-ok">OK</button></div>
     </Modal>
   );
 }
 export default function Home({ notif = false }: { notif?: boolean }) {
-  useTitle('Accueil');
+  useTitle(notif ? 'Notifications' : 'Accueil');
+  const [, navigate] = useLocation();
   const acct = useAccount();
   const [open, setOpen] = useState(false);
-  useEffect(() => { if (notif || !seen) { setOpen(true); seen = true; } }, [notif]);
+  const ann = useGetAnnouncements();
+  const has = (ann.data || []).length > 0;
+  useEffect(() => { if (notif && has) setOpen(true); else if (!notif && !seen && has) { setOpen(true); seen = true; } }, [notif, has]);
+  if (notif && !has) return <Page title="Notifications" back="/home">
+    {ann.isLoading ? <Loading /> : ann.isError
+      ? <ErrorBox text={errMsg(ann.error)} onRetry={() => ann.refetch()} />
+      : <p style={{ textAlign: 'center', color: '#777', padding: '60px 16px' }} data-testid="text-no-announcement">Aucune annonce pour le moment.</p>}
+  </Page>;
   return (
     <div className="page" style={{ background: '#f2f2f4' }}>
       {open && <NotifyModal onClose={() => setOpen(false)} />}
       <div style={{ position: 'relative', height: 'clamp(190px,50vw,240px)', background: '#223' }}>
         <img src={photo('sport.png')} alt="Coureur avec un casque à conduction osseuse" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%' }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(#0000 40%,#0009)' }} />
-        <div style={{ position: 'absolute', top: 6, right: 6, color: '#fff' }}><BellBtn onClick={() => setOpen(true)} /></div>
+        <div style={{ position: 'absolute', top: 6, right: 6, color: '#fff' }}><BellBtn onClick={() => has ? setOpen(true) : navigate('/notifications')} /></div>
         <div style={{ position: 'absolute', left: 14, right: 14, bottom: 14, color: '#fff', display: 'flex', alignItems: 'flex-end', gap: 10 }}>
           <div style={{ flex: 1 }}><h1 style={{ margin: 0, fontSize: 'clamp(17px,4.8vw,20px)', fontWeight: 500 }}>Casques conçus pour le sport</h1>
-            <p style={{ margin: 0, fontSize: 11 }}>Découvrez les produits configurés</p></div>
+            <p style={{ margin: 0, fontSize: 11 }}>Découvrez nos produits</p></div>
           <Link href="/products" className="btn" style={{ background: '#fffd', color: '#555', minHeight: 32, padding: '0 22px', fontSize: 13, fontWeight: 500 }} data-testid="link-buy">Produits</Link>
         </div>
       </div>

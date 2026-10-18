@@ -1,18 +1,38 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCreateWallet, useDeleteWallet, useGetProducts, useGetWallets, getGetWalletsQueryKey, type Activity } from '@workspace/api-client-react';
-import { ErrorBox, Loading, Notice, Page, photo } from '../lib/ui';
+import { getGetAccountQueryKey, useRedeemGift, useGetTeam, useChangePassword, useCreateWallet, useDeleteWallet, useGetProducts, useGetWallets, getGetWalletsQueryKey, type Activity } from '@workspace/api-client-react';
+import { Send, ChevronRight } from 'lucide-react';
+import { ErrorBox, Loading, Page, photo } from '../lib/ui';
 import { apiGet, dt, errMsg, fcfa, str } from '../lib/api';
 import { useAccount, useConfig, useSession } from '../lib/session';
 
-const Unav = ({ text }: { text: string }) => <p role="status" className="demo" data-testid="status-unavailable">{text}</p>;
+const useSite = () => useConfig().data?.site ?? {};
+const lines = (t?: string) => (t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+const https = (u?: string) => (u && /^https:\/\//.test(u) ? u : '');
+function ContactRow({ url, label, id, bg = '#f6f6f7' }: { url?: string; label: string; id: string; bg?: string }) {
+  const h = https(url);
+  const inner = <><span style={{ width: 36, height: 36, borderRadius: '50%', background: '#229ed9', display: 'grid', placeItems: 'center', flex: 'none' }}><Send size={18} color="#fff" /></span><span style={{ flex: 1, color: '#555', fontSize: 16 }}>{label}</span>{h && <ChevronRight size={20} color="#666" />}</>;
+  const st = { display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 10, background: bg, textDecoration: 'none', opacity: h ? 1 : .55 } as const;
+  return h ? <a href={h} target="_blank" rel="noopener noreferrer" style={st} data-testid={id}>{inner}</a> : <div style={st} aria-disabled="true" data-testid={id}>{inner}</div>;
+}
+function Ext({ url, label, id, cls = 'btn full' }: { url?: string; label: string; id: string; cls?: string }) {
+  const h = https(url);
+  return h ? <a href={h} target="_blank" rel="noopener noreferrer" className={cls} data-testid={id}>{label}</a> : <button type="button" className={cls} disabled data-testid={id}>{label}</button>;
+}
 export function Tasks() {
+  const t = useGetTeam();
+  const n1 = t.data?.levels.find((l) => l.level === 1)?.count;
   return (<Page title="Centre des tâches" theme="dark" back="/my">
     <div style={{ position: 'relative', height: 'clamp(150px,45vw,210px)', overflow: 'hidden' }}>
       <img src={photo('login.png')} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '75% 30%' }} />
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(#0000 40%,#000a)', display: 'grid', alignContent: 'end', justifyItems: 'center', paddingBottom: 14 }}><b style={{ fontSize: 30 }} data-testid="text-total">Indisponible</b><span style={{ fontSize: 12, opacity: .85 }}>Récompenses de tâches</span></div></div>
-    <Unav text="Les tâches ne sont pas actives pour le moment : aucune récompense ni progression n'est enregistrée." />
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(#0000 40%,#000a)', display: 'grid', alignContent: 'end', justifyItems: 'center', paddingBottom: 14 }}><b style={{ fontSize: 30, fontWeight: 500 }} data-testid="text-total">-</b><span style={{ fontSize: 12, opacity: .85 }}>Récompenses totales accumulées</span></div></div>
+    <div className="tk" style={{ marginTop: 18 }}><div>Invitez des investisseurs de niveau 1</div>
+      <div className="m"><div><b data-testid="text-task-current">{n1 ?? '-'}</b><span>Actuel</span></div><div><b>-</b><span>Objectif</span></div><div><b>-</b><span>Progression</span></div></div>
+      <button type="button" className="en" disabled data-testid="button-task">En attente</button></div>
+    <div className="tk"><div>Investissement de l'équipe</div>
+      <div className="m"><div><b>-</b><span>Actuel</span></div><div><b>-</b><span>Objectif</span></div><div><b>-</b><span>Progression</span></div></div>
+      <button type="button" className="en" disabled>En attente</button></div>
   </Page>);
 }
 function ActivityList({ kind }: { kind?: string }) {
@@ -35,45 +55,67 @@ export function HistoryPage() {
   </Page>);
 }
 export function Support() {
-  const [o, setO] = useState(false);
+  const st = useSite();
+  const hrs = st.support_hours;
   return (<Page title="Service client">
-    <div className="sec"><h2 style={{ textAlign: 'center', fontWeight: 400 }}>Service client</h2>
-      <img src={photo('woman.png')} alt="" style={{ width: '100%', aspectRatio: '1/0.95', objectFit: 'cover', objectPosition: '50% 30%', borderRadius: 14 }} />
-      <Unav text="Aucun contact en direct n'est configuré pour le moment." />
-      <button className="btn full" onClick={() => setO(true)} data-testid="button-telegram">Telegram</button>
-      <h3 style={{ margin: '14px 0 10px' }}>CONSEILS :</h3>
-      <p style={{ fontSize: 16, lineHeight: 1.6, color: '#444' }}>1. Conservez votre mot de passe en lieu sûr et ne le divulguez à personne. Le personnel officiel ne vous le demandera jamais.</p>
-      <p style={{ fontSize: 16, lineHeight: 1.6, color: '#444' }}>2. Ne communiquez jamais votre code PIN de paiement mobile.</p></div>
-    {o && <Notice title="Telegram" text="Aucun canal Telegram officiel n'est configuré." onClose={() => setO(false)} />}</Page>);
+    <div className="sec">
+      <h2 style={{ textAlign: 'center', fontWeight: 400, fontSize: 22, margin: '4px 0 16px' }}>Votre conseiller client dédié</h2>
+      <div style={{ display: 'grid', gap: 12, padding: '0 8px' }}>
+        <ContactRow url={st.support_url} label="@Service Telegram" id="link-support-url" />
+        <ContactRow url={st.telegram_group_url} label="@Groupe Telegram officiel" id="link-telegram-group" />
+        <ContactRow url={st.telegram_channel_url} label="@Chaîne Telegram officielle" id="link-telegram-channel" /></div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', textAlign: 'center', margin: '28px 0 14px' }}>
+        {[['Privé', '1 à 1'], ['Rapide', '<1 min'], ['Prioritaire', '24/7']].map(([x, y]) => <div key={x}><div style={{ fontSize: 12 }}>{x}</div><div style={{ fontSize: 18, marginTop: 8 }}>{y}</div></div>)}</div>
+      <img src={https(st.service_image_url) || photo('woman.png')} alt="" style={{ width: '100%', aspectRatio: '1/0.95', objectFit: 'cover', objectPosition: '50% 25%', borderRadius: 14 }} />
+      {hrs && <p style={{ fontSize: 11.5, color: '#777', marginTop: 8 }} data-testid="text-hours">*{hrs}</p>}
+      <h3 style={{ margin: '16px 0 10px', fontSize: 19 }}>CONSEILS :</h3>
+      <p style={{ fontSize: 16, lineHeight: 1.6, color: '#444' }}>1. Si vous avez des questions, n'hésitez pas à contacter notre service client en ligne ; nous sommes à votre entière disposition.</p>
+      <p style={{ fontSize: 16, lineHeight: 1.6, color: '#444' }}>2. Veuillez conserver votre mot de passe en toute sécurité et ne jamais le divulguer. Le personnel officiel ne vous le demandera jamais.</p></div>
+  </Page>);
 }
 export function Rules() {
   const cfg = useConfig().data;
   const r = cfg?.rates;
-  return (<Page title="Règlement"><div style={{ position: 'relative', background: 'linear-gradient(#0b1b3d,#13306b)' }}>
+  const custom = lines(cfg?.site?.rules_text);
+  return (<Page title="Règlement" theme="grey2"><div style={{ position: 'relative', background: 'linear-gradient(#0b1b3d,#13306b)' }}>
     <img src={photo('product.jpg')} alt="" style={{ width: '100%', height: 120, objectFit: 'cover' }} /></div>
-    <div className="sec" style={{ fontSize: 15.5, lineHeight: 1.55, color: '#222' }} data-testid="text-rules">
-      <p>1. Aucun revenu automatique n'est attaché aux produits VIP. Un VIP gratuit attribué par l'administration n'a aucun effet financier.</p>
+    <div className="sec" style={{ fontSize: 16, lineHeight: 1.5, color: '#222', marginTop: 24 }} data-testid="text-rules">
+      {custom.length > 0 ? custom.map((l, i) => <p key={i}>{l}</p>) : <>
+      <p>1. Un VIP gratuit attribué par l'administration n'a aucun effet financier.</p>
       <p>2. Les commissions d'équipe{r ? ` (${r[0]} %, ${r[1]} % et ${r[2]} % sur les niveaux 1, 2 et 3)` : ''} ne sont versées que sur le premier dépôt approuvé d'un membre invité.</p>
-      <p>3. Aucune rétroactivité : les dépôts antérieurs à l'invitation ou déjà approuvés ne génèrent pas de commission.</p>
-      <p>4. Les recharges{cfg ? ` (minimum ${cfg.min_deposit.toLocaleString('en-US')} FCFA)` : ''} ne sont créditées qu'après confirmation réelle du paiement.</p>
-      <p>5. Les retraits ne sont pas actifs pour le moment.</p></div></Page>);
+      <p>3. Aucune rétroactivité : les dépôts antérieurs à l'invitation ne génèrent pas de commission.</p>
+      <p>4. Les recharges{cfg ? ` (minimum ${cfg.min_deposit.toLocaleString('en-US')} FCFA)` : ''} ne sont créditées qu'après confirmation du paiement.</p></>}</div></Page>);
 }
 function Underlined({ label, children }: { label: string; children: ReactNode }) { return <div style={{ margin: '28px 0' }}><div style={{ fontSize: 19, marginBottom: 6 }}>* {label}</div>{children}</div>; }
-function Disabled({ title, banner, fields, text, back = '/my' }: { title: string; banner?: boolean; fields: { l: string; ph: string; type?: string }[]; text: string; back?: string }) {
+function Disabled({ title, banner, fields, back = '/my' }: { title: string; banner?: boolean; fields: { l: string; ph: string; type?: string }[]; back?: string }) {
   return (<Page title={title} theme="slatebg" back={back}>
     {banner && <img src={photo('trail.jpg')} alt="" style={{ width: '100%', height: 'clamp(130px,42vw,190px)', objectFit: 'cover', objectPosition: '55% 50%' }} />}
     <form onSubmit={(e) => e.preventDefault()} style={{ padding: '10px 32px' }}>
-      {fields.map((x, i) => <Underlined key={x.l} label={x.l}><label htmlFor={`f${i}`} className="sr-only">{x.l}</label><input id={`f${i}`} className="under" type={x.type || 'text'} placeholder={x.ph} disabled /></Underlined>)}
-      <button type="submit" disabled className="btn full" style={{ background: '#fff', color: '#2c4a73', fontSize: 22, minHeight: 48, marginTop: 24 }} data-testid="button-confirm">Indisponible</button>
+      {fields.map((x, i) => <Underlined key={x.l} label={x.l}><label htmlFor={`f${i}`} className="sr-only">{x.l}</label><input id={`f${i}`} className="under" type={x.type || 'text'} placeholder={x.ph} autoComplete="off" /></Underlined>)}
+      <button type="submit" disabled className="btn full" style={{ background: '#fff', color: '#2c4a73', fontSize: 22, minHeight: 48, marginTop: 24 }} data-testid="button-confirm">Confirmer</button>
     </form>
-    <Unav text={text} />
   </Page>);
 }
-export const Password = () => <Disabled title="Modifier le mot de passe" text="La modification du mot de passe n'est pas active, et aucune récupération de mot de passe n'est disponible." fields={[{ l: 'Ancien mot de passe', ph: 'Indisponible', type: 'password' }, { l: 'Nouveau mot de passe', ph: 'Indisponible', type: 'password' }]} />;
-export function Withdraw() {
-  const a = useAccount();
-  return <Disabled title="Retrait" back="/home" text={`Les retraits ne sont pas disponibles : aucun paiement sortant n'est effectué. Solde actuel : ${fcfa(a.balance)}.`} fields={[{ l: 'Montant', ph: 'Indisponible' }]} />;
+export function Password() {
+  const mut = useChangePassword();
+  const [o, setO] = useState(''); const [n, setN] = useState(''); const [c, setC] = useState(''); const [err, setErr] = useState(''); const [ok, setOk] = useState('');
+  const submit = (e: FormEvent) => {
+    e.preventDefault(); setErr(''); setOk('');
+    if (o.length < 8 || n.length < 8) return setErr('Les mots de passe font au moins 8 caractères.');
+    if (n !== c) return setErr('La confirmation ne correspond pas au nouveau mot de passe.');
+    mut.mutate({ data: { old_password: o, new_password: n } }, { onSuccess: () => { setO(''); setN(''); setC(''); setOk('Mot de passe modifié.'); }, onError: (e2) => setErr(errMsg(e2)) });
+  };
+  const f = [['Ancien mot de passe', o, setO, 'current-password'], ['Nouveau mot de passe', n, setN, 'new-password'], ['Confirmer le nouveau mot de passe', c, setC, 'new-password']] as const;
+  return (<Page title="Modifier le mot de passe" theme="slatebg">
+    <form onSubmit={submit} style={{ padding: '10px 32px' }}>
+      {f.map(([l, v, set, ac], i) => <Underlined key={l} label={l}><label htmlFor={`pw${i}`} className="sr-only">{l}</label><input id={`pw${i}`} className="under" type="password" value={v} onChange={(e) => set(e.target.value)} autoComplete={ac} data-testid={`input-pw-${i}`} /></Underlined>)}
+      <button type="submit" disabled={mut.isPending} className="btn full" style={{ background: '#fff', color: '#2c4a73', fontSize: 22, minHeight: 48, marginTop: 24 }} data-testid="button-confirm">{mut.isPending ? 'Envoi…' : 'Confirmer'}</button>
+    </form>
+    {err && <p className="err" role="alert" style={{ color: '#ffd0c8', padding: '0 16px' }} data-testid="status-pw-error">{err}</p>}
+    {ok && <p role="status" style={{ padding: '0 32px' }} data-testid="status-pw-ok">{ok}</p>}
+  </Page>);
 }
+export const Withdraw = () => <Disabled title="Retrait" back="/home" fields={[{ l: 'Montant', ph: 'Saisir le montant' }]} />;
 export function Bank() {
   const qc = useQueryClient();
   const q = useGetWallets();
@@ -93,55 +135,68 @@ export function Bank() {
       <Underlined label="Opérateur"><input className="under" value="TOGOCEL" readOnly aria-label="Opérateur" data-testid="input-operator" /></Underlined>
       <Underlined label="Nom du titulaire"><label htmlFor="holder" className="sr-only">Nom du titulaire</label><input id="holder" className="under" placeholder="Veuillez saisir le nom du titulaire" value={holder} onChange={(e) => setHolder(e.target.value)} autoComplete="off" data-testid="input-holder" /></Underlined>
       <Underlined label="Numéro Togocel (+228)"><label htmlFor="wphone" className="sr-only">Numéro Togocel</label><input id="wphone" className="under" inputMode="numeric" placeholder="8 chiffres" value={num} onChange={(e) => setNum(e.target.value)} autoComplete="off" data-testid="input-wallet-phone" /></Underlined>
-      <button type="submit" disabled={add.isPending} className="btn full" style={{ background: '#fff', color: '#2c4a73', fontSize: 22, minHeight: 48, marginTop: 24 }} data-testid="button-confirm">{add.isPending ? 'Envoi…' : 'Enregistrer'}</button>
+      <button type="submit" disabled={add.isPending} className="btn full" style={{ background: '#fff', color: '#2c4a73', fontSize: 22, minHeight: 48, marginTop: 24 }} data-testid="button-confirm">{add.isPending ? 'Envoi…' : 'Confirmer'}</button>
     </form>
     {err && <p className="err" role="alert" style={{ color: '#ffd0c8' }} data-testid="status-wallet-error">{err}</p>}
-    {ok && <p role="status" className="demo" data-testid="status-wallet-ok">{ok}</p>}
+    {ok && <p role="status" style={{ padding: '0 32px' }} data-testid="status-wallet-ok">{ok}</p>}
     <div style={{ padding: '10px 32px' }}>
       {q.isLoading && <Loading />}
       {q.isError && <ErrorBox text={`Portefeuilles indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
       {q.isSuccess && q.data.length === 0 && <p style={{ opacity: .8 }} data-testid="text-no-wallet">Aucun portefeuille enregistré.</p>}
       {q.data?.map((w) => <div key={w.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #fff4' }} data-testid={`wallet-${w.id}`}><div>{w.operator}<br /><b>{w.phone}</b><br /><span style={{ fontSize: 13 }}>{w.holder}</span></div><button className="btn wh" disabled={del.isPending} onClick={() => remove(w.id)} data-testid={`button-delete-${w.id}`}>Supprimer</button></div>)}
     </div>
-    <Unav text="Les retraits ne sont pas actifs : l'enregistrement d'un portefeuille ne déclenche aucun paiement." />
   </Page>);
 }
 export function Gift() {
+  const qc = useQueryClient(); const mut = useRedeemGift();
+  const tg = useSite().telegram_group_url;
+  const [code, setCode] = useState(''); const [err, setErr] = useState(''); const [ok, setOk] = useState('');
+  const submit = (e: FormEvent) => {
+    e.preventDefault(); setErr(''); setOk('');
+    const c = code.trim();
+    if (!c) return setErr('Saisissez un code cadeau.');
+    mut.mutate({ data: { code: c } }, { onSuccess: (r) => { setCode(''); setOk(`Code validé : ${fcfa(Number(r.amount))} crédités.`); qc.invalidateQueries({ queryKey: getGetAccountQueryKey() }); qc.invalidateQueries({ queryKey: ['/api/activity'] }); }, onError: (e2) => setErr(errMsg(e2)) });
+  };
   return (<Page title="Échanger un cadeau" theme="grey2">
     <div style={{ height: 'clamp(140px,42vw,190px)', background: 'radial-gradient(ellipse at 20% 0%,#a9c4f5 0,#1f3f8a 28%,#0a1330 70%),#0a1330', position: 'relative', overflow: 'hidden' }}><div style={{ position: 'absolute', left: '-10%', right: '-10%', bottom: -30, height: 90, borderRadius: '50%', borderTop: '2px solid #6f8fd8', boxShadow: '0 -12px 30px #4a6fc455' }} /></div>
-    <form onSubmit={(e) => e.preventDefault()} style={{ margin: 16 }}>
+    <form onSubmit={submit} style={{ margin: 16 }}>
       <div style={{ background: '#fff', borderRadius: 14, padding: 18 }}>
+        <p style={{ color: '#555', fontSize: 15, lineHeight: 1.4 }}>Vous pouvez obtenir le code cadeau dans le groupe Telegram</p>
+        <ContactRow url={tg} label="Groupe Telegram officiel" id="link-gift-telegram" bg="transparent" />
+        <hr style={{ border: 0, borderTop: '1px solid #ddd', margin: '4px 0 18px' }} />
         <label htmlFor="gc" style={{ fontSize: 19 }}>* Code cadeau</label>
-        <input id="gc" disabled placeholder="Indisponible" style={{ display: 'block', width: '100%', border: 0, borderBottom: '1px solid #666', padding: '10px 0', margin: '10px 0 24px', fontSize: 14, outline: 'none', background: 'transparent' }} />
+        <input id="gc" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" placeholder="Saisir le code cadeau" data-testid="input-gift-code" style={{ display: 'block', width: '100%', border: 0, borderBottom: '1px solid #666', padding: '10px 0', margin: '10px 0 24px', fontSize: 14, outline: 'none', background: 'transparent' }} />
       </div>
-      <div style={{ padding: '16px 40px 0' }}><button className="btn full" disabled style={{ fontSize: 20, minHeight: 46 }} data-testid="button-confirm">Confirmer</button></div>
-    </form>
-    <Unav text="L'échange de codes cadeaux n'est pas actif pour le moment." /></Page>);
+      {err && <p className="err" role="alert" data-testid="status-gift-error">{err}</p>}
+      {ok && <p role="status" style={{ margin: '10px 4px 0', color: '#1a7f4b' }} data-testid="status-gift-ok">{ok}</p>}
+      <div style={{ padding: '16px 40px 0' }}><button className="btn full" disabled={mut.isPending} style={{ fontSize: 20, minHeight: 46 }} data-testid="button-confirm">{mut.isPending ? 'Envoi…' : 'Confirmer'}</button></div>
+    </form></Page>);
 }
 export function About() {
-  return (<Page title="À propos de nous"><div className="sec"><img src={photo('woman.png')} alt="" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', objectPosition: '50% 30%', borderRadius: 14 }} /><p style={{ marginTop: 12 }}>Openi est un portail de compte pour l'Afrique de l'Ouest : inscription, recharge, équipe et historique du solde.</p></div></Page>);
+  const t = lines(useSite().about_text);
+  return (<Page title="À propos de nous"><div className="sec"><img src={photo('woman.png')} alt="" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', objectPosition: '50% 30%', borderRadius: 14 }} />
+    <div style={{ marginTop: 12 }} data-testid="text-about">{t.length ? t.map((l, i) => <p key={i}>{l}</p>) : <p>Openi est un portail de compte : inscription, recharge, équipe et historique du solde.</p>}</div></div></Page>);
 }
 export function Download() {
-  return (<Page title="Télécharger l'app"><div className="sec card"><p data-testid="text-no-apk">Aucune application à télécharger : aucun fichier APK n'est disponible.</p><Link href="/home" className="btn full">Retour à l'accueil</Link></div></Page>);
+  const u = https(useSite().app_url);
+  return (<Page title="Télécharger l'app"><div className="sec card">{u ? <a href={u} target="_blank" rel="noopener noreferrer" className="btn full" data-testid="link-app">Télécharger</a> : <p data-testid="text-no-apk">Le téléchargement n'est pas disponible pour le moment.</p>}<Link href="/home" className="btn full wh" style={{ marginTop: 10 }}>Retour à l'accueil</Link></div></Page>);
 }
 export function Products() {
   const q = useGetProducts();
   const acct = useSession().account;
-  const [s, setS] = useState<string | null>(null);
   const vip = acct?.vip || [];
   return (<Page title="Produit" nav back="/home">
     <div className="sec" style={{ display: 'grid', gap: 10 }}>
       <h3 style={{ margin: 0 }}>Mon VIP gratuit</h3>
-      {vip.length === 0 ? <p style={{ margin: 0, color: '#666', fontSize: 14 }} data-testid="text-no-vip">Aucun VIP gratuit attribué. Un VIP gratuit n'a aucun effet financier.</p>
-        : vip.map((v, i) => { const sn = (v.snapshot || v.product || v) as Record<string, unknown>; return <div key={i} className="card" data-testid={`vip-${i}`}><b>{str(sn.name) || 'VIP'}</b><div style={{ fontSize: 13, color: '#666' }}>{v.expires_at ? `Expire le ${dt(String(v.expires_at))}` : ''} - gratuit, sans effet financier</div></div>; })}
+      {vip.length === 0 ? <p style={{ margin: 0, color: '#666', fontSize: 14 }} data-testid="text-no-vip">Aucun VIP gratuit attribué.</p>
+        : vip.map((v, i) => { const sn = (v.snapshot || v.product || v) as Record<string, unknown>; return <div key={i} className="card" data-testid={`vip-${i}`}><b>{str(sn.name) || 'VIP'}</b><div style={{ fontSize: 13, color: '#666' }}>{v.expires_at ? `Expire le ${dt(String(v.expires_at))}` : ''}</div></div>; })}
       <h3 style={{ margin: '8px 0 0' }}>Produits</h3>
       {q.isLoading && <Loading />}
       {q.isError && <ErrorBox text={`Produits indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
-      {q.isSuccess && q.data.filter((p) => p.active).length === 0 && <p className="demo" data-testid="text-no-products">Aucun produit n'est configuré pour le moment.</p>}
+      {q.isSuccess && q.data.filter((p) => p.active).length === 0 && <p style={{ color: '#666', fontSize: 14 }} data-testid="text-no-products">Aucun produit n'est configuré pour le moment.</p>}
       {q.data?.filter((p) => p.active).map((p) => <div key={p.id} className="card" style={{ display: 'flex', gap: 12, alignItems: 'center' }} data-testid={`product-${p.id}`}>
         <img src={photo('product.jpg')} alt="" style={{ width: 76, height: 76, objectFit: 'cover', borderRadius: 10 }} />
         <div style={{ flex: 1, fontSize: 13 }}><b style={{ fontSize: 15 }}>{str(p.data.name)}</b><div>{fcfa(Number(p.data.price))}</div><div style={{ color: '#6b7280' }}>{str(p.data.duration_days)} jours</div></div>
-        <button className="btn" style={{ minHeight: 36, padding: '0 14px', fontSize: 14 }} onClick={() => setS(p.id)} data-testid={`button-detail-${p.id}`}>Détails</button></div>)}
-    </div>
-    {s && <Notice title="Achat indisponible" text="L'achat de produits n'est pas actif. Aucun rendement n'est promis ni crédité automatiquement." onClose={() => setS(null)} />}</Page>);
+        <button className="btn" style={{ minHeight: 36, padding: '0 14px', fontSize: 14 }} disabled data-testid={`button-detail-${p.id}`}>Acheter</button></div>)}
+    </div></Page>);
 }

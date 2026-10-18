@@ -66,8 +66,12 @@ def health():
 
 @app.get("/api/config")
 def config():
+    with transaction() as conn:
+        settings = row(conn, """SELECT data FROM op_resources WHERE kind='settings' AND active
+            ORDER BY updated_at DESC,id DESC LIMIT 1""")
     return jsonify({"bonus": BONUS, "min_deposit": MIN_DEPOSIT, "max_deposit": MAX_DEPOSIT,
-                    "rates": RATES, "sonar_configured": configured(), "admin_path": admin_path(), "disabled": DISABLED})
+                    "rates": RATES, "sonar_configured": configured(), "admin_path": admin_path(),
+                    "site": settings["data"] if settings else {}, "disabled": DISABLED})
 
 
 @app.get("/api/openapi")

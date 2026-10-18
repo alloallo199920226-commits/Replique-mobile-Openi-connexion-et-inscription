@@ -42,7 +42,8 @@ class PlatformTests(TestCase):
         with cls.real_connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
             conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(cls.schema)))
             conn.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(cls.schema)))
-            conn.execute((Path(__file__).parents[1] / "migrations/001_initial.sql").read_text())
+            for migration in sorted((Path(__file__).parents[1] / "migrations").glob("*.sql")):
+                conn.execute(migration.read_text())
 
         def isolated_connect(*args, **kwargs):
             kwargs["options"] = f"-c search_path={cls.schema}"
@@ -92,6 +93,83 @@ class PlatformTests(TestCase):
         response = self.req("POST", "/admin/session", {"password": ADMIN_PASSWORD}, client=client)
         self.assertEqual(response.status_code, 200, response.json)
         return client
+
+    def test_password_change_and_session_revocation(self):
+        other = app.test_client()
+        account = self.register()
+        credentials = {"country": "+228", "phone": account["phone"], "password": PASSWORD}
+        self.req("POST", "/auth/login", credentials, client=other)
+        self.assertEqual(self.req("POST", "/auth/password", {"old_password": "wrong-password", "new_password": "next-test-password-123"}).status_code, 400)
+        self.assertEqual(self.req("GET", "/me", client=other).status_code, 200)
+        self.assertEqual(self.req("POST", "/auth/password", {"old_password": PASSWORD, "new_password": "next-test-password-123"}).status_code, 200)
+        self.assertEqual(self.req("GET", "/me").status_code, 200)
+        self.assertEqual(self.req("GET", "/me", client=other).status_code, 401)
+        self.assertEqual(self.req("POST", "/auth/login", credentials, client=other).status_code, 401)
+        credentials["password"] = "next-test-password-123"
+        self.assertEqual(self.req("POST", "/auth/login", credentials, client=other).status_code, 200)
+        with transaction() as conn:
+            self.assertEqual(balance(conn, account["id"]), 2300)
+
+    def test_settings_publish_and_url_validation(self):
+        body = {"active": True, "data": {"about_text": "Notre entreprise", "support_url": "https://example.com/support"}}
+        self.assertEqual(self.req("POST", "/admin/resources/settings", body).status_code, 401)
+        admin = self.admin()
+        resource = self.req("POST", "/admin/resources/settings", body, client=admin)
+        self.assertEqual(resource.status_code, 201, resource.json)
+        self.assertEqual(self.req("GET", "/config").json["site"]["about_text"], "Notre entreprise")
+        bad = {"active": True, "data": {"support_url": "javascript:alert(1)"}}
+        self.assertEqual(self.req("PATCH", f"/admin/resources/settings/{resource.json['id']}", bad, client=admin).status_code, 400)
+        body["active"] = False
+        self.assertEqual(self.req("PATCH", f"/admin/resources/settings/{resource.json['id']}", body, client=admin).status_code, 200)
+        self.assertEqual(self.req("GET", "/config").json["site"], {})
+
+    def test_only_published_active_announcements_visible(self):
+        admin = self.admin()
+        for state, active in (("draft", True), ("withdrawn", True), ("published", False), ("published", True)):
+            resource = self.req("POST", "/admin/resources/announcements", {"active": active, "data": {
+                "title": state, "body": "Texte publié", "state": state}}, client=admin)
+            self.assertEqual(resource.status_code, 201, resource.json)
+        self.assertEqual(self.req("GET", "/announcements").status_code, 401)
+        self.register()
+        result = self.req("GET", "/announcements")
+        self.assertEqual(len(result.json), 1)
+        self.assertEqual(result.json[0]["data"]["state"], "published")
+
+    def test_gift_single_credit_expiry_and_global_quota(self):
+        admin = self.admin()
+        for code, expiry, active in (("REAL-GIFT", "2999-01-01T00:00:00+00:00", True),
+                                    ("EXPIRED-GIFT", "2000-01-01T00:00:00+00:00", True),
+                                    ("INACTIVE-GIFT", "2999-01-01T00:00:00+00:00", False)):
+            response = self.req("POST", "/admin/resources/gifts", {"active": active, "data": {
+                "code": code, "amount": 500, "limit": 1, "expires_at": expiry}}, client=admin)
+            self.assertEqual(response.status_code, 201, response.json)
+        self.assertEqual(self.req("POST", "/gifts/redeem", {"code": "REAL-GIFT"}).status_code, 401)
+        user = self.register()
+        for code in ("not-a-code", "EXPIRED-GIFT", "INACTIVE-GIFT"):
+            self.assertEqual(self.req("POST", "/gifts/redeem", {"code": code}).status_code, 400)
+        result = self.req("POST", "/gifts/redeem", {"code": "REAL-GIFT"})
+        self.assertEqual(result.status_code, 200, result.json)
+        self.assertEqual(result.json["balance"], 2800)
+        self.assertEqual(self.req("POST", "/gifts/redeem", {"code": "REAL-GIFT"}).status_code, 409)
+        other = app.test_client()
+        self.register(sponsor=user, client=other)
+        self.assertEqual(self.req("POST", "/gifts/redeem", {"code": "REAL-GIFT"}, client=other).status_code, 400)
+        with transaction() as conn:
+            self.assertEqual(balance(conn, user["id"]), 2800)
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_ledger WHERE kind='commission'")["n"], 0)
+
+    def test_gift_concurrent_quota(self):
+        admin = self.admin()
+        self.req("POST", "/admin/resources/gifts", {"active": True, "data": {
+            "code": "LIMIT-ONE", "amount": 500, "limit": 1, "expires_at": "2999-01-01T00:00:00+00:00"}}, client=admin)
+        clients = [app.test_client(), app.test_client()]
+        for client in clients:
+            self.register(client=client)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            statuses = list(pool.map(lambda c: self.req("POST", "/gifts/redeem", {"code": "LIMIT-ONE"}, client=c).status_code, clients))
+        self.assertEqual(sorted(statuses), [200, 400])
+        with transaction() as conn:
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_ledger WHERE kind='gift'")["n"], 1)
 
     def test_registration_six_countries_atomic_bonus(self):
         for code in ("+228", "+225", "+229", "+226", "+227", "+237"):

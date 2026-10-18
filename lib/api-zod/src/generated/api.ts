@@ -8,6 +8,44 @@
 import * as zod from 'zod';
 
 
+export const redeemGiftBodyCodeMax = 80;
+
+
+
+export const RedeemGiftBody = zod.object({
+  "code": zod.string().min(1).max(redeemGiftBodyCodeMax)
+})
+
+export const RedeemGiftResponse = zod.object({
+  "ok": zod.boolean(),
+  "amount": zod.number().int(),
+  "balance": zod.number().int()
+})
+
+
+export const changePasswordBodyOldPasswordMin = 8;
+export const changePasswordBodyOldPasswordMax = 256;
+
+export const changePasswordBodyNewPasswordMin = 8;
+export const changePasswordBodyNewPasswordMax = 256;
+
+
+
+export const ChangePasswordBody = zod.object({
+  "old_password": zod.string().min(changePasswordBodyOldPasswordMin).max(changePasswordBodyOldPasswordMax),
+  "new_password": zod.string().min(changePasswordBodyNewPasswordMin).max(changePasswordBodyNewPasswordMax)
+})
+
+export const ChangePasswordResponse = zod.record(zod.string(), zod.unknown())
+
+
+export const GetAnnouncementsResponseItem = zod.object({
+  "id": zod.string(),
+  "data": zod.record(zod.string(), zod.unknown())
+})
+export const GetAnnouncementsResponse = zod.array(GetAnnouncementsResponseItem)
+
+
 /**
  * Returns server health status
  * @summary Health check
@@ -18,6 +56,7 @@ export const HealthCheckResponse = zod.object({
 
 
 export const GetPlatformConfigResponse = zod.object({
+  "site": zod.record(zod.string(), zod.string()).optional(),
   "bonus": zod.number().int(),
   "min_deposit": zod.number().int(),
   "max_deposit": zod.number().int(),
@@ -363,7 +402,7 @@ export const ApproveManualDepositResponse = zod.record(zod.string(), zod.unknown
 
 
 export const GetAdminResourcesParams = zod.object({
-  "kind": zod.enum(['products', 'channels', 'announcements', 'gifts'])
+  "kind": zod.enum(['products', 'channels', 'announcements', 'gifts', 'settings'])
 })
 
 export const GetAdminResourcesResponseItem = zod.object({
@@ -376,7 +415,7 @@ export const GetAdminResourcesResponse = zod.array(GetAdminResourcesResponseItem
 
 
 export const CreateAdminResourceParams = zod.object({
-  "kind": zod.enum(['products', 'channels', 'announcements', 'gifts'])
+  "kind": zod.enum(['products', 'channels', 'announcements', 'gifts', 'settings'])
 })
 
 export const CreateAdminResourceBody = zod.object({
@@ -393,7 +432,7 @@ export const CreateAdminResourceResponse = zod.object({
 
 
 export const UpdateAdminResourceParams = zod.object({
-  "kind": zod.enum(['products', 'channels', 'announcements', 'gifts']),
+  "kind": zod.enum(['products', 'channels', 'announcements', 'gifts', 'settings']),
   "id": zod.coerce.string().uuid()
 })
 
@@ -411,7 +450,7 @@ export const UpdateAdminResourceResponse = zod.object({
 
 
 export const DeleteAdminResourceParams = zod.object({
-  "kind": zod.enum(['products', 'channels', 'announcements', 'gifts']),
+  "kind": zod.enum(['products', 'channels', 'announcements', 'gifts', 'settings']),
   "id": zod.coerce.string().uuid()
 })
 

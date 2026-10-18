@@ -15,7 +15,7 @@ MAX_DEPOSIT = 500_000_000
 OPERATORS = ["mtn_bj", "moov_bj", "celtiis_bj"]
 DISABLED = [
     "withdrawals", "purchases", "vip_income", "attendance", "tasks",
-    "gift_redemption", "blog", "support_requests", "notifications", "password_recovery",
+    "blog", "support_requests", "individual_notifications", "password_recovery",
 ]
 
 

@@ -13,7 +13,10 @@ export interface Country {
   length: number;
 }
 
+export type PlatformConfigSite = {[key: string]: string};
+
 export interface PlatformConfig {
+  site?: PlatformConfigSite;
   bonus: number;
   min_deposit: number;
   max_deposit: number;
@@ -21,6 +24,33 @@ export interface PlatformConfig {
   sonar_configured: boolean;
   admin_path: string;
   disabled: string[];
+}
+
+export interface PasswordChangeInput {
+  /**
+     * @minLength 8
+     * @maxLength 256
+     */
+  old_password: string;
+  /**
+     * @minLength 8
+     * @maxLength 256
+     */
+  new_password: string;
+}
+
+export interface GiftRedemptionInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  code: string;
+}
+
+export interface GiftRedemptionResult {
+  ok: boolean;
+  amount: number;
+  balance: number;
 }
 
 export interface LoginInput {
@@ -186,6 +216,13 @@ export interface VipInput {
 export interface HealthStatus {
   status: string;
 }
+
+export type GetAnnouncements200ItemData = { [key: string]: unknown };
+
+export type GetAnnouncements200Item = {
+  id: string;
+  data: GetAnnouncements200ItemData;
+};
 
 export type GetActivityParams = {
 /**

@@ -1,9 +1,10 @@
 import hmac
 import secrets
+from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from psycopg.errors import UniqueViolation
 from .config import COUNTRIES, BONUS
-from .db import transaction, row, rows, uid, ledger, balance
+from .db import transaction, row, rows, uid, ledger, balance, lock
 from .errors import require, ApiError, text, identifier
 from .security import (
     normalize, password_hash, create_session, set_cookie, current_user, require_user,
@@ -90,6 +91,65 @@ def me():
     user = require_user()
     with transaction() as conn:
         return jsonify(public_account(conn, user))
+
+
+@api.post("/auth/password")
+def change_password():
+    user = require_user()
+    data = request.get_json()
+    old = data.get("old_password")
+    require(isinstance(old, str) and 8 <= len(old) <= 256 and len(old.encode()) <= 1024,
+            "Ancien mot de passe incorrect.", 400)
+    salt, hashed = password_hash(data.get("new_password"))
+    attempts = [throttle("password-user", digest(str(user["id"])), 8)]
+    with transaction() as conn:
+        fresh = row(conn, "SELECT * FROM op_users WHERE id=%s FOR UPDATE", (user["id"],))
+        require(fresh and not fresh["blocked"] and not fresh["banned"], "Compte bloqué.", 403)
+        require(hmac.compare_digest(password_hash(old, fresh["salt"])[1], fresh["password_hash"]),
+                "Ancien mot de passe incorrect.")
+        require(not hmac.compare_digest(password_hash(data["new_password"], fresh["salt"])[1], fresh["password_hash"]),
+                "Choisissez un mot de passe différent.")
+        conn.execute("UPDATE op_users SET salt=%s,password_hash=%s WHERE id=%s", (salt, hashed, user["id"]))
+        conn.execute("DELETE FROM op_sessions WHERE user_id=%s", (user["id"],))
+        token, expiry = create_session(conn, user["id"])
+    clear_attempts(attempts)
+    return set_cookie(jsonify({"ok": True}), token, expiry)
+
+
+@api.get("/announcements")
+def announcements():
+    require_user()
+    with transaction() as conn:
+        return jsonify(rows(conn, """SELECT id,data,created_at,updated_at FROM op_resources
+            WHERE kind='announcements' AND active AND data->>'state'='published'
+            ORDER BY updated_at DESC LIMIT 50"""))
+
+
+@api.post("/gifts/redeem")
+def redeem_gift():
+    user = require_user()
+    code = text(request.get_json().get("code"), "Code cadeau", 80)
+    attempts = [throttle("gift-user", digest(str(user["id"])), 8)]
+    with transaction() as conn:
+        gift = row(conn, """SELECT * FROM op_resources WHERE kind='gifts'
+            AND data->>'code'=%s FOR UPDATE""", (code,))
+        require(gift is not None and gift["active"], "Code cadeau invalide.")
+        lock(conn, f"user:{user['id']}")
+        fresh = row(conn, "SELECT blocked,banned FROM op_users WHERE id=%s FOR UPDATE", (user["id"],))
+        require(fresh and not fresh["blocked"] and not fresh["banned"], "Compte bloqué.", 403)
+        gift_id = str(gift["id"])
+        reference = f"gift:{gift_id}:{user['id']}"
+        require(not row(conn, "SELECT id FROM op_ledger WHERE reference=%s", (reference,)),
+                "Ce code cadeau a déjà été utilisé.", 409)
+        data = gift["data"]
+        require(datetime.fromisoformat(data["expires_at"]) > datetime.now(timezone.utc), "Code cadeau expiré.")
+        used = row(conn, """SELECT count(*) AS n FROM op_ledger
+            WHERE kind='gift' AND metadata->>'gift_id'=%s""", (gift_id,))["n"]
+        require(used < data["limit"], "Ce code cadeau est épuisé.")
+        ledger(conn, user["id"], "gift", data["amount"], reference, "Code cadeau", {"gift_id": gift_id})
+        result = {"ok": True, "amount": data["amount"], "balance": balance(conn, user["id"])}
+    clear_attempts(attempts)
+    return jsonify(result)
 
 
 @api.get("/team")

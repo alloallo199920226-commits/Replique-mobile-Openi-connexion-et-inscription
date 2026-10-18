@@ -13,7 +13,7 @@ export function ManualChannels({ amount, valid }: { amount: number; valid: boole
       <p style={{ textAlign: 'center', fontSize: 12, color: '#888', margin: '16px 0 10px' }}>Canaux de recharge manuelle</p>
       {q.isLoading && <div className="skel" style={{ height: 90, margin: '0 12px' }} />}
       {q.isError && <ErrorBox text={`Canaux indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
-      {q.isSuccess && list.length === 0 && <p className="demo" data-testid="status-no-channel">Aucun canal manuel n'est configuré pour votre pays.</p>}
+      {q.isSuccess && list.length === 0 && <p style={{ textAlign: 'center', fontSize: 13, color: '#666' }} data-testid="status-no-channel">Aucun moyen de recharge disponible.</p>}
       <div style={{ display: 'grid', gap: 8, margin: '0 12px' }}>
         {list.map((r) => {
           const d = r.data; const acc = str(d.merchant_account);
@@ -28,7 +28,6 @@ export function ManualChannels({ amount, valid }: { amount: number; valid: boole
         })}
       </div>
       {msg && <p role="status" style={{ textAlign: 'center', fontSize: 12.5 }}>{msg}</p>}
-      <p className="demo">Ces instructions ne créditent jamais votre solde. Après le transfert, votre compte n'est crédité qu'après confirmation par l'administration.</p>
     </div>
   );
 }

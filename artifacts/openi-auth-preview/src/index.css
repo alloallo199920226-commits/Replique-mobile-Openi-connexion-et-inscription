@@ -111,3 +111,5 @@ p{margin:0 0 8px}
 .adm .msg{padding:8px 12px;border-radius:8px;background:#e6f4ea;color:#1b5e20;margin:8px 0}.adm .msg.e{background:#fdecea;color:#a12a1c}
 .adm .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.adm .kp div{background:#f3f4f7;border-radius:10px;padding:12px}.adm .kp b{display:block;font-size:20px}
 .adm .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hdr h1{text-align:left;font-weight:400;font-size:17px}
+.tk .en{font-family:inherit}.page.dark .tk>div:first-child{color:#fff}

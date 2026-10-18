@@ -9,7 +9,7 @@ import { ResourceManager } from './Resources';
 import { Deposits } from './Deposits';
 import { Audit } from './Audit';
 
-const TABS = ['Résumé', 'Utilisateurs', 'Produits', 'Canaux', 'Annonces', 'Cadeaux', 'Dépôt manuel', 'Audit'] as const;
+const TABS = ['Résumé', 'Utilisateurs', 'Produits', 'Canaux', 'Annonces', 'Cadeaux', 'Contenus', 'Dépôt manuel', 'Audit'] as const;
 export default function AdminApp() {
   const qc = useQueryClient();
   const s = useGetAdminSession({ query: { retry: false, refetchOnWindowFocus: false, queryKey: getGetAdminSessionQueryKey() } });
@@ -46,6 +46,7 @@ export default function AdminApp() {
         {tab === 'Canaux' && <ResourceManager kind="channels" title="Canaux de paiement manuels" />}
         {tab === 'Annonces' && <ResourceManager kind="announcements" title="Annonces" />}
         {tab === 'Cadeaux' && <ResourceManager kind="gifts" title="Codes cadeaux" />}
+        {tab === 'Contenus' && <ResourceManager kind="settings" title="Contenus et liens publics" />}
         {tab === 'Dépôt manuel' && <Deposits />}
         {tab === 'Audit' && <Audit />}
       </main>

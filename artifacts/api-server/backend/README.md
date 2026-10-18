@@ -31,13 +31,18 @@ commune), `sonarapay.py` (transport et suivi durable), `admin.py` (console),
 | VIP gratuit, instantané, expiration, révocation | Actif en administration, aucun achat/dépôt/revenu |
 | Portefeuilles TOGOCEL togolais | Ajout/liste/suppression actifs ; aucun paiement sortant |
 | Retraits, achats clients, revenus VIP | Non activés |
-| Présence/missions récompensées, échange client de cadeaux | Non activés |
+| Présence/missions récompensées | Non activées, règles à confirmer |
+| Échange client de cadeaux | Actif : code administrateur, expiration, quota global, une fois par compte, crédit atomique |
 | Blog/récompenses, demandes de support | Non activés |
-| Diffusion complète des annonces, notifications personnelles lu/non lu | Non activées |
-| Récupération/modification du mot de passe | Non activées |
+| Annonces publiées | Visibles côté client ; brouillons, annonces retirées et inactives exclus |
+| Notifications personnelles lu/non lu | Non activées |
+| Modification du mot de passe | Active, ancien mot de passe requis, autres sessions révoquées |
+| Récupération du mot de passe | Non activée |
+| Contenus du site et liens du service client | Administrables dans Contenus, dernier réglage actif publié |
 
-L'existence d'un produit ou d'un code cadeau dans la console n'active ni son
-achat ni son utilisation. Une demande SonaraPay en attente n'est pas un crédit.
+L'existence d'un produit dans la console n'active pas son achat.
+Les cadeaux actifs et non expirés sont utilisables dans la limite du quota défini.
+Une demande SonaraPay en attente n'est pas un crédit.
 Le seuil historique de retrait de 2 200 FCFA n'active aucun circuit de retrait.
 
 ## Règles financières
@@ -305,7 +310,19 @@ et l'enregistrement du suivi avec annulation atomique.
    la clé. Aucun paiement réel confirmé dans ce projet pendant le développement.
 3. Console à activer par secret ; aucun mot de passe par défaut.
 4. Pas de produits/canaux/annonces/cadeaux arbitrairement préchargés.
-5. Modification du mot de passe laissée inactive faute de règles de référence
-   détaillées ; aucune récupération de mot de passe.
-6. Les interfaces des fonctions exclues annoncent leur indisponibilité,
-   et ne créent jamais de fausse écriture ni de faux message de réussite.
+5. Modification du mot de passe active ; aucune récupération de mot de passe.
+6. Les pages clientes ne montrent plus de textes pédagogiques de démonstration.
+   Aucune fonction non raccordée ne doit néanmoins simuler une écriture ou un succès.
+
+## Contenus et opérations client
+
+- `POST /api/auth/password` : `{old_password,new_password}`. Vérification de l'ancien
+  secret, renouvellement du sel et du hash, révocation atomique de toutes les
+  anciennes sessions et nouvelle session pour le navigateur courant.
+- `POST /api/gifts/redeem` : `{code}`. Cadeau actif et non expiré, quota global
+  verrouillé, référence financière unique par cadeau et compte, aucune commission.
+- `GET /api/announcements` : annonces actives et publiées seulement, session client requise.
+- Ressource administrative `settings` : liens HTTPS `support_url`,
+  `telegram_group_url`, `telegram_channel_url`, `app_url`, `service_image_url` ;
+  textes bruts `about_text`, `rules_text`, `support_hours`. Le dernier réglage
+  actif alimente le champ `site` de `/api/config`, sans rendu HTML arbitraire.

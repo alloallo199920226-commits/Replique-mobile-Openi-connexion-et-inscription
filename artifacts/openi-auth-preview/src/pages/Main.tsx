@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Wallet, Banknote, ClipboardList, Info, Headset, History, ScrollText, Download, CreditCard, Lock, Gift } from 'lucide-react';
-import { useGetTeam, useLogoutAccount } from '@workspace/api-client-react';
+import { Wallet, Banknote, ClipboardList, Info, Headset, History, ScrollText, Download, CreditCard, Lock, Gift, Check } from 'lucide-react';
+import { useGetCountries, useGetTeam, useLogoutAccount } from '@workspace/api-client-react';
 import { BottomNav, ErrorBox, Loading, Page, photo, useTitle, BASE } from '../lib/ui';
 import { errMsg, fcfa } from '../lib/api';
 import { useAccount, useAuthReset, useConfig, useCountryInfo } from '../lib/session';
@@ -43,7 +43,7 @@ export function Team() {
         <div className="lv" style={{ background: LV[(l.level - 1) % 3][0], color: LV[(l.level - 1) % 3][1], marginTop: 0 }} data-testid={`level-${l.level}`}><span className="b">Lv{l.level}</span><div><b>{l.rate}%</b>Commission</div><div><b>{l.count}</b>Utilisateurs</div><div><b style={{ fontSize: 15 }}>{fcfa(l.commission)}</b>Récompenses</div></div>
         {l.members.length > 0 && <div style={{ margin: '4px 16px 0', fontSize: 12.5, color: '#444' }}>{l.members.map((m, i) => <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 6px', borderBottom: '1px solid #eee' }} data-testid={`member-${l.level}-${i}`}><span>{String(m.phone)}</span><span>{new Date(String(m.created_at)).toLocaleDateString('fr-FR')} - {String(m.purchases)} achat(s)</span></div>)}</div>}
       </div>)}
-      <p style={{ margin: '16px', fontSize: 14, lineHeight: 1.5 }}>Lorsqu'un membre que vous avez invité effectue son premier dépôt approuvé, vous recevez une commission{rates ? ` de ${rates[0]} % (niveau 1), ${rates[1]} % (niveau 2) et ${rates[2]} % (niveau 3)` : ''} sur ce premier dépôt uniquement. Aucun effet rétroactif. Les retraits ne sont pas actifs pour le moment.</p>
+      <p style={{ margin: '16px', fontSize: 14, lineHeight: 1.5 }}>Lorsqu'un membre que vous avez invité effectue son premier dépôt approuvé, vous recevez une commission{rates ? ` de ${rates[0]} % (niveau 1), ${rates[1]} % (niveau 2) et ${rates[2]} % (niveau 3)` : ''} sur ce premier dépôt uniquement. Aucun effet rétroactif.</p>
     </Page>
   );
 }
@@ -67,7 +67,7 @@ export function My() {
       <div className="sec grid3" style={{ background: '#f6f6f8', borderRadius: 12, padding: 6, margin: '14px 16px' }}>
         {[['/recharge', 'Recharge', Wallet], ['/withdraw', 'Retrait', Banknote], ['/history', 'Historique', ClipboardList]].map(([h, l, I]: any) => <Link key={l} href={h} className="tile"><I size={36} color="#7b8494" strokeWidth={1.6} />{l}</Link>)}
       </div>
-      <div className="sec"><Link href="/tasks" className="photo" style={{ display: 'block', textDecoration: 'none', height: 140 }}><img src={photo('trail.jpg')} alt="" /><div><div style={{ fontSize: 20 }}>Centre des tâches</div><p style={{ maxWidth: 230, margin: '4px 0 10px' }}>Non actif pour le moment</p><span className="btn wh" style={{ minHeight: 34, background: '#fff', padding: '0 34px' }}>Voir</span></div></Link></div>
+      <div className="sec"><Link href="/tasks" className="photo" style={{ display: 'block', textDecoration: 'none', height: 140 }}><img src={photo('trail.jpg')} alt="" /><div><div style={{ fontSize: 20 }}>Centre des tâches</div><div style={{ height: 14 }} /><span className="btn wh" style={{ minHeight: 34, background: '#fff', padding: '0 34px' }}>Voir</span></div></Link></div>
       <div className="sec grid4" style={{ rowGap: 18, marginTop: 24 }}>{grid.map(([h, l, I]) => <Link key={h} href={h} className="tile" data-testid={`link-${h.slice(1)}`}><I size={28} color="#111" strokeWidth={1.5} />{l}</Link>)}</div>
       {err && <ErrorBox text={err} />}
       <div className="sec"><button className="btn" style={{ width: '100%' }} onClick={logout} disabled={out.isPending} data-testid="link-logout">{out.isPending ? 'Déconnexion…' : 'Déconnexion'}</button></div>
@@ -75,11 +75,12 @@ export function My() {
     </div>
   );
 }
-const AMOUNTS = [500, 2000, 7000, 15000, 30000, 65000, 150000, 350000];
+const AMOUNTS = [2000, 7000, 15000, 30000, 65000, 150000, 350000, 750000];
 export function Recharge() {
   const [amt, setAmt] = useState('');
   const cfg = useConfig();
-  const { isBenin } = useCountryInfo();
+  const { isBenin, country } = useCountryInfo();
+  const countries = useGetCountries();
   const min = cfg.data?.min_deposit ?? 500; const max = cfg.data?.max_deposit ?? 500_000_000;
   const n = Number(amt); const valid = Number.isInteger(n) && n >= min && n <= max;
   return (
@@ -94,6 +95,10 @@ export function Recharge() {
       {amt && !valid && <p className="err" role="alert">Le montant doit être compris entre {min.toLocaleString('en-US')} et {max.toLocaleString('en-US')}.</p>}
       <p style={{ textAlign: 'center', fontSize: 12, color: '#888', margin: '16px 0 10px' }}>Sélection rapide du montant</p>
       <div className="grid4" style={{ background: '#fff', borderRadius: 14, padding: 12, margin: '0 12px', gap: 8 }}>{AMOUNTS.map((a) => <button key={a} className="chip" style={{ background: n === a ? '#9dbbe0' : '#eaeef6', color: n === a ? '#fff' : '#8a93a3', border: 0, fontWeight: 500, fontSize: 13 }} onClick={() => setAmt(String(a))} data-testid={`chip-${a}`}>{a.toLocaleString('en-US')}</button>)}</div>
+      <p style={{ textAlign: 'center', fontSize: 12, color: '#888', margin: '16px 0 10px' }}>Choisir le canal de recharge</p>
+      <div style={{ background: '#fff', borderRadius: 14, padding: 12, margin: '0 12px', display: 'grid', gap: 8 }} role="radiogroup" aria-label="Pays">
+        {(countries.data || []).map((c) => { const sel = c.code === country?.code; return <button key={c.code} type="button" role="radio" aria-checked={sel} disabled={!sel} data-testid={`country-${c.code}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 12px', borderRadius: 8, border: sel ? '1px solid #9dbbe0' : '1px solid #e3e5ea', background: sel ? '#9dbbe0' : '#fff', color: sel ? '#fff' : '#222', fontSize: 16, fontFamily: 'inherit', opacity: sel ? 1 : .7 }}><CreditCard size={18} color={sel ? '#fff' : '#3aa07a'} />{c.name}{sel && <Check size={16} style={{ marginLeft: 'auto' }} />}</button>; })}
+      </div>
       {isBenin ? <SonarPay amount={n} valid={valid} configured={!!cfg.data?.sonar_configured} /> : <ManualChannels amount={n} valid={valid} />}
       <p style={{ textAlign: 'center', margin: '16px 20px 8px', fontSize: 16, lineHeight: 1.4 }}>Une question sur une recharge ? <Link href="/support" style={{ textDecoration: 'underline' }} data-testid="link-support">Service client</Link></p>
       <div style={{ padding: '0 20px', fontSize: 13.5, lineHeight: 1.5, color: '#333' }}>
@@ -108,14 +113,13 @@ export function Attendance() {
   return (
     <Page title="Présence" theme="black" back="/home">
       <div style={{ height: 'clamp(170px,56vw,250px)', position: 'relative' }}><img src={photo('cycling.jpg')} alt="Cycliste au crépuscule" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
-      <div style={{ textAlign: 'center', padding: '42px 16px 0' }}><b style={{ fontSize: 26, fontWeight: 600 }}>Indisponible</b><div style={{ fontSize: 12, marginTop: 6 }}>Bonus quotidien</div></div>
+      <div style={{ textAlign: 'center', padding: '42px 16px 0' }}><b style={{ fontSize: 26, fontWeight: 600 }}>-</b><div style={{ fontSize: 12, marginTop: 6 }}>Bonus quotidien</div></div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1px 1fr', alignItems: 'center', textAlign: 'center', margin: '26px 16px 0' }}>
         <div><b style={{ fontSize: 24, fontWeight: 600 }}>-</b><div style={{ fontSize: 12, marginTop: 6 }}>Bonus cumulé</div></div>
         <span style={{ background: '#fff6', height: 40 }} />
         <div><b style={{ fontSize: 24, fontWeight: 600 }}>-</b><div style={{ fontSize: 12, marginTop: 6 }}>Jours de présence</div></div>
       </div>
-      <div style={{ padding: '40px 40px 0' }}><button className="btn full" disabled style={{ background: '#fba84f', color: '#111', fontSize: 22, minHeight: 52, fontWeight: 500 }} data-testid="button-pointer">Pointer</button>
-        <p role="status" style={{ fontSize: 12.5, marginTop: 8, color: '#ffd9a8', textAlign: 'center' }}>La présence quotidienne n'est pas active : aucun bonus ni compteur de jours.</p></div>
+      <div style={{ padding: '40px 40px 0' }}><button className="btn full" disabled style={{ background: '#fba84f', color: '#111', fontSize: 22, minHeight: 52, fontWeight: 500 }} data-testid="button-pointer">Pointer</button></div>
     </Page>
   );
 }

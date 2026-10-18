@@ -118,12 +118,24 @@ def deposit():
     return jsonify(result)
 
 
-KINDS = {"products", "channels", "announcements", "gifts"}
+KINDS = {"products", "channels", "announcements", "gifts", "settings"}
 
 
 def resource_data(kind, data):
     require(kind in KINDS, "Ressource inconnue.", 404)
     require(isinstance(data, dict), "Données de ressource invalides.")
+    if kind == "settings":
+        result = {}
+        for name in ("support_url", "telegram_group_url", "telegram_channel_url", "app_url", "service_image_url"):
+            value = data.get(name, "")
+            require(isinstance(value, str) and (not value or re.fullmatch(r"https://[^\s]{1,500}", value)),
+                    "Lien HTTPS requis.")
+            result[name] = value
+        for name in ("about_text", "rules_text", "support_hours"):
+            value = data.get(name, "")
+            require(isinstance(value, str) and len(value) <= (5000 if name != "support_hours" else 150), "Texte trop long.")
+            result[name] = value.strip()
+        return result
     if kind == "products":
         return {"name": text(data.get("name"), "Nom", 120), "price": money(data.get("price")),
                 "duration_days": bounded_int(data.get("duration_days"), 1, 3650)}

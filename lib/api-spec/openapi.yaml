@@ -11,6 +11,53 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /gifts/redeem:
+    post:
+      operationId: redeemGift
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GiftRedemptionInput'}
+      responses:
+        '200':
+          description: Cadeau crédité une seule fois au registre
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GiftRedemptionResult'}
+  /auth/password:
+    post:
+      operationId: changePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeInput'
+      responses:
+        '200':
+          description: Mot de passe modifié et autres sessions révoquées
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Result'}
+  /announcements:
+    get:
+      operationId: getAnnouncements
+      responses:
+        '200':
+          description: Annonces publiées et actives
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, data]
+                  properties:
+                    id: {type: string}
+                    data:
+                      type: object
+                      additionalProperties: true
   /healthz:
     get:
       operationId: healthCheck
@@ -314,7 +361,7 @@ paths:
               schema: { $ref: "#/components/schemas/Result" }
   /admin/resources/{kind}:
     parameters:
-      - { name: kind, in: path, required: true, schema: { type: string, enum: [products, channels, announcements, gifts] } }
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [products, channels, announcements, gifts, settings] } }
     get:
       operationId: getAdminResources
       responses:
@@ -338,7 +385,7 @@ paths:
               schema: { $ref: "#/components/schemas/Resource" }
   /admin/resources/{kind}/{id}:
     parameters:
-      - { name: kind, in: path, required: true, schema: { type: string, enum: [products, channels, announcements, gifts] } }
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [products, channels, announcements, gifts, settings] } }
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     patch:
       operationId: updateAdminResource
@@ -411,6 +458,10 @@ components:
       type: object
       required: [bonus, min_deposit, max_deposit, rates, sonar_configured, admin_path, disabled]
       properties:
+        site:
+          type: object
+          additionalProperties:
+            type: string
         bonus: { type: integer }
         min_deposit: { type: integer }
         max_deposit: { type: integer }
@@ -418,6 +469,24 @@ components:
         sonar_configured: { type: boolean }
         admin_path: { type: string }
         disabled: { type: array, items: { type: string } }
+    PasswordChangeInput:
+      type: object
+      required: [old_password, new_password]
+      properties:
+        old_password: {type: string, minLength: 8, maxLength: 256}
+        new_password: {type: string, minLength: 8, maxLength: 256}
+    GiftRedemptionInput:
+      type: object
+      required: [code]
+      properties:
+        code: {type: string, minLength: 1, maxLength: 80}
+    GiftRedemptionResult:
+      type: object
+      required: [ok, amount, balance]
+      properties:
+        ok: {type: boolean}
+        amount: {type: integer}
+        balance: {type: integer}
     LoginInput:
       type: object
       required: [country, phone, password]

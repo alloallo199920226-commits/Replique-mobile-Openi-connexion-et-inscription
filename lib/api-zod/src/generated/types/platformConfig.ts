@@ -5,8 +5,10 @@
  * Openi — comptes, registre financier, administration et demandes de paiement.
  * OpenAPI spec version: 1.0.0
  */
+import type { PlatformConfigSite } from './platformConfigSite';
 
 export interface PlatformConfig {
+  site?: PlatformConfigSite;
   bonus: number;
   min_deposit: number;
   max_deposit: number;

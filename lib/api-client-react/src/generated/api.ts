@@ -29,8 +29,12 @@ import type {
   GetActivityParams,
   GetAdminAuditParams,
   GetAdminUsersParams,
+  GetAnnouncements200Item,
+  GiftRedemptionInput,
+  GiftRedemptionResult,
   HealthStatus,
   LoginInput,
+  PasswordChangeInput,
   PaymentInput,
   PaymentRequest,
   PaymentRetryInput,
@@ -72,6 +76,241 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getRedeemGiftUrl = () => {
+
+
+
+
+  return `/api/gifts/redeem`
+}
+
+export const redeemGift = async (giftRedemptionInput: GiftRedemptionInput, options?: Parameters<typeof customFetch>[1]): Promise<GiftRedemptionResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GiftRedemptionResult>(getRedeemGiftUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(giftRedemptionInput)
+  }
+);}
+
+
+
+
+
+export const getRedeemGiftMutationKey = () => ['redeemGift'] as const;
+
+export const getRedeemGiftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemGift>>, TError,RedeemGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof redeemGift>>, TError,RedeemGiftMutationVariables, TContext> => {
+
+const mutationKey = getRedeemGiftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof redeemGift>>, RedeemGiftMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  redeemGift(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RedeemGiftMutationResult = NonNullable<Awaited<ReturnType<typeof redeemGift>>>
+    export type RedeemGiftMutationBody = BodyType<GiftRedemptionInput>
+    export type RedeemGiftMutationError = ErrorType<unknown>
+    export type RedeemGiftMutationVariables = {data: BodyType<GiftRedemptionInput>}
+
+    export const useRedeemGift = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemGift>>, TError,RedeemGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof redeemGift>>,
+        TError,
+        RedeemGiftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRedeemGiftMutationOptions(options));
+    }
+
+export const getChangePasswordUrl = () => {
+
+
+
+
+  return `/api/auth/password`
+}
+
+export const changePassword = async (passwordChangeInput: PasswordChangeInput, options?: Parameters<typeof customFetch>[1]): Promise<Result> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Result>(getChangePasswordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(passwordChangeInput)
+  }
+);}
+
+
+
+
+
+export const getChangePasswordMutationKey = () => ['changePassword'] as const;
+
+export const getChangePasswordMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changePassword>>, TError,ChangePasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changePassword>>, TError,ChangePasswordMutationVariables, TContext> => {
+
+const mutationKey = getChangePasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changePassword>>, ChangePasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  changePassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangePasswordMutationResult = NonNullable<Awaited<ReturnType<typeof changePassword>>>
+    export type ChangePasswordMutationBody = BodyType<PasswordChangeInput>
+    export type ChangePasswordMutationError = ErrorType<unknown>
+    export type ChangePasswordMutationVariables = {data: BodyType<PasswordChangeInput>}
+
+    export const useChangePassword = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changePassword>>, TError,ChangePasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof changePassword>>,
+        TError,
+        ChangePasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangePasswordMutationOptions(options));
+    }
+
+export const getGetAnnouncementsUrl = () => {
+
+
+
+
+  return `/api/announcements`
+}
+
+export const getAnnouncements = async ( options?: Parameters<typeof customFetch>[1]): Promise<GetAnnouncements200Item[]> => {
+
+  return customFetch<GetAnnouncements200Item[]>(getGetAnnouncementsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAnnouncementsQueryKey = () => {
+    return [
+    `/api/announcements`
+    ] as const;
+    }
+
+
+export const getGetAnnouncementsQueryOptions = <TData = Awaited<ReturnType<typeof getAnnouncements>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAnnouncements>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAnnouncementsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAnnouncements>>> = ({ signal }) => getAnnouncements({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAnnouncements>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAnnouncementsQueryResult = NonNullable<Awaited<ReturnType<typeof getAnnouncements>>>
+export type GetAnnouncementsQueryError = ErrorType<unknown>
+
+
+
+export function useGetAnnouncements<TData = Awaited<ReturnType<typeof getAnnouncements>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAnnouncements>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAnnouncementsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getHealthCheckUrl = () => {
 
@@ -2103,7 +2342,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getApproveManualDepositMutationOptions(options));
     }
 
-export const getGetAdminResourcesUrl = (kind: 'products' | 'channels' | 'announcements' | 'gifts',) => {
+export const getGetAdminResourcesUrl = (kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings',) => {
 
 
 
@@ -2111,7 +2350,7 @@ export const getGetAdminResourcesUrl = (kind: 'products' | 'channels' | 'announc
   return `/api/admin/resources/${kind}`
 }
 
-export const getAdminResources = async (kind: 'products' | 'channels' | 'announcements' | 'gifts', options?: Parameters<typeof customFetch>[1]): Promise<Resource[]> => {
+export const getAdminResources = async (kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings', options?: Parameters<typeof customFetch>[1]): Promise<Resource[]> => {
 
   return customFetch<Resource[]>(getGetAdminResourcesUrl(kind),
   {
@@ -2126,14 +2365,14 @@ export const getAdminResources = async (kind: 'products' | 'channels' | 'announc
 
 
 
-export const getGetAdminResourcesQueryKey = (kind: 'products' | 'channels' | 'announcements' | 'gifts',) => {
+export const getGetAdminResourcesQueryKey = (kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings',) => {
     return [
     `/api/admin/resources/${kind}`
     ] as const;
     }
 
 
-export const getGetAdminResourcesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminResources>>, TError = ErrorType<unknown>>(kind: 'products' | 'channels' | 'announcements' | 'gifts', options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminResources>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetAdminResourcesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminResources>>, TError = ErrorType<unknown>>(kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings', options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminResources>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -2157,7 +2396,7 @@ export type GetAdminResourcesQueryError = ErrorType<unknown>
 
 
 export function useGetAdminResources<TData = Awaited<ReturnType<typeof getAdminResources>>, TError = ErrorType<unknown>>(
- kind: 'products' | 'channels' | 'announcements' | 'gifts', options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminResources>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings', options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminResources>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
@@ -2174,7 +2413,7 @@ export function useGetAdminResources<TData = Awaited<ReturnType<typeof getAdminR
 
 
 
-export const getCreateAdminResourceUrl = (kind: 'products' | 'channels' | 'announcements' | 'gifts',) => {
+export const getCreateAdminResourceUrl = (kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings',) => {
 
 
 
@@ -2182,7 +2421,7 @@ export const getCreateAdminResourceUrl = (kind: 'products' | 'channels' | 'annou
   return `/api/admin/resources/${kind}`
 }
 
-export const createAdminResource = async (kind: 'products' | 'channels' | 'announcements' | 'gifts',
+export const createAdminResource = async (kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings',
     resourceInput: ResourceInput, options?: Parameters<typeof customFetch>[1]): Promise<Resource> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
@@ -2244,7 +2483,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateAdminResourceMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminResource>>>
     export type CreateAdminResourceMutationBody = BodyType<ResourceInput>
     export type CreateAdminResourceMutationError = ErrorType<unknown>
-    export type CreateAdminResourceMutationVariables = {kind: 'products' | 'channels' | 'announcements' | 'gifts';data: BodyType<ResourceInput>}
+    export type CreateAdminResourceMutationVariables = {kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings';data: BodyType<ResourceInput>}
 
     export const useCreateAdminResource = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminResource>>, TError,CreateAdminResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -2257,7 +2496,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getCreateAdminResourceMutationOptions(options));
     }
 
-export const getUpdateAdminResourceUrl = (kind: 'products' | 'channels' | 'announcements' | 'gifts',
+export const getUpdateAdminResourceUrl = (kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings',
     id: string,) => {
 
 
@@ -2266,7 +2505,7 @@ export const getUpdateAdminResourceUrl = (kind: 'products' | 'channels' | 'annou
   return `/api/admin/resources/${kind}/${id}`
 }
 
-export const updateAdminResource = async (kind: 'products' | 'channels' | 'announcements' | 'gifts',
+export const updateAdminResource = async (kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings',
     id: string,
     resourceInput: ResourceInput, options?: Parameters<typeof customFetch>[1]): Promise<Resource> => {
 
@@ -2329,7 +2568,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateAdminResourceMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminResource>>>
     export type UpdateAdminResourceMutationBody = BodyType<ResourceInput>
     export type UpdateAdminResourceMutationError = ErrorType<unknown>
-    export type UpdateAdminResourceMutationVariables = {kind: 'products' | 'channels' | 'announcements' | 'gifts';id: string;data: BodyType<ResourceInput>}
+    export type UpdateAdminResourceMutationVariables = {kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings';id: string;data: BodyType<ResourceInput>}
 
     export const useUpdateAdminResource = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminResource>>, TError,UpdateAdminResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -2342,7 +2581,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getUpdateAdminResourceMutationOptions(options));
     }
 
-export const getDeleteAdminResourceUrl = (kind: 'products' | 'channels' | 'announcements' | 'gifts',
+export const getDeleteAdminResourceUrl = (kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings',
     id: string,) => {
 
 
@@ -2351,7 +2590,7 @@ export const getDeleteAdminResourceUrl = (kind: 'products' | 'channels' | 'annou
   return `/api/admin/resources/${kind}/${id}`
 }
 
-export const deleteAdminResource = async (kind: 'products' | 'channels' | 'announcements' | 'gifts',
+export const deleteAdminResource = async (kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings',
     id: string, options?: Parameters<typeof customFetch>[1]): Promise<Result> => {
 
   return customFetch<Result>(getDeleteAdminResourceUrl(kind,id),
@@ -2399,7 +2638,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteAdminResourceMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminResource>>>
 
     export type DeleteAdminResourceMutationError = ErrorType<unknown>
-    export type DeleteAdminResourceMutationVariables = {kind: 'products' | 'channels' | 'announcements' | 'gifts';id: string}
+    export type DeleteAdminResourceMutationVariables = {kind: 'products' | 'channels' | 'announcements' | 'gifts' | 'settings';id: string}
 
     export const useDeleteAdminResource = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminResource>>, TError,DeleteAdminResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
