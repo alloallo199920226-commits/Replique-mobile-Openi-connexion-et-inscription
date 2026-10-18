@@ -156,6 +156,27 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Activity" }
+  /transaction-history:
+    get:
+      operationId: getTransactionHistory
+      parameters:
+        - { name: kind, in: query, required: true, schema: { type: string, enum: [deposit, withdrawal] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Opérations du compte connecté uniquement, y compris recharges en attente
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransactionHistory" }
+  /owned-products:
+    get:
+      operationId: getOwnedProducts
+      responses:
+        "200":
+          description: Achats réellement enregistrés du compte connecté
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OwnedProducts" }
   /products:
     get:
       operationId: getProducts
@@ -532,7 +553,53 @@ components:
         rate: { type: integer }
         count: { type: integer }
         commission: { type: integer }
-        members: { type: array, items: { $ref: "#/components/schemas/Result" } }
+        members: { type: array, items: { $ref: "#/components/schemas/TeamMember" } }
+    TeamMember:
+      type: object
+      required: [phone, created_at, purchases, deposit_amount]
+      properties:
+        phone: { type: string }
+        created_at: { type: string }
+        purchases: { type: integer }
+        deposit_amount: { type: integer }
+    TransactionHistory:
+      type: object
+      required: [items, total, page]
+      properties:
+        total: { type: integer }
+        page: { type: integer }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/TransactionRecord" }
+    TransactionRecord:
+      type: object
+      required: [id, reference, amount, status, created_at]
+      properties:
+        id: { type: string }
+        reference: { type: string }
+        amount: { type: integer }
+        channel: { type: string }
+        received_amount: { type: integer, nullable: true }
+        status: { type: string }
+        created_at: { type: string }
+    OwnedProducts:
+      type: object
+      required: [items, quantity, income]
+      properties:
+        quantity: { type: integer }
+        income: { type: integer }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/OwnedProduct" }
+    OwnedProduct:
+      type: object
+      required: [id, amount, created_at, snapshot, income]
+      properties:
+        id: { type: string }
+        amount: { type: integer }
+        created_at: { type: string }
+        snapshot: { $ref: "#/components/schemas/Result" }
+        income: { type: integer }
     Activity:
       type: object
       required: [items, total, page]

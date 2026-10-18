@@ -188,9 +188,22 @@ possédée, 405 méthode, 409 conflit/référence/débit impossible, 413 corps >
   Un jour par défaut ; sept jours si `remember:true`.
 - `POST /api/auth/logout`, `GET /api/me`.
 - `GET /api/team` : effectifs/commissions par niveau et membres masqués.
+  Chaque membre inclut `deposit_amount`, somme de ses seuls dépôts confirmés,
+  sans bonus ni ajustements administratifs.
 - `GET /api/activity?page=1&kind=withdrawal` : `{items,total,page}` ; `kind`
   facultatif ; trente écritures/page. Dépôts en attente séparés de cet historique.
 - `GET /api/products` : produits actifs configurés (pas d'achats actifs).
+- `GET /api/owned-products` : achats enregistrés du compte connecté ;
+  `{items,quantity,income}`. Nom, prix et durée restent ceux de l'instantané
+  d'achat. Les revenus sont uniquement les écritures `product_income` liées
+  à cet achat, jamais une projection ni un bonus de VIP gratuit.
+- `GET /api/transaction-history?kind=deposit|withdrawal&page=1` :
+  `{items,total,page}`, trente opérations par page. Les recharges comprennent
+  les demandes en attente/échouées et les dépôts approuvés sans double comptage.
+  Une demande marquée réussie mais non créditée reste en traitement.
+  Les retraits consultent les écritures existantes : aucun montant net ni
+  succès de versement externe n'est déduit d'un simple débit. Ces routes
+  n'initient aucune opération financière et ne renvoient que le compte connecté.
 - `GET|POST /api/wallets`, `DELETE /api/wallets/{uuid}` :
   création `{phone,holder}`, TOGOCEL/+228 uniquement.
 - `GET /api/payment-channels/me` : canaux actifs triés par ordre, filtrés sur le

@@ -94,6 +94,91 @@ class PlatformTests(TestCase):
         self.assertEqual(response.status_code, 200, response.json)
         return client
 
+    def test_transaction_history_is_owned_paginated_and_deduplicated(self):
+        owner = self.register()
+        other_client = app.test_client()
+        other = self.register(client=other_client)
+        with transaction() as conn:
+            approve_deposit(conn, owner["id"], 8000, "owner-confirmed", "manual", admin="test")
+            approve_deposit(conn, other["id"], 4000, "foreign-confirmed", "manual", admin="test")
+            for ref, state in (("owner-confirmed", "successful"), ("owner-pending", "pending"),
+                               ("owner-failed", "failed"), ("owner-uncredited", "successful")):
+                conn.execute("""INSERT INTO op_payment_requests
+                    (id,user_id,client_request_id,amount,operator,payer_phone,key_fingerprint,reference,status)
+                    VALUES(%s,%s,%s,8000,'mtn_bj','0100000001','test',%s,%s)""",
+                    (uid(), owner["id"], uid(), ref, state))
+            conn.execute("""INSERT INTO op_payment_requests
+                (id,user_id,client_request_id,amount,operator,payer_phone,key_fingerprint,reference,status)
+                VALUES(%s,%s,%s,9000,'mtn_bj','0100000002','test','foreign-pending','pending')""",
+                (uid(), other["id"], uid()))
+        result = self.req("GET", "/transaction-history?kind=deposit").json
+        self.assertEqual(result["total"], 4)
+        by_reference = {x["reference"]: x for x in result["items"]}
+        self.assertEqual(by_reference["owner-confirmed"]["status"], "successful")
+        self.assertEqual(by_reference["owner-pending"]["status"], "pending")
+        self.assertEqual(by_reference["owner-failed"]["status"], "failed")
+        self.assertEqual(by_reference["owner-uncredited"]["status"], "processing")
+        self.assertNotIn("foreign-pending", by_reference)
+        self.assertEqual(self.req("GET", "/transaction-history?kind=deposit&page=2").json["items"], [])
+        self.assertEqual(self.req("GET", "/transaction-history?kind=invalid").status_code, 400)
+        self.assertEqual(self.req("GET", "/transaction-history?kind=deposit&page=0").status_code, 400)
+        self.assertEqual(self.req("GET", "/transaction-history?kind=deposit", client=app.test_client()).status_code, 401)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 10300)
+
+    def test_withdrawal_history_does_not_invent_payout_details(self):
+        owner = self.register()
+        with transaction() as conn:
+            conn.execute("""INSERT INTO op_ledger(id,user_id,kind,label,amount,reference,metadata)
+                VALUES(%s,%s,'withdrawal','Retrait',-1000,'withdrawal-pending','{}')""", (uid(), owner["id"]))
+            conn.execute("""INSERT INTO op_ledger(id,user_id,kind,label,amount,reference,metadata)
+                VALUES(%s,%s,'withdrawal','Retrait',-500,'withdrawal-complete',
+                '{"received_amount":400,"status":"successful"}')""", (uid(), owner["id"]))
+        data = self.req("GET", "/transaction-history?kind=withdrawal").json
+        records = {x["reference"]: x for x in data["items"]}
+        self.assertEqual(data["total"], 2)
+        self.assertEqual(records["withdrawal-pending"]["amount"], 1000)
+        self.assertIsNone(records["withdrawal-pending"]["received_amount"])
+        self.assertEqual(records["withdrawal-pending"]["status"], "unknown")
+        self.assertEqual(records["withdrawal-complete"]["received_amount"], 400)
+        self.assertEqual(records["withdrawal-complete"]["status"], "successful")
+
+    def test_owned_products_snapshot_income_and_ownership(self):
+        owner = self.register()
+        other = self.register(client=app.test_client())
+        product_id, purchase_id = uid(), uid()
+        with transaction() as conn:
+            conn.execute("""INSERT INTO op_resources(id,kind,data)
+                VALUES(%s,'products','{"name":"Catalogue modifié","price":9000,"duration_days":180}')""", (product_id,))
+            for user_id, purchase in ((owner["id"], purchase_id), (other["id"], uid())):
+                conn.execute("""INSERT INTO op_purchases(id,user_id,product_id,snapshot,amount)
+                    VALUES(%s,%s,%s,'{"name":"VIP acheté","price":8000,"duration_days":180}',8000)""",
+                    (purchase, user_id, product_id))
+            conn.execute("""INSERT INTO op_ledger(id,user_id,kind,label,amount,reference,metadata)
+                VALUES(%s,%s,'product_income','Revenu produit',600,'income-owner',%s::jsonb)""",
+                (uid(), owner["id"], json.dumps({"purchase_id": purchase_id})))
+            conn.execute("""INSERT INTO op_ledger(id,user_id,kind,label,amount,reference,metadata)
+                VALUES(%s,%s,'product_income','Revenu produit',900,'income-foreign',%s::jsonb)""",
+                (uid(), other["id"], json.dumps({"purchase_id": purchase_id})))
+        data = self.req("GET", "/owned-products").json
+        self.assertEqual(data["quantity"], 1)
+        self.assertEqual(data["income"], 600)
+        self.assertEqual(data["items"][0]["snapshot"]["name"], "VIP acheté")
+        self.assertEqual(data["items"][0]["amount"], 8000)
+        self.assertEqual(self.req("GET", "/owned-products", client=app.test_client()).status_code, 401)
+
+    def test_team_member_amounts_only_count_confirmed_deposits(self):
+        sponsor_client = app.test_client()
+        sponsor = self.register(client=sponsor_client)
+        member = self.register(sponsor=sponsor)
+        with transaction() as conn:
+            approve_deposit(conn, member["id"], 4000, "team-deposit", "manual", admin="test")
+            admin_adjust(conn, "test", member["id"], 9000, "credit", uid())
+        data = self.req("GET", "/team", client=sponsor_client).json
+        first = data["levels"][0]["members"][0]
+        self.assertEqual(first["deposit_amount"], 4000)
+        self.assertIn("****", first["phone"])
+        self.assertNotIn(member["phone"], json.dumps(data))
+
     def test_password_change_and_session_revocation(self):
         other = app.test_client()
         account = self.register()

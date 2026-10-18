@@ -51,6 +51,7 @@ export function HistoryPage() {
   const [tab, setTab] = useState(0);
   return (<Page title="Détail du solde" theme="grey" back="/my">
     <div role="tablist" style={{ display: 'flex', margin: '0 16px 16px', border: '1px solid #111' }}>{['Historique du solde', 'Historique des retraits'].map((l, i) => <button key={l} role="tab" aria-selected={tab === i} onClick={() => setTab(i)} data-testid={`tab-${i}`} style={{ flex: 1, padding: '10px 4px', border: 0, background: tab === i ? '#000' : '#fff', color: tab === i ? '#fff' : '#222', fontWeight: tab === i ? 700 : 400, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>{l}</button>)}</div>
+    <div style={{ display: 'flex', gap: 10, margin: '0 16px 12px' }}><Link href="/recharge/history" className="btn wh" style={{ flex: 1, fontSize: 13 }} data-testid="link-recharge-history">Recharges</Link><Link href="/withdraw/history" className="btn wh" style={{ flex: 1, fontSize: 13 }} data-testid="link-withdraw-history">Retraits</Link></div>
     <ActivityList key={tab} kind={tab === 1 ? 'withdrawal' : undefined} />
   </Page>);
 }
@@ -73,26 +74,33 @@ export function Support() {
       <p style={{ fontSize: 16, lineHeight: 1.6, color: '#444' }}>2. Veuillez conserver votre mot de passe en toute sécurité et ne jamais le divulguer. Le personnel officiel ne vous le demandera jamais.</p></div>
   </Page>);
 }
+const VIP: [string, string, string, string, string][] = [['VIP3', '15,000', '3,150', '472,500', '150 jours'], ['VIP4', '30,000', '6,450', '967,500', '150 jours'], ['VIP5', '65,000', '14,300', '2,145,000', '150 jours'], ['VIP6', '150,000', '33,750', '5,062,500', '150 jours'], ['VIP7', '350,000', '80,500', '12,075,000', '150 jours'], ['VIP8', '750,000', '180,000', '27,000,000', '150 jours'], ['VIP9', '1,500,000', '375,000', '56,250,000', '150 jours']];
+const RULES_TXT = ["Shokz est une marque mondiale d'électronique grand public spécialisée dans la technologie audio à oreilles libres (open-ear).",
+  "Lorsqu'un ami que vous avez invité s'inscrit et investit, vous recevez immédiatement une récompense en espèces équivalant à 30 % du montant de son investissement. Vous recevez une récompense de 2 % lorsqu'un membre de votre équipe de niveau 2 investit, et de 1 % lorsqu'un membre de votre équipe de niveau 3 investit. Dès qu'un membre de l'équipe investit, la récompense est immédiatement créditée sur le solde de votre compte et peut être retirée instantanément."];
+const RULES_LIST = ["Investissez 2 000 FCFA et retirez immédiatement 1 000 FCFA.", "1. Bonus d'inscription : 1000 FCFA", "2. Bonus de connexion quotidienne : 50 FCFA", "3. Taux de rendement quotidien : 20 % – 25 %", "4. Invitez d'autres personnes à investir et recevez immédiatement une récompense en espèces équivalant à 33 % du montant de leur investissement.", "5. Les gains générés par les produits sont automatiquement crédités sur votre compte toutes les 24 heures et peuvent être retirés à tout moment.", "6. Vous pouvez acheter plusieurs appareils pour augmenter vos revenus.", "7. Shokz sera lancé en Côte d'Ivoire, au Sénégal, au Burkina Faso et au Togo le 17 septembre 2026."];
 export function Rules() {
   const cfg = useConfig().data;
-  const r = cfg?.rates;
   const custom = lines(cfg?.site?.rules_text);
-  return (<Page title="Règlement" theme="grey2"><div style={{ position: 'relative', background: 'linear-gradient(#0b1b3d,#13306b)' }}>
-    <img src={photo('product.jpg')} alt="" style={{ width: '100%', height: 120, objectFit: 'cover' }} /></div>
+  return (<Page title="Règlement" theme="grey2">
+    {custom.length === 0 && <>
+      <div style={{ overflowX: 'auto', background: '#eef3fb' }} data-testid="table-vip"><table className="rules-tbl"><tbody>
+        {VIP.map((r) => <tr key={r[0]}><td><span className="vp">{r[0]}</span></td><td><b>Shokz OpenRun {r[0].slice(3)}</b></td><td>FCFA {r[1]}</td><td>FCFA {r[2]}</td><td>FCFA {r[3]}</td><td>{r[4]}</td></tr>)}</tbody></table></div>
+      <div style={{ background: 'linear-gradient(90deg,#0b2a6b,#12408f)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '12px 14px', fontSize: 11, flexWrap: 'wrap' }} data-testid="band-footer">
+        <i style={{ fontFamily: 'Georgia,serif', fontSize: 12.5 }}>Plus qu'un casque, un mode de vie !</i>
+        <span style={{ display: 'flex', gap: 10, opacity: .9, flexWrap: 'wrap' }}><span>Qualité fiable</span><span>Revenus stables</span><span>Un meilleur avenir</span></span></div></>}
     <div className="sec" style={{ fontSize: 16, lineHeight: 1.5, color: '#222', marginTop: 24 }} data-testid="text-rules">
       {custom.length > 0 ? custom.map((l, i) => <p key={i}>{l}</p>) : <>
-      <p>1. Un VIP gratuit attribué par l'administration n'a aucun effet financier.</p>
-      <p>2. Les commissions d'équipe{r ? ` (${r[0]} %, ${r[1]} % et ${r[2]} % sur les niveaux 1, 2 et 3)` : ''} ne sont versées que sur le premier dépôt approuvé d'un membre invité.</p>
-      <p>3. Aucune rétroactivité : les dépôts antérieurs à l'invitation ne génèrent pas de commission.</p>
-      <p>4. Les recharges{cfg ? ` (minimum ${cfg.min_deposit.toLocaleString('en-US')} FCFA)` : ''} ne sont créditées qu'après confirmation du paiement.</p></>}</div></Page>);
+        {RULES_TXT.map((l, i) => <p key={i}>{l}</p>)}
+        <p>{RULES_LIST.map((l, i) => <span key={i}>{l}<br /></span>)}</p></>}</div></Page>);
 }
 function Underlined({ label, children }: { label: string; children: ReactNode }) { return <div style={{ margin: '28px 0' }}><div style={{ fontSize: 19, marginBottom: 6 }}>* {label}</div>{children}</div>; }
-function Disabled({ title, banner, fields, back = '/my' }: { title: string; banner?: boolean; fields: { l: string; ph: string; type?: string }[]; back?: string }) {
+function Disabled({ title, banner, fields, back = '/my', extra }: { extra?: ReactNode; title: string; banner?: boolean; fields: { l: string; ph: string; type?: string }[]; back?: string }) {
   return (<Page title={title} theme="slatebg" back={back}>
     {banner && <img src={photo('trail.jpg')} alt="" style={{ width: '100%', height: 'clamp(130px,42vw,190px)', objectFit: 'cover', objectPosition: '55% 50%' }} />}
     <form onSubmit={(e) => e.preventDefault()} style={{ padding: '10px 32px' }}>
       {fields.map((x, i) => <Underlined key={x.l} label={x.l}><label htmlFor={`f${i}`} className="sr-only">{x.l}</label><input id={`f${i}`} className="under" type={x.type || 'text'} placeholder={x.ph} autoComplete="off" /></Underlined>)}
       <button type="submit" disabled className="btn full" style={{ background: '#fff', color: '#2c4a73', fontSize: 22, minHeight: 48, marginTop: 24 }} data-testid="button-confirm">Confirmer</button>
+      {extra}
     </form>
   </Page>);
 }
@@ -115,7 +123,7 @@ export function Password() {
     {ok && <p role="status" style={{ padding: '0 32px' }} data-testid="status-pw-ok">{ok}</p>}
   </Page>);
 }
-export const Withdraw = () => <Disabled title="Retrait" back="/home" fields={[{ l: 'Montant', ph: 'Saisir le montant' }]} />;
+export const Withdraw = () => <Disabled title="Retrait" back="/home" fields={[{ l: 'Montant', ph: 'Saisir le montant' }]} extra={<Link href="/withdraw/history" className="btn full wh" style={{ marginTop: 14 }} data-testid="link-withdraw-history">Historique des retraits</Link>} />;
 export function Bank() {
   const qc = useQueryClient();
   const q = useGetWallets();
@@ -175,7 +183,7 @@ export function Gift() {
 export function About() {
   const t = lines(useSite().about_text);
   return (<Page title="À propos de nous"><div className="sec"><img src={photo('woman.png')} alt="" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', objectPosition: '50% 30%', borderRadius: 14 }} />
-    <div style={{ marginTop: 12 }} data-testid="text-about">{t.length ? t.map((l, i) => <p key={i}>{l}</p>) : <p>Openi est un portail de compte : inscription, recharge, équipe et historique du solde.</p>}</div></div></Page>);
+    <div style={{ marginTop: 12 }} data-testid="text-about">{t.length ? t.map((l, i) => <p key={i}>{l}</p>) : <p>Shokz est une marque mondiale d'électronique grand public spécialisée dans la technologie audio à oreilles libres (open-ear).</p>}</div></div></Page>);
 }
 export function Download() {
   const u = https(useSite().app_url);
@@ -187,6 +195,7 @@ export function Products() {
   const vip = acct?.vip || [];
   return (<Page title="Produit" nav back="/home">
     <div className="sec" style={{ display: 'grid', gap: 10 }}>
+      <Link href="/products/active" className="btn full" data-testid="link-active-products">Mes produits achetés</Link>
       <h3 style={{ margin: 0 }}>Mon VIP gratuit</h3>
       {vip.length === 0 ? <p style={{ margin: 0, color: '#666', fontSize: 14 }} data-testid="text-no-vip">Aucun VIP gratuit attribué.</p>
         : vip.map((v, i) => { const sn = (v.snapshot || v.product || v) as Record<string, unknown>; return <div key={i} className="card" data-testid={`vip-${i}`}><b>{str(sn.name) || 'VIP'}</b><div style={{ fontSize: 13, color: '#666' }}>{v.expires_at ? `Expire le ${dt(String(v.expires_at))}` : ''}</div></div>; })}

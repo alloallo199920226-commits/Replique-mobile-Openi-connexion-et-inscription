@@ -28,7 +28,8 @@ export function Team() {
       <div className="team">
         <img src={photo('trail.jpg')} alt="" style={{ objectPosition: '55% 50%' }} />
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-          <div><b style={{ fontSize: 20 }} data-testid="text-commissions">{fcfa(t.commissions)}</b><br />Récompenses totales</div><div style={{ textAlign: 'right' }}><b style={{ fontSize: 20 }} data-testid="text-total-users">{t.total}</b><br />Utilisateurs totaux</div></div>
+          <Link href="/team/details" data-testid="link-team-details" style={{ color: 'inherit', textDecoration: 'none' }}><b style={{ fontSize: 20 }} data-testid="text-commissions">{fcfa(t.commissions)}</b><br />Récompenses totales</Link><Link href="/team/details" data-testid="link-total-users" style={{ textAlign: 'right', color: 'inherit', textDecoration: 'none' }}><b style={{ fontSize: 20 }} data-testid="text-total-users">{t.total}</b><br />Utilisateurs totaux</Link></div>
+        <div style={{ textAlign: 'center' }}><Link href="/team/details" className="btn wh" style={{ minHeight: 32, fontSize: 13 }} data-testid="link-team-details-btn">Détails de l'équipe</Link></div>
         <div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 10 }}>
             <div><b>Code d'invitation</b><div style={{ fontSize: 26, fontWeight: 800 }} data-testid="text-code">{t.referral_code}</div></div>
@@ -40,7 +41,7 @@ export function Team() {
         </div>
       </div>
       {t.levels.map((l) => <div key={l.level} style={{ marginTop: 10 }}>
-        <div className="lv" style={{ background: LV[(l.level - 1) % 3][0], color: LV[(l.level - 1) % 3][1], marginTop: 0 }} data-testid={`level-${l.level}`}><span className="b">Lv{l.level}</span><div><b>{l.rate}%</b>Commission</div><div><b>{l.count}</b>Utilisateurs</div><div><b style={{ fontSize: 15 }}>{fcfa(l.commission)}</b>Récompenses</div></div>
+        <Link href={`/team/details?level=${l.level}`} className="lv" style={{ background: LV[(l.level - 1) % 3][0], color: LV[(l.level - 1) % 3][1], marginTop: 0, textDecoration: 'none' }} data-testid={`level-${l.level}`}><span className="b">Lv{l.level}</span><div><b>{l.rate}%</b>Commission</div><div><b>{l.count}</b>Utilisateurs</div><div><b style={{ fontSize: 15 }}>{fcfa(l.commission)}</b>Récompenses</div></Link>
         {l.members.length > 0 && <div style={{ margin: '4px 16px 0', fontSize: 12.5, color: '#444' }}>{l.members.map((m, i) => <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 6px', borderBottom: '1px solid #eee' }} data-testid={`member-${l.level}-${i}`}><span>{String(m.phone)}</span><span>{new Date(String(m.created_at)).toLocaleDateString('fr-FR')} - {String(m.purchases)} achat(s)</span></div>)}</div>}
       </div>)}
       <p style={{ margin: '16px', fontSize: 14, lineHeight: 1.5 }}>Lorsqu'un membre que vous avez invité effectue son premier dépôt approuvé, vous recevez une commission{rates ? ` de ${rates[0]} % (niveau 1), ${rates[1]} % (niveau 2) et ${rates[2]} % (niveau 3)` : ''} sur ce premier dépôt uniquement. Aucun effet rétroactif.</p>
@@ -84,7 +85,7 @@ export function Recharge() {
   const min = cfg.data?.min_deposit ?? 500; const max = cfg.data?.max_deposit ?? 500_000_000;
   const n = Number(amt); const valid = Number.isInteger(n) && n >= min && n <= max;
   return (
-    <Page title="Recharge" theme="lav" back="/home" right={<Link href="/history" className="ib" aria-label="Historique"><History size={22} /></Link>}>
+    <Page title="Recharge" theme="lav" back="/home" right={<Link href="/recharge/history" className="ib" aria-label="Historique de recharge" data-testid="link-recharge-history"><History size={22} /></Link>}>
       <div style={{ position: 'relative', margin: '0 12px', borderRadius: 14, padding: '16px 20px', background: 'linear-gradient(135deg,#071538,#16397c 70%,#0a1a45)', color: '#fff', overflow: 'hidden' }}>
         <img src={photo('product.jpg')} alt="" style={{ position: 'absolute', right: 0, bottom: 0, width: '45%', height: '100%', objectFit: 'cover', opacity: .55, maskImage: 'linear-gradient(90deg,transparent,#000)', WebkitMaskImage: 'linear-gradient(90deg,transparent,#000)' }} />
         <div style={{ position: 'relative' }}><div style={{ fontSize: 26, color: '#b9c9ea', lineHeight: 1.3, maxWidth: 160 }}>Montant de recharge</div>
@@ -104,6 +105,7 @@ export function Recharge() {
       <div style={{ padding: '0 20px', fontSize: 13.5, lineHeight: 1.5, color: '#333' }}>
         <p>1. Montant minimum : {min.toLocaleString('en-US')} FCFA.</p>
         <p>2. Le solde n'est crédité qu'après confirmation réelle du paiement.</p>
+        <p style={{ margin: '0 0 10px' }}><Link href="/recharge/history" style={{ textDecoration: 'underline' }} data-testid="link-recharge-history-text">Historique de recharge</Link></p>
         <p>3. Utilisez toujours les coordonnées affichées ici ; n'utilisez pas d'informations anciennes.</p>
       </div>
     </Page>

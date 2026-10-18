@@ -14,3 +14,9 @@ The user subsequently requested functioning user/admin features beyond the earli
 **Why:** The user explicitly said “l'utilisateur et administration et toutes autres fonctionnalités devront marcher correctement.”
 
 **How to apply:** Build real operations rather than mock successes. Where screenshot amounts or financial conditions contradict the approved specification or are incomplete, obtain the missing rules before changing credits, debits or automated payouts.
+
+The user explicitly requests the Règlement page text exactly as shown in their reference.
+
+**Why:** Visual/text fidelity is a separate request from authorizing new financial calculations; reference values conflict with the previously approved backend specification.
+
+**How to apply:** Keep reference-copy changes separate from ledger behavior. Do not silently change actual signup bonuses, commissions or payout rules just to match a screenshot; disclose the distinction to the owner.

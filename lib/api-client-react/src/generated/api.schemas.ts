@@ -82,12 +82,19 @@ export interface Account {
   vip?: Result[];
 }
 
+export interface TeamMember {
+  phone: string;
+  created_at: string;
+  purchases: number;
+  deposit_amount: number;
+}
+
 export interface TeamLevel {
   level: number;
   rate: number;
   count: number;
   commission: number;
-  members: Result[];
+  members: TeamMember[];
 }
 
 export interface Team {
@@ -95,6 +102,36 @@ export interface Team {
   commissions: number;
   referral_code: string;
   levels: TeamLevel[];
+}
+
+export interface TransactionRecord {
+  id: string;
+  reference: string;
+  amount: number;
+  channel?: string;
+  received_amount?: number | null;
+  status: string;
+  created_at: string;
+}
+
+export interface TransactionHistory {
+  total: number;
+  page: number;
+  items: TransactionRecord[];
+}
+
+export interface OwnedProduct {
+  id: string;
+  amount: number;
+  created_at: string;
+  snapshot: Result;
+  income: number;
+}
+
+export interface OwnedProducts {
+  quantity: number;
+  income: number;
+  items: OwnedProduct[];
 }
 
 export interface LedgerEntry {
@@ -242,6 +279,22 @@ export const GetActivityKind = {
   commission: 'commission',
   admin_credit: 'admin_credit',
   admin_debit: 'admin_debit',
+} as const;
+
+export type GetTransactionHistoryParams = {
+kind: GetTransactionHistoryKind;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type GetTransactionHistoryKind = typeof GetTransactionHistoryKind[keyof typeof GetTransactionHistoryKind];
+
+
+export const GetTransactionHistoryKind = {
+  deposit: 'deposit',
+  withdrawal: 'withdrawal',
 } as const;
 
 export type GetAdminUsersParams = {

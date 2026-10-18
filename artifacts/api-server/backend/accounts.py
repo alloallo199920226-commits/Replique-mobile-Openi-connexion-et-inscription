@@ -161,7 +161,9 @@ def team():
           UNION ALL
           SELECT u.id,u.phone,u.created_at,t.level+1,t.visited||u.id FROM op_users u JOIN team t ON u.sponsor_id=t.id
           WHERE t.level<3 AND NOT u.id=ANY(t.visited)
-        ) SELECT t.*, (SELECT count(*) FROM op_purchases p WHERE p.user_id=t.id) AS purchases FROM team t ORDER BY created_at DESC""", (user["id"],))
+        ) SELECT t.*, (SELECT count(*) FROM op_purchases p WHERE p.user_id=t.id) AS purchases,
+          (SELECT coalesce(sum(amount),0)::bigint FROM op_deposits d WHERE d.user_id=t.id) AS deposit_amount
+          FROM team t ORDER BY created_at DESC,id DESC""", (user["id"],))
         commissions = rows(conn, """SELECT (metadata->>'level')::int AS level,sum(amount)::bigint AS amount
             FROM op_ledger WHERE user_id=%s AND kind='commission' GROUP BY metadata->>'level'""", (user["id"],))
         by_level = {r["level"]: int(r["amount"]) for r in commissions}
@@ -169,7 +171,8 @@ def team():
         for level, rate in enumerate((40, 2, 1), 1):
             group = [m for m in members if m["level"] == level]
             levels.append({"level": level, "rate": rate, "count": len(group), "commission": by_level.get(level, 0),
-                           "members": [{"phone": m["phone"][:4] + "****" + m["phone"][-3:], "created_at": m["created_at"], "purchases": m["purchases"]} for m in group]})
+                           "members": [{"phone": m["phone"][:4] + "****" + m["phone"][-3:], "created_at": m["created_at"],
+                                        "purchases": m["purchases"], "deposit_amount": int(m["deposit_amount"])} for m in group]})
     return jsonify({"total": len(members), "commissions": sum(by_level.values()), "referral_code": user["referral_code"], "levels": levels})
 
 
@@ -198,6 +201,60 @@ def activity():
 def products():
     with transaction() as conn:
         return jsonify(rows(conn, "SELECT id,kind,data,active FROM op_resources WHERE kind='products' AND active ORDER BY created_at"))
+
+
+@api.get("/transaction-history")
+def transaction_history():
+    user, page = require_user(), page_number()
+    kind = request.args.get("kind")
+    require(kind in ("deposit", "withdrawal"), "Type invalide.")
+    with transaction() as conn:
+        if kind == "deposit":
+            # Successful payment requests also appear in op_deposits: include them only once.
+            source = """(
+                SELECT d.id,d.reference,d.amount,
+                    CASE WHEN d.mode='manual' THEN 'Recharge manuelle'
+                         ELSE coalesce(p.operator,'Recharge mobile') END AS channel,
+                    NULL::bigint AS received_amount,'successful'::text AS status,d.created_at
+                FROM op_deposits d LEFT JOIN op_payment_requests p
+                    ON p.reference=d.reference AND p.user_id=d.user_id WHERE d.user_id=%s
+                UNION ALL
+                SELECT p.id,coalesce(p.reference,p.id::text),p.amount,p.operator,
+                    NULL::bigint,CASE WHEN p.status='successful' THEN 'processing' ELSE p.status END,p.created_at
+                FROM op_payment_requests p WHERE p.user_id=%s
+                    AND NOT EXISTS(SELECT 1 FROM op_deposits d
+                        WHERE d.reference=p.reference AND d.user_id=p.user_id)
+            ) h"""
+            args = (user["id"], user["id"])
+        else:
+            # A ledger debit is not proof of an external payout. Never infer a net amount or success.
+            source = """(
+                SELECT id,reference,abs(amount)::bigint AS amount,
+                    coalesce(metadata->>'channel','') AS channel,
+                    CASE WHEN jsonb_typeof(metadata->'received_amount')='number'
+                         AND metadata->>'received_amount' ~ '^[0-9]{1,12}$'
+                         THEN (metadata->>'received_amount')::bigint ELSE NULL END AS received_amount,
+                    coalesce(metadata->>'status','unknown') AS status,created_at
+                FROM op_ledger WHERE user_id=%s AND kind='withdrawal'
+            ) h"""
+            args = (user["id"],)
+        total = row(conn, f"SELECT count(*) AS n FROM {source}", args)["n"]
+        items = rows(conn, f"SELECT * FROM {source} ORDER BY created_at DESC,id DESC LIMIT 30 OFFSET %s",
+                     (*args, (page - 1) * 30))
+    return jsonify({"items": items, "total": total, "page": page})
+
+
+@api.get("/owned-products")
+def owned_products():
+    user = require_user()
+    with transaction() as conn:
+        # Read immutable purchase snapshots, never today's edited catalogue or free VIP grants.
+        items = rows(conn, """SELECT p.id,p.amount,p.created_at,p.snapshot,
+            (SELECT coalesce(sum(l.amount),0)::bigint FROM op_ledger l
+             WHERE l.user_id=p.user_id AND l.kind='product_income'
+                AND l.metadata->>'purchase_id'=p.id::text) AS income
+            FROM op_purchases p WHERE p.user_id=%s ORDER BY p.created_at DESC,p.id DESC""", (user["id"],))
+    return jsonify({"items": items, "quantity": len(items), "income": sum(int(p["income"]) for p in items)})
 
 
 @api.get("/wallets")

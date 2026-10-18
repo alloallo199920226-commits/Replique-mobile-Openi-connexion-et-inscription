@@ -30,10 +30,12 @@ import type {
   GetAdminAuditParams,
   GetAdminUsersParams,
   GetAnnouncements200Item,
+  GetTransactionHistoryParams,
   GiftRedemptionInput,
   GiftRedemptionResult,
   HealthStatus,
   LoginInput,
+  OwnedProducts,
   PasswordChangeInput,
   PaymentInput,
   PaymentRequest,
@@ -44,6 +46,7 @@ import type {
   ResourceInput,
   Result,
   Team,
+  TransactionHistory,
   UserFlags,
   VipInput,
   Wallet,
@@ -972,6 +975,155 @@ export function useGetActivity<TData = Awaited<ReturnType<typeof getActivity>>, 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetActivityQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetTransactionHistoryUrl = (params: GetTransactionHistoryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/transaction-history?${stringifiedParams}` : `/api/transaction-history`
+}
+
+export const getTransactionHistory = async (params: GetTransactionHistoryParams, options?: Parameters<typeof customFetch>[1]): Promise<TransactionHistory> => {
+
+  return customFetch<TransactionHistory>(getGetTransactionHistoryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTransactionHistoryQueryKey = (params?: GetTransactionHistoryParams,) => {
+    return [
+    `/api/transaction-history`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetTransactionHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getTransactionHistory>>, TError = ErrorType<unknown>>(params: GetTransactionHistoryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTransactionHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTransactionHistoryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTransactionHistory>>> = ({ signal }) => getTransactionHistory(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTransactionHistory>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTransactionHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getTransactionHistory>>>
+export type GetTransactionHistoryQueryError = ErrorType<unknown>
+
+
+
+export function useGetTransactionHistory<TData = Awaited<ReturnType<typeof getTransactionHistory>>, TError = ErrorType<unknown>>(
+ params: GetTransactionHistoryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTransactionHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTransactionHistoryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetOwnedProductsUrl = () => {
+
+
+
+
+  return `/api/owned-products`
+}
+
+export const getOwnedProducts = async ( options?: Parameters<typeof customFetch>[1]): Promise<OwnedProducts> => {
+
+  return customFetch<OwnedProducts>(getGetOwnedProductsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOwnedProductsQueryKey = () => {
+    return [
+    `/api/owned-products`
+    ] as const;
+    }
+
+
+export const getGetOwnedProductsQueryOptions = <TData = Awaited<ReturnType<typeof getOwnedProducts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOwnedProducts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOwnedProductsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOwnedProducts>>> = ({ signal }) => getOwnedProducts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOwnedProducts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOwnedProductsQueryResult = NonNullable<Awaited<ReturnType<typeof getOwnedProducts>>>
+export type GetOwnedProductsQueryError = ErrorType<unknown>
+
+
+
+export function useGetOwnedProducts<TData = Awaited<ReturnType<typeof getOwnedProducts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOwnedProducts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOwnedProductsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

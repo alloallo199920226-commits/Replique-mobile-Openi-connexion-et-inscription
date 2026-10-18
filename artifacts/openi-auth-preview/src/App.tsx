@@ -6,6 +6,7 @@ import AdminApp from './admin/AdminApp';
 import { Loading, RouteScrollReset } from './lib/ui';
 import { RequireAuth, useConfig } from './lib/session';
 import { Team, My, Recharge, Attendance } from './pages/Main';
+import { RechargeHistory, WithdrawHistory, ActiveProducts, TeamDetails } from './pages/Details';
 import { Tasks, HistoryPage, Support, Rules, Bank, Gift, Password, Withdraw, About, Download, Products } from './pages/More';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } } });
@@ -13,6 +14,7 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWind
 const priv = (C: () => React.JSX.Element) => () => <RequireAuth><C /></RequireAuth>;
 const PHome = priv(() => <Home />);
 const PNotif = priv(() => <Home notif />);
+const PRH = priv(RechargeHistory), PWH = priv(WithdrawHistory), PAP = priv(ActiveProducts), PTD = priv(TeamDetails);
 const PTeam = priv(Team), PMy = priv(My), PRecharge = priv(Recharge), PAtt = priv(Attendance), PTasks = priv(Tasks), PHist = priv(HistoryPage),
   PBank = priv(Bank), PGift = priv(Gift), PProd = priv(Products), PWd = priv(Withdraw), PPw = priv(Password);
 
@@ -21,7 +23,7 @@ function Shell() {
   const cfg = useConfig();
   const adminPath = (cfg.data?.admin_path || '/console').replace(/\/$/, '') || '/console';
   if (loc === adminPath || loc.startsWith(adminPath + '/')) return <AdminApp />;
-  const known = ['/', '/login', '/register', '/home', '/notifications', '/team', '/my', '/recharge', '/attendance', '/tasks', '/history', '/support', '/rules', '/bank', '/gift', '/products', '/withdraw', '/about', '/password', '/download'];
+  const known = ['/', '/login', '/register', '/home', '/notifications', '/team', '/my', '/recharge', '/attendance', '/tasks', '/history', '/support', '/rules', '/bank', '/gift', '/products', '/withdraw', '/about', '/password', '/download', '/recharge/history', '/withdraw/history', '/products/active', '/team/details'];
   if (cfg.isLoading && !known.includes(loc)) return <div className="shell"><Loading /></div>;
   return (
     <div className="shell">
@@ -31,6 +33,10 @@ function Shell() {
         <Route path="/" component={PHome} />
         <Route path="/home" component={PHome} />
         <Route path="/notifications" component={PNotif} />
+        <Route path="/team/details" component={PTD} />
+        <Route path="/recharge/history" component={PRH} />
+        <Route path="/withdraw/history" component={PWH} />
+        <Route path="/products/active" component={PAP} />
         <Route path="/team" component={PTeam} />
         <Route path="/my" component={PMy} />
         <Route path="/recharge" component={PRecharge} />

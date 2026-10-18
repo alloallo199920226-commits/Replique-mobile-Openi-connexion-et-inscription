@@ -5,12 +5,12 @@
  * Openi — comptes, registre financier, administration et demandes de paiement.
  * OpenAPI spec version: 1.0.0
  */
-import type { Result } from './result';
+import type { TeamMember } from './teamMember';
 
 export interface TeamLevel {
   level: number;
   rate: number;
   count: number;
   commission: number;
-  members: Result[];
+  members: TeamMember[];
 }

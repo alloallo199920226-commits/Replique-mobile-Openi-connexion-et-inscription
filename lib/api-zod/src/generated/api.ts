@@ -158,7 +158,12 @@ export const GetTeamResponse = zod.object({
   "rate": zod.number().int(),
   "count": zod.number().int(),
   "commission": zod.number().int(),
-  "members": zod.array(zod.record(zod.string(), zod.unknown()))
+  "members": zod.array(zod.object({
+  "phone": zod.string(),
+  "created_at": zod.string(),
+  "purchases": zod.number().int(),
+  "deposit_amount": zod.number().int()
+}))
 }))
 })
 
@@ -181,6 +186,43 @@ export const GetActivityResponse = zod.object({
   "label": zod.string(),
   "amount": zod.number().int(),
   "created_at": zod.string()
+}))
+})
+
+
+export const getTransactionHistoryQueryPageDefault = 1;
+
+
+
+export const GetTransactionHistoryQueryParams = zod.object({
+  "kind": zod.enum(['deposit', 'withdrawal']),
+  "page": zod.coerce.number().int().min(1).default(getTransactionHistoryQueryPageDefault)
+})
+
+export const GetTransactionHistoryResponse = zod.object({
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "amount": zod.number().int(),
+  "channel": zod.string().optional(),
+  "received_amount": zod.number().int().nullish(),
+  "status": zod.string(),
+  "created_at": zod.string()
+}))
+})
+
+
+export const GetOwnedProductsResponse = zod.object({
+  "quantity": zod.number().int(),
+  "income": zod.number().int(),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "amount": zod.number().int(),
+  "created_at": zod.string(),
+  "snapshot": zod.record(zod.string(), zod.unknown()),
+  "income": zod.number().int()
 }))
 })
 

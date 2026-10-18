@@ -113,3 +113,12 @@ p{margin:0 0 8px}
 .adm .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .hdr h1{text-align:left;font-weight:400;font-size:17px}
 .tk .en{font-family:inherit}.page.dark .tk>div:first-child{color:#fff}
+/* compact auth group */
+.auth .in{justify-content:flex-start;padding-top:clamp(28px,11dvh,110px)}
+.auth h1{margin:0 0 clamp(12px,2.5dvh,22px);padding-bottom:0}
+.auth form{margin:0}
+.rules-tbl{width:100%;border-collapse:collapse;font-size:clamp(5px,1.5vw,7.2px);line-height:1.75;background:#eef3fb;color:#1b3a6b;white-space:nowrap}
+.rules-tbl td,.rules-tbl th{padding:4px 2px;border-bottom:1px solid #d5e0f0;text-align:left}
+.rules-tbl .vp{display:inline-block;color:#fff;border-radius:2px;padding:1px 3px;font-weight:700;font-size:inherit;background:#8a4fd0}
+.page.cen .hdr h1{flex:1;text-align:center}
+.page,.shell{overflow-x:clip}
