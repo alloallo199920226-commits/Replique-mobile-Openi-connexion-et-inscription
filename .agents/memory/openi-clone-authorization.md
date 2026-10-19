@@ -32,3 +32,9 @@ For task milestone rewards, the owner clarified: “Une fois le cumul atteint le
 **Why:** Some screenshots call these rewards daily salaries, but the owner expressly chose a one-time payout on reaching the threshold.
 
 **How to apply:** Do not turn team milestones into recurring salaries. Use the screenshot thresholds as references, with a single reward per reached threshold; keep product daily income separate.
+
+Newly generated referral codes must contain exactly eight characters, using uppercase letters and digits only.
+
+**Why:** The user explicitly requested this format.
+
+**How to apply:** Preserve uniqueness with database conflict handling. Do not silently rotate existing codes or break shared invitation links when changing future generation.

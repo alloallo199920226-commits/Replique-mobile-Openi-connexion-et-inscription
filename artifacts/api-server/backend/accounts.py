@@ -1,5 +1,6 @@
 import hmac
 import secrets
+import string
 from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from psycopg.errors import UniqueViolation
@@ -12,6 +13,12 @@ from .security import (
 )
 
 api = Blueprint("accounts", __name__)
+
+REFERRAL_ALPHABET = string.ascii_uppercase + string.digits
+
+
+def generate_referral_code():
+    return "".join(secrets.choice(REFERRAL_ALPHABET) for _ in range(8))
 
 
 def public_account(conn, user):
@@ -42,9 +49,17 @@ def register():
             sponsor = row(conn, "SELECT id FROM op_users WHERE referral_code=%s", (referral.strip(),)) if referral.strip() else None
             require(not referral.strip() or sponsor is not None, "Code de parrainage introuvable.")
             user_id = uid()
-            user = row(conn, """INSERT INTO op_users(id,phone,country,salt,password_hash,referral_code,sponsor_id)
-                VALUES(%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
-                (user_id, phone, data["country"], salt, hashed, secrets.token_hex(6), sponsor["id"] if sponsor else None))
+            # Let PostgreSQL arbitrate collisions, including concurrent registrations.
+            # Only a referral-code conflict is retried; duplicate phones still fail.
+            user = None
+            for _ in range(10):
+                user = row(conn, """INSERT INTO op_users(id,phone,country,salt,password_hash,referral_code,sponsor_id)
+                    VALUES(%s,%s,%s,%s,%s,%s,%s)
+                    ON CONFLICT (referral_code) DO NOTHING RETURNING *""",
+                    (user_id, phone, data["country"], salt, hashed, generate_referral_code(), sponsor["id"] if sponsor else None))
+                if user is not None:
+                    break
+            require(user is not None, "Impossible de générer un code unique. Veuillez réessayer.", 503, "referral_code_unavailable")
             ledger(conn, user_id, "bonus", BONUS, f"signup:{user_id}", "Bonus de bienvenue")
             token, expiry = create_session(conn, user_id)
             result = public_account(conn, user)

@@ -285,6 +285,47 @@ class PlatformTests(TestCase):
         with transaction() as conn:
             self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_users")["n"], 1)
 
+    def test_referral_codes_are_eight_uppercase_alphanumeric_characters(self):
+        from backend.accounts import generate_referral_code
+        for _ in range(200):
+            self.assertRegex(generate_referral_code(), r"^[A-Z0-9]{8}$")
+        sponsor = self.register()
+        member = self.register(sponsor=sponsor)
+        self.assertRegex(sponsor["referral_code"], r"^[A-Z0-9]{8}$")
+        self.assertRegex(member["referral_code"], r"^[A-Z0-9]{8}$")
+        self.assertNotEqual(sponsor["referral_code"], member["referral_code"])
+        with transaction() as conn:
+            self.assertEqual(str(row(conn, "SELECT sponsor_id FROM op_users WHERE id=%s", (member["id"],))["sponsor_id"]), sponsor["id"])
+
+    def test_referral_code_collision_is_retried_without_duplicate_bonus(self):
+        with patch("backend.accounts.generate_referral_code", return_value="ABCD1234"):
+            sponsor = self.register()
+        with patch("backend.accounts.generate_referral_code", side_effect=["ABCD1234", "ZXCV5678"]):
+            member = self.register(sponsor=sponsor)
+        self.assertEqual(member["referral_code"], "ZXCV5678")
+        with transaction() as conn:
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_ledger WHERE user_id=%s AND kind='bonus'", (member["id"],))["n"], 1)
+
+    def test_exhausted_referral_collisions_roll_back_registration(self):
+        with patch("backend.accounts.generate_referral_code", return_value="ABCD1234"):
+            self.register()
+            response = self.req("POST", "/auth/register", {"country": "+228", "phone": "98765432", "password": PASSWORD})
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json["code"], "referral_code_unavailable")
+        with transaction() as conn:
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_users")["n"], 1)
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_ledger WHERE kind='bonus'")["n"], 1)
+
+    def test_legacy_referral_codes_remain_valid(self):
+        sponsor = self.register()
+        with transaction() as conn:
+            conn.execute("UPDATE op_users SET referral_code='abcdef123456' WHERE id=%s", (sponsor["id"],))
+        sponsor["referral_code"] = "abcdef123456"
+        member = self.register(sponsor=sponsor)
+        self.assertRegex(member["referral_code"], r"^[A-Z0-9]{8}$")
+        with transaction() as conn:
+            self.assertEqual(str(row(conn, "SELECT sponsor_id FROM op_users WHERE id=%s", (member["id"],))["sponsor_id"]), sponsor["id"])
+
     def test_registration_rollback_if_session_fails(self):
         with patch("backend.accounts.create_session", side_effect=RuntimeError("test-only-session-failure")):
             response = self.req("POST", "/auth/register", {"country": "+228", "phone": "12345678", "password": PASSWORD})
