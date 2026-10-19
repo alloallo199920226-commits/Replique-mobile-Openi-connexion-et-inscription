@@ -8,3 +8,9 @@
 - truck.jpg: Pexels (5410923) - camion de fret sur autoroute, licence Pexels.
 - car.jpg: Pexels (33508517) - voiture electrique argentee, licence Pexels.
 Les logos operateurs (public/pay) proviennent de l'archive de paiement manuel fournie.
+
+## Identité Open-Ear
+- oe-studio.jpg : visuel de synthèse généré pour Open-Ear, écouteurs clip-on et étui sur pierre claire.
+- oe-lifestyle.jpg : visuel de synthèse généré pour Open-Ear, portrait avec écouteur clip-on.
+- oe-dark.jpg : visuel de synthèse généré pour Open-Ear, écouteurs clip-on sur fond graphite.
+Ces images illustrent l'univers de la plateforme et ne sont pas des photographies officielles d'un fabricant.

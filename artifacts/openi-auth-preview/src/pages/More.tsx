@@ -52,7 +52,7 @@ export function Support() {
         <ContactRow url={st.telegram_channel_url} label="@Chaîne Telegram officielle" id="link-telegram-channel" /></div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', textAlign: 'center', margin: '28px 0 14px' }}>
         {[['Privé', '1 à 1'], ['Rapide', '<1 min'], ['Prioritaire', '24/7']].map(([x, y]) => <div key={x}><div style={{ fontSize: 12 }}>{x}</div><div style={{ fontSize: 18, marginTop: 8 }}>{y}</div></div>)}</div>
-      <img src={https(st.service_image_url) || photo('woman.jpg')} alt="" style={{ width: '100%', aspectRatio: '1/0.95', objectFit: 'cover', objectPosition: '50% 25%', borderRadius: 14 }} />
+      <img src={https(st.service_image_url) || photo('oe-lifestyle.jpg')} alt="Sportive portant des écouteurs open-ear à clip" style={{ width: '100%', aspectRatio: '1/0.95', objectFit: 'cover', objectPosition: '50% 25%', borderRadius: 14 }} />
       {hrs && <p style={{ fontSize: 11.5, color: '#777', marginTop: 8 }} data-testid="text-hours">*{hrs}</p>}
       <h3 style={{ margin: '16px 0 10px', fontSize: 19 }}>CONSEILS :</h3>
       <p style={{ fontSize: 16, lineHeight: 1.6, color: '#444' }}>1. Si vous avez des questions, n'hésitez pas à contacter notre service client en ligne ; nous sommes à votre entière disposition.</p>
@@ -67,7 +67,7 @@ const RULES_LIST = (bonus: number, rates: number[]) => [
   "5. Tâches : parrainage de 3, 10 et 30 investisseurs directs (800, 2 000 et 4 000 FCFA), achat des produits VIP4 à VIP7 (300, 650, 1 500 et 3 500 FCFA) et volume d'achats cumulé de l'équipe sur 3 niveaux (300 000, 700 000, 1 500 000 et 4 000 000 FCFA pour 400, 800, 2 000 et 5 000 FCFA). Chaque récompense est unique et créditée automatiquement.",
 ];
 export const defaultRules = (bonus: number, rates: number[]) => RULES_LIST(bonus, rates);
-const RULES_TXT = ["Shokz est une marque mondiale d'électronique grand public spécialisée dans la technologie audio à oreilles libres (open-ear)."];
+const RULES_TXT = ["Open-Ear est une plateforme dédiée aux écouteurs à clip à oreilles libres (open-ear)."];
 export function Rules() {
   const cfg = useConfig().data;
   const custom = lines(cfg?.site?.rules_text);
@@ -130,18 +130,18 @@ export function Gift() {
 }
 type Sec = { n: string; label: string; a: string; b: string; img: string; pos: string; cap: [string, string]; before: string[]; after: string[] };
 const SECTIONS: Sec[] = [
-  { n: '01', label: "L'esprit du grand départ", a: 'Un son fait pour écouter', b: 'plus loin.', img: 'sport.jpg', pos: '50% 25%', cap: ['Horizon', "L'oreille reste ouverte, l'élan continue."],
-    before: ["Il y a des casques qu'on oublie et d'autres qui donnent envie de sortir. Shokz s'inscrit dans cette énergie : une technologie audio à oreilles libres (open-ear), pensée pour accompagner chaque séance sans couper du monde."],
-    after: ["Écouter sa musique tout en gardant l'oreille sur ce qui se passe autour de soi : c'est l'idée simple qui guide l'univers Openi, entre sport, mouvement et envie de progresser, un jour après l'autre."] },
-  { n: '02', label: 'Un confort qui se fait oublier', a: 'Un casque léger,', b: 'sans détour.', img: 'product.jpg', pos: '50% 50%', cap: ['Présence', 'Une ligne reconnaissable, un port discret.'],
+  { n: '01', label: "L'esprit du grand départ", a: 'Un son fait pour écouter', b: 'plus loin.', img: 'oe-lifestyle.jpg', pos: '50% 25%', cap: ['Horizon', "L'oreille reste ouverte, l'élan continue."],
+    before: ["Il y a des casques qu'on oublie et d'autres qui donnent envie de sortir. Open-Ear s'inscrit dans cette énergie : une technologie audio à oreilles libres (open-ear), pensée pour accompagner chaque séance sans couper du monde."],
+    after: ["Écouter sa musique tout en gardant l'oreille sur ce qui se passe autour de soi : c'est l'idée simple qui guide l'univers Open-Ear, entre sport, mouvement et envie de progresser, un jour après l'autre."] },
+  { n: '02', label: 'Un confort qui se fait oublier', a: 'Un clip léger,', b: 'sans détour.', img: 'oe-studio.jpg', pos: '50% 50%', cap: ['Présence', 'Une ligne reconnaissable, un port discret.'],
     before: [],
     after: ["L'audio à oreilles libres ne se loge pas dans le conduit auditif. Le son est diffusé près de l'oreille, ce qui laisse passer les bruits de l'environnement et rend le port plus naturel pendant l'effort.", "Cette discrétion change la façon d'écouter : on enchaîne les kilomètres, les morceaux et les séances sans y penser, avec la sensation d'un équipement qui suit le rythme au lieu de le ralentir."] },
-  { n: '03', label: 'Le sentier en grand', a: "L'élan des longues sorties,", b: 'pas à pas.', img: 'trail.jpg', pos: '50% 50%', cap: ['Distance', 'Chaque horizon appelle le suivant.'],
+  { n: '03', label: 'Le sentier en grand', a: "L'élan des longues sorties,", b: 'pas à pas.', img: 'oe-dark.jpg', pos: '50% 50%', cap: ['Distance', 'Chaque horizon appelle le suivant.'],
     before: ["Les longues sorties ont leur propre langage : les kilomètres qui défilent, les paysages qui changent et le cap que l'on garde en tête. Sur un sentier, entendre le vent, les pas et les autres usagers fait partie de l'expérience."],
     after: ["On aime cette image de mouvement franche et généreuse : une musique qui accompagne sans isoler, et un souffle qui reste en lien avec le terrain. Tout commence par un départ ; la régularité, elle, se construit au fil du trajet."] },
-  { n: '04', label: 'Au cœur du quotidien', a: "La force de l'", b: 'habitude.', img: 'cycling.jpg', pos: '50% 50%', cap: ['Engagement', "Concret, de l'énergie, du mouvement."],
+  { n: '04', label: 'Au cœur du quotidien', a: "La force de l'", b: 'habitude.', img: 'oe-lifestyle.jpg', pos: '50% 50%', cap: ['Engagement', "Concret, de l'énergie, du mouvement."],
     before: [],
-    after: ["À vélo, en ville ou en salle, les journées ne se ressemblent pas. Rester attentif à la circulation tout en profitant de ses morceaux fait partie de ce que l'audio open-ear met en avant.", "Openi réunit votre compte, vos produits et votre équipe au même endroit, avec un règlement et un service client à portée de main. Consultez-les à tout moment pour avancer en confiance."] },
+    after: ["À vélo, en ville ou en salle, les journées ne se ressemblent pas. Rester attentif à la circulation tout en profitant de ses morceaux fait partie de ce que l'audio open-ear met en avant.", "Open-Ear réunit votre compte, vos produits et votre équipe au même endroit, avec un règlement et un service client à portée de main. Consultez-les à tout moment pour avancer en confiance."] },
 ];
 export function About() {
   const t = lines(useSite().about_text);
@@ -151,7 +151,7 @@ export function About() {
         <div className="about-overline">{s.n === '01' ? <b>OPENI</b> : <span>{s.n}</span>}<i /><span>{s.label}</span></div>
         <h2>{s.a} <em>{s.b}</em></h2>
         {s.before.map((x, i) => <p key={i}>{x}</p>)}
-        <figure><img src={photo(s.img)} alt="" style={{ objectPosition: s.pos }} /><figcaption><b>{s.n} / {s.cap[0]}</b><span>{s.cap[1]}</span></figcaption></figure>
+        <figure><img src={photo(s.img)} alt={s.cap[0]+' : écouteurs open-ear à clip'} style={{ objectPosition: s.pos }} /><figcaption><b>{s.n} / {s.cap[0]}</b><span>{s.cap[1]}</span></figcaption></figure>
         {s.after.map((x, i) => <p key={i}>{x}</p>)}</section>)}
   </div></Page>);
 }

@@ -28,7 +28,7 @@ export function Team() {
     <Page title="Équipe" nav back="/home">
       <div style={{ height: 8 }} />
       <div className="team">
-        <img src={photo('trail.jpg')} alt="" style={{ objectPosition: '50% 40%' }} />
+        <img src={photo('oe-dark.jpg')} alt="Écouteurs open-ear à clip noirs" style={{ objectPosition: '50% 40%' }} />
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
           <Link href="/team/details" data-testid="link-team-details" style={{ color: 'inherit', textDecoration: 'none' }}><b style={{ fontSize: 20 }} data-testid="text-commissions">{fcfa(t.commissions)}</b><br />Récompenses totales</Link><Link href="/team/details" data-testid="link-total-users" style={{ textAlign: 'right', color: 'inherit', textDecoration: 'none' }}><b style={{ fontSize: 20 }} data-testid="text-total-users">{t.total}</b><br />Utilisateurs totaux</Link></div>
         <div style={{ textAlign: 'center' }}><Link href="/team/details" className="btn wh" style={{ minHeight: 32, fontSize: 13 }} data-testid="link-team-details-btn">Détails de l'équipe</Link></div>
@@ -70,7 +70,7 @@ export function My() {
       <div className="sec grid3" style={{ background: '#f6f6f8', borderRadius: 12, padding: 6, margin: '14px 16px' }}>
         {[['/recharge', 'Recharge', Wallet], ['/withdraw', 'Retrait', Banknote], ['/history', 'Historique', ClipboardList]].map(([h, l, I]: any) => <Link key={l} href={h} className="tile"><I size={36} color="#7b8494" strokeWidth={1.6} />{l}</Link>)}
       </div>
-      <div className="sec"><Link href="/tasks" className="photo" style={{ display: 'block', textDecoration: 'none', height: 140 }}><img src={photo('trail.jpg')} alt="" /><div><div style={{ fontSize: 20 }}>Centre des tâches</div><div style={{ height: 14 }} /><span className="btn wh" style={{ minHeight: 34, background: '#fff', padding: '0 34px' }}>Voir</span></div></Link></div>
+      <div className="sec"><Link href="/tasks" className="photo" style={{ display: 'block', textDecoration: 'none', height: 140 }}><img src={photo('oe-dark.jpg')} alt="Écouteurs open-ear à clip noirs" /><div><div style={{ fontSize: 20 }}>Centre des tâches</div><div style={{ height: 14 }} /><span className="btn wh" style={{ minHeight: 34, background: '#fff', padding: '0 34px' }}>Voir</span></div></Link></div>
       <div className="sec grid4" style={{ rowGap: 18, marginTop: 24 }}>{grid.map(([h, l, I]) => <Link key={h} href={h} className="tile" data-testid={`link-${h.slice(1)}`}><I size={28} color="#111" strokeWidth={1.5} />{l}</Link>)}</div>
       {err && <ErrorBox text={err} />}
       <div className="sec"><button className="btn" style={{ width: '100%' }} onClick={logout} disabled={out.isPending} data-testid="link-logout">{out.isPending ? 'Déconnexion…' : 'Déconnexion'}</button></div>
@@ -89,7 +89,7 @@ export function Recharge() {
   return (
     <Page title="Recharge" theme="lav" back="/home" right={<Link href="/recharge/history" className="ib" aria-label="Historique de recharge" data-testid="link-recharge-history"><History size={22} /></Link>}>
       <div style={{ position: 'relative', margin: '0 12px', borderRadius: 14, padding: '16px 20px', background: 'linear-gradient(135deg,#071538,#16397c 70%,#0a1a45)', color: '#fff', overflow: 'hidden' }}>
-        <img src={photo('product.jpg')} alt="" style={{ position: 'absolute', right: 0, bottom: 0, width: '45%', height: '100%', objectFit: 'cover', opacity: .55, maskImage: 'linear-gradient(90deg,transparent,#000)', WebkitMaskImage: 'linear-gradient(90deg,transparent,#000)' }} />
+        <img src={photo('oe-studio.jpg')} alt="Écouteurs open-ear à clip et étui" style={{ position: 'absolute', right: 0, bottom: 0, width: '45%', height: '100%', objectFit: 'cover', opacity: .55, maskImage: 'linear-gradient(90deg,transparent,#000)', WebkitMaskImage: 'linear-gradient(90deg,transparent,#000)' }} />
         <div style={{ position: 'relative' }}><div style={{ fontSize: 26, color: '#b9c9ea', lineHeight: 1.3, maxWidth: 160 }}>Montant de recharge</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 28, borderBottom: '1px solid #fff9' }}><span style={{ fontSize: 22 }}>FCFA</span>
             <label htmlFor="amt" className="sr-only">Montant</label><input id="amt" inputMode="numeric" autoComplete="off" value={amt} onChange={(e) => setAmt(e.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="Saisir le montant" style={{ flex: 1, minWidth: 0, background: 'transparent', border: 0, color: '#fff', fontSize: 16, outline: 'none', padding: '8px 0' }} data-testid="input-amount" /></div></div>
@@ -120,7 +120,7 @@ export function Attendance() {
   const go = () => { setErr(''); setOk(''); mut.mutate(undefined, { onSuccess: (r) => { setOk(`Présence enregistrée : ${fcfa(r.daily_amount)} crédités.`); refresh(); }, onError: (e) => { setErr(errMsg(e)); q.refetch(); } }); };
   return (
     <Page title="Présence" theme="black" back="/home">
-      <div style={{ height: 'clamp(170px,56vw,250px)', position: 'relative' }}><img src={photo('cycling.jpg')} alt="Cycliste au crépuscule" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
+      <div style={{ height: 'clamp(170px,56vw,250px)', position: 'relative' }}><img src={photo('oe-lifestyle.jpg')} alt="Sportive portant des écouteurs open-ear à clip" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
       {q.isError && <ErrorBox text={`Présence indisponible : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
       <div style={{ textAlign: 'center', padding: '42px 16px 0' }}><b style={{ fontSize: 26, fontWeight: 600 }} data-testid="text-daily">{d ? fcfa(d.daily_amount) : q.isLoading ? '...' : '-'}</b><div style={{ fontSize: 12, marginTop: 6 }}>Bonus quotidien</div></div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1px 1fr', alignItems: 'center', textAlign: 'center', margin: '26px 16px 0' }}>

@@ -55,7 +55,7 @@ export function ActiveProducts() {
   const q = useGetOwnedProducts({ query: { queryKey: getGetOwnedProductsQueryKey(), ...FRESH } });
   const box = { flex: 1, borderRadius: 8, padding: '12px 14px', color: '#fff', background: 'linear-gradient(90deg,#d6232b,#1a0507)' } as const;
   return (<Page title="Mes produits" theme="" nav back="/products">
-    <img src={photo('product.jpg')} alt="" style={{ width: 'calc(100% - 12px)', margin: '0 6px', height: 'clamp(130px,42vw,200px)', objectFit: 'cover', borderRadius: 4 }} />
+    <img src={photo('oe-studio.jpg')} alt="Écouteurs open-ear à clip Open-Ear" style={{ width: 'calc(100% - 12px)', margin: '0 6px', height: 'clamp(130px,42vw,200px)', objectFit: 'cover', borderRadius: 4 }} />
     {q.isLoading && <Loading />}
     {q.isError && <ErrorBox text={`Produits indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
     {q.data && <>
@@ -65,7 +65,7 @@ export function ActiveProducts() {
       {q.data.items.length === 0 && <p style={{ textAlign: 'center', color: '#777', padding: 24 }} data-testid="text-empty">Aucun produit acheté pour le moment.</p>}
       {q.data.items.map((p) => { const s = p.snapshot as Record<string, unknown>; const daily = s.daily_income ?? s.daily_revenue; const dur = s.duration_days; const total = s.total_income ?? s.total_revenue; const m = (v: unknown) => (v == null || v === '' ? '-' : fcfa(Number(v)));
         return <div key={p.id} data-testid={`owned-${p.id}`} style={{ display: 'flex', gap: 12, padding: '14px 8px', borderBottom: '1px solid #eee' }}>
-          <img src={photo('product.jpg')} alt="" style={{ width: 90, height: 60, objectFit: 'cover', borderRadius: 4, flex: 'none' }} />
+          <img src={photo('oe-studio.jpg')} alt="Écouteurs open-ear à clip Open-Ear" style={{ width: 90, height: 60, objectFit: 'cover', borderRadius: 4, flex: 'none' }} />
           <div style={{ flex: 1, fontSize: 14, color: '#555', lineHeight: 2 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', color: '#111' }}><b style={{ fontWeight: 600 }}>{str(s.name) || 'Produit'}</b><b style={{ color: '#2b3a5c' }}>{fcfa(p.amount)}</b></div>
             <div>Revenu quotidien : {m(daily)}</div>

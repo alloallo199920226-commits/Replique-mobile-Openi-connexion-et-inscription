@@ -23,7 +23,7 @@ export function Tasks() {
   const money = (u: string, v: number) => (u.toLowerCase() === 'fcfa' ? fcfa(v) : v.toLocaleString('en-US'));
   return (<Page title="Centre des tâches" theme="dark" back="/my">
     <div style={{ position: 'relative', height: 'clamp(150px,45vw,210px)', overflow: 'hidden' }}>
-      <img src={photo('car.jpg')} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 60%' }} />
+      <img src={photo('oe-dark.jpg')} alt="Écouteurs open-ear à clip noirs" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 60%' }} />
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(#0000 30%,#000b)', display: 'grid', alignContent: 'end', justifyItems: 'center', paddingBottom: 14 }}><b style={{ fontSize: 30, fontWeight: 500 }} data-testid="text-total">{q.data ? fcfa(q.data.total) : '-'}</b><span style={{ fontSize: 12, opacity: .85 }}>Récompenses totales accumulées</span></div></div>
     <div style={{ height: 18 }} />
     {q.isLoading && <Loading />}
@@ -68,7 +68,7 @@ export function Products() {
       {q.isLoading && <Loading />}
       {q.isError && <ErrorBox text={`Produits indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
       {q.isSuccess && list.length === 0 && <p style={{ color: '#666', fontSize: 14 }} data-testid="text-no-products">Aucun produit n'est configuré pour le moment.</p>}
-      {list.map((p) => { const price = num(p.data.price); const can = a.balance >= price; const img = https(p.data.image_url) || photo('product.jpg');
+      {list.map((p) => { const price = num(p.data.price); const can = a.balance >= price; const img = https(p.data.image_url) || photo('oe-studio.jpg');
         return <div key={p.id} className="card" style={{ display: 'flex', gap: 12, alignItems: 'center' }} data-testid={`product-${p.id}`}>
           <img src={img} alt="" style={{ width: 76, height: 76, objectFit: 'contain', background: '#f3f4f6', borderRadius: 10 }} />
           <div style={{ flex: 1, minWidth: 0, fontSize: 13, overflowWrap: 'anywhere' }}><b style={{ fontSize: 15 }}>{str(p.data.name)}</b><div>{fcfa(price)}</div>
@@ -113,7 +113,7 @@ export function Bank() {
   };
   const remove = (id: string) => { setErr(''); setOk(''); del.mutate({ id }, { onSuccess: () => { setOk('Compte supprimé.'); qc.invalidateQueries({ queryKey: getGetWalletsQueryKey() }); }, onError: (e2) => setErr(errMsg(e2)) }); };
   return (<Page title="Lier une carte bancaire" theme="slatebg" back="/my">
-    <img src={photo('car.jpg')} alt="" style={{ width: '100%', height: 'clamp(150px,45vw,200px)', objectFit: 'cover', objectPosition: '50% 55%' }} />
+    <img src={photo('oe-dark.jpg')} alt="Écouteurs open-ear à clip noirs" style={{ width: '100%', height: 'clamp(150px,45vw,200px)', objectFit: 'cover', objectPosition: '50% 55%' }} />
     <form onSubmit={submit} style={{ padding: '10px 32px' }}>
       {field('Sélectionner la banque', <><label htmlFor="bank" className="sr-only">Banque</label>
         <select id="bank" className="under" value={ch} onChange={(e) => setCh(e.target.value)} data-testid="select-bank"><option value="">Veuillez sélectionner</option>{list.map((r) => <option key={r.id} value={r.id}>{str(r.data.operator)}</option>)}</select>
@@ -164,8 +164,8 @@ export function Withdraw() {
   };
   return (<Page title="Retrait" back="/home" theme="grey">
     <div style={{ position: 'relative', margin: '0 12px', borderRadius: 10, overflow: 'hidden', height: 'clamp(170px,50vw,220px)' }}>
-      <img src={photo('truck.jpg')} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 60%' }} />
-      <div style={{ position: 'absolute', top: 10, right: 12, textAlign: 'right', color: '#fff', textShadow: '0 1px 6px #000a' }}><div style={{ fontWeight: 700, fontSize: 13 }}>Solde du compte</div><div><span style={{ fontSize: 13 }}>FCFA </span><b style={{ fontSize: 28 }} data-testid="text-balance">{a.balance.toLocaleString('en-US')}</b></div></div>
+      <img src={photo('oe-studio.jpg')} alt="Écouteurs open-ear à clip et étui" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 60%' }} />
+      <div style={{ position: 'absolute', top: 10, right: 12, textAlign: 'right', color: '#fff', background: '#16211fe6', padding: '8px 12px', borderRadius: 12 }}><div style={{ fontWeight: 700, fontSize: 13 }}>Solde du compte</div><div><span style={{ fontSize: 13 }}>FCFA </span><b style={{ fontSize: 28 }} data-testid="text-balance">{a.balance.toLocaleString('en-US')}</b></div></div>
     </div>
     {done && <div role="status" className="card" style={{ margin: '12px', borderLeft: '4px solid #e08a00' }} data-testid="status-withdraw-ok"><b>Demande de retrait enregistrée.</b><div style={{ fontSize: 13.5, marginTop: 4 }}>{fcfa(done.amount)} sont retenus sur votre solde. Après vérification, un administrateur enverra {fcfa(done.net)} sur votre compte. En cas de rejet, les fonds vous sont restitués.</div><Link href="/withdraw/history" style={{ textDecoration: 'underline', fontSize: 13 }}>Voir l'historique</Link></div>}
     <form onSubmit={submit} style={{ padding: '14px 16px' }}>

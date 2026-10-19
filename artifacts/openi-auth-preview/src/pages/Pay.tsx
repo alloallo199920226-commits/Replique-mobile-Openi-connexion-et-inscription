@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useCreateManualDeposit, useGetCountries } from '@workspace/api-client-react';
 import type { Resource } from '@workspace/api-client-react';
-import '../styles/ivx.css';
+import '../styles/payment.css';
 import { BASE, useTitle } from '../lib/ui';
 import { errMsg, fcfa, str } from '../lib/api';
 import { useAccount } from '../lib/session';
@@ -16,12 +16,12 @@ const Bolt = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 
 const Support = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2" /><path d="M4 12H2.8A1.8 1.8 0 0 0 1 13.8v2.4A1.8 1.8 0 0 0 2.8 18H5v-6Zm16 0h1.2a1.8 1.8 0 0 1 1.8 1.8v2.4a1.8 1.8 0 0 1-1.8 1.8H19v-6ZM19 18c-.7 2-2.4 3-5 3" /></svg>;
 const Back = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>;
 
-function Assurances({ cls = 'iveco-assurance', wrap = 'iveco-assurances' }: { cls?: string; wrap?: string }) {
-  return <div className={wrap} aria-label="Informations de service">
-    <div className={cls}><Shield /><span><strong>Paiement sécurisé</strong><small>Vérifié par un administrateur</small></span></div>
-    <div className={cls}><Bolt /><span><strong>Validation rapide</strong><small>Sous réserve de vérification</small></span></div>
-    <div className={cls}><Support /><span><strong>Support 24/7</strong><small>Toujours disponible</small></span></div>
-  </div>;
+function Assurances() {
+  return <ul className="oep-assurances" aria-label="Informations de service">
+    <li><Shield /><span><strong>Vérification manuelle</strong><small>Contrôlée par un administrateur</small></span></li>
+    <li><Bolt /><span><strong>Aucun débit ici</strong><small>Vous réglez via votre opérateur</small></span></li>
+    <li><Support /><span><strong>Référence requise</strong><small>Celle de votre transfert réel</small></span></li>
+  </ul>;
 }
 const Logo = ({ r }: { r: Resource }) => {
   const n = norm(str(r.data.operator)); const u = str(r.data.logo);
@@ -49,7 +49,7 @@ export function ChooseOperator() {
   const [err, setErr] = useState('');
   const clock = useClock((draft?.created_at ?? 0) + DRAFT_TTL);
   const chosen = list.find((r) => r.id === sel) || list[0];
-  if (!draft) return <div className="ivx deposit-page deposit-page--operator"><main className="iveco-payment-page"><section className="deposit-card"><div className="deposit-missing" role="alert"><p data-testid="status-draft-error">{loaded.error || "Votre montant de recharge n'a pas été sélectionné ou le brouillon a expiré (20 minutes)."}</p><Link href="/recharge" data-testid="link-back-recharge">Retourner à Recharger</Link></div></section></main></div>;
+  if (!draft) return <div className="oep deposit-page deposit-page--operator"><main className="oep-page"><section className="deposit-card"><div className="deposit-missing" role="alert"><p data-testid="status-draft-error">{loaded.error || "Votre montant de recharge n'a pas été sélectionné ou le brouillon a expiré (20 minutes)."}</p><Link href="/recharge" data-testid="link-back-recharge">Retourner à Recharger</Link></div></section></main></div>;
   const submit = (e: FormEvent) => {
     e.preventDefault(); setErr('');
     const digits = phone.replace(/\D/g, '');
@@ -59,18 +59,19 @@ export function ChooseOperator() {
     nav('/confirmation-depot');
   };
   return (
-    <div className="ivx deposit-page deposit-page--operator">
-      <main className="iveco-payment-page">
-        <Link className="iveco-payment-back" href="/recharge" aria-label="Retour à la recharge" data-testid="link-back"><Back /></Link>
-        <section className="iveco-scene" aria-label="Camion sur une route"><Assurances /></section>
+    <div className="oep deposit-page deposit-page--operator">
+      <main className="oep-page">
+        <Link className="oep-back" href="/recharge" aria-label="Retour à la recharge" data-testid="link-back"><Back /></Link>
+        <section className="oep-hero" aria-label="Open-Ear Pay"><img src={`${BASE}photos/oe-studio.jpg`} alt="Écouteurs open-ear à clip noirs et leur étui" /></section>
         <section className="deposit-card" aria-labelledby="deposit-title">
           <div className="deposit-content">
             <header className="deposit-card-header">
-              <h1 className="deposit-brand" id="deposit-title"><span>Openi</span> <em>Pay</em></h1>
+              <h1 className="deposit-brand" id="deposit-title"><span>Open-Ear</span> <em>Pay</em></h1>
               <div className="deposit-heading-tools"><span className="deposit-timer" aria-label="Temps restant" data-testid="text-timer">{clock}</span></div>
               <Link className="deposit-close" href="/recharge" aria-label="Fermer">×</Link>
             </header>
             <div className="deposit-body">
+              <Assurances />
               <div className="deposit-amount-bar"><span className="deposit-amount-label">Montant du paiement</span><strong className="deposit-amount-value" data-testid="text-amount">{fcfa(draft.amount)}</strong></div>
               <h2 className="deposit-section-title">Veuillez sélectionner un mode de paiement</h2>
               {q.isLoading && <div className="skel" style={{ height: 80 }} />}
@@ -88,7 +89,7 @@ export function ChooseOperator() {
                 <button className="deposit-submit" type="submit" disabled={!chosen} data-testid="button-submit"><span>Soumettre</span> <span aria-hidden="true">→</span></button>
                 {err && <p className="deposit-form-status" role="alert" data-testid="status-error">{err}</p>}
               </form>
-              <p className="deposit-notice"><span className="iveco-notice-mark" aria-hidden="true">i</span><span className="iveco-notice-copy"><strong>Paiement manuel.</strong> Aucun paiement n'est initié ici : vous réglez avec les instructions de l'étape suivante, puis vous saisissez la référence réelle de votre transfert.</span></p>
+              <p className="deposit-notice"><span className="oep-notice-mark" aria-hidden="true">i</span><span className="oep-notice-copy"><strong>Paiement manuel.</strong> Aucun paiement n'est initié ici : vous réglez avec les instructions de l'étape suivante, puis vous saisissez la référence réelle de votre transfert.</span></p>
             </div>
           </div>
         </section>
@@ -107,7 +108,7 @@ export function DepositConfirmation() {
   const [ref, setRef] = useState(''); const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
   const clock = useClock((draft?.created_at ?? 0) + DRAFT_TTL);
   const copy = async (t: string, l: string) => { try { await navigator.clipboard.writeText(t); setMsg(`${l} copié.`); } catch { setMsg('Copie refusée : sélectionnez le texte manuellement.'); } };
-  const wrap = (children: React.ReactNode) => <div className="ivx deposit-page deposit-page--confirmation"><main className="deposit-shell">{children}</main></div>;
+  const wrap = (children: React.ReactNode) => <div className="oep deposit-page deposit-page--confirmation"><main className="oep-page oep-page--confirm">{children}</main></div>;
   if (!draft) return wrap(<section className="deposit-card"><div className="deposit-missing" role="alert"><p data-testid="status-draft-error">{loaded.error || 'Brouillon de dépôt introuvable ou expiré (20 minutes). Les demandes déjà envoyées restent dans votre historique.'}</p><Link href="/recharge/history" data-testid="link-history">Consulter mes demandes</Link><br /><Link href="/recharge">Retourner à Recharger</Link></div></section>);
   if (q.isLoading) return wrap(<section className="deposit-card"><div className="skel" style={{ height: 200 }} /></section>);
   if (!ch || !draft.payer_phone) return wrap(<section className="deposit-card"><div className="deposit-missing" role="alert"><p>Choisissez d'abord un opérateur et votre numéro.</p><Link href="/choisir-operateur" data-testid="link-choose">Choisir un opérateur</Link></div></section>);
@@ -127,7 +128,7 @@ export function DepositConfirmation() {
     });
   };
   return wrap(<>
-    <section className="iveco-signature-hero" aria-label="Informations de service"><Assurances cls="signature-trustmark" wrap="signature-trustmarks" /></section>
+    <section className="oep-hero oep-hero--short" aria-label="Open-Ear Pay"><img src={`${BASE}photos/oe-dark.jpg`} alt="Écouteurs open-ear à clip sculptés sur fond graphite" /><span className="oep-hero-brand">Open-Ear <em>Pay</em></span></section>
     <section className="deposit-card"><div className="deposit-content">
       <header className="deposit-confirmation-header">
         <div className="signature-operator"><span className="signature-operator-logo"><Logo r={ch} /></span><strong className="deposit-selected-operator">{str(ch.data.operator)}</strong></div>
@@ -161,7 +162,7 @@ export function DepositConfirmation() {
           {err && <p className="deposit-result-message" role="alert" data-testid="status-error">{err}</p>}
         </form>
         <div className="deposit-payer-card"><div><span className="deposit-payer-label">Numéro utilisé</span><strong className="deposit-payer-value" data-testid="text-payer">{draft.payer_phone}</strong></div><Link className="deposit-modify" href="/choisir-operateur" data-testid="link-modify"  >Modifier</Link></div>
-        <div style={{ padding: '12px 0' }}><h3 style={{ fontSize: 14 }}>Mes demandes récentes</h3><ManualDepositList limit={3} /></div>
+        <div className="oep-recent"><h3>Mes demandes récentes</h3><ManualDepositList limit={3} /></div>
         <p className="deposit-notice"><strong>Vérification manuelle.</strong> <span>Cliquer ou composer un code ne crédite jamais votre solde.</span></p>
       </div>
     </div></section>

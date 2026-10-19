@@ -10,9 +10,9 @@ export function RouteScrollReset() {
   return null;
 }
 export function useTitle(t: string) {
-  useEffect(() => { document.title = `${t} — Openi`;
+  useEffect(() => { const b = (t === 'Accueil' || t === 'Notifications') ? 'Openi' : 'Open-Ear'; document.title = `${t} — ${b}`;
     let m = document.querySelector('meta[name=description]'); if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'description'); document.head.appendChild(m); }
-    m.setAttribute('content', `${t} : portail de compte Openi.`); }, [t]);
+    m.setAttribute('content', `${t} : portail de compte ${b}.`); }, [t]);
 }
 export function Demo({ text }: { text: string }) {
   return <p className="demo" data-testid="text-demo">{text}</p>;
