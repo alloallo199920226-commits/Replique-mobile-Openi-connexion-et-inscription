@@ -1,0 +1,36 @@
+.my2{background:radial-gradient(120% 60% at 80% 0,#fbeedd,transparent 60%),#faf6ef;padding:20px 14px 110px;color:#16130f;min-height:100dvh}
+.my2 *{box-sizing:border-box}
+.my2 a{text-decoration:none;color:inherit}
+.my2 .hd{display:flex;align-items:center;gap:14px;padding:6px 4px 16px}
+.my2 .av{width:56px;height:56px;border-radius:50%;background:#16130f;color:#f28a2e;display:grid;place-items:center;font-weight:800;font-size:24px;flex:none}
+.my2 .hd small{display:block;color:#6d655a;font-size:13px}
+.my2 .hd b{font-size:22px;display:block;line-height:1.2}
+.my2 .card{background:linear-gradient(135deg,#fffdf9,#fbf1e4);border:1px solid #f1e6d6;border-radius:20px;box-shadow:0 6px 18px #b9895a1a}
+.my2 .bal{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);padding:18px 16px;gap:10px}
+.my2 .bal>div+div{border-left:1px solid #e6d9c6;padding-left:16px}
+.my2 .bal span{font-size:14px;color:#3a342c}
+.my2 .bal b{display:block;font-size:clamp(20px,6.4vw,30px);font-weight:800;margin-top:8px;overflow-wrap:anywhere}
+.my2 .bal em{display:inline-block;margin-top:10px;font-style:normal;font-size:12px;background:#f7e6d2;color:#6d4a24;border-radius:99px;padding:3px 10px}
+.my2 .act{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.my2 .act a{padding:14px 12px;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;font-weight:600;font-size:14px}
+.my2 .ico{width:36px;height:36px;border-radius:10px;background:#16130f;color:#f28a2e;display:grid;place-items:center}
+.my2 .act div{display:flex;align-items:center;justify-content:space-between;color:#9b9183}
+.my2 .ban{display:block;position:relative;margin-top:12px;border-radius:20px;overflow:hidden;min-height:190px;background:#14110e;color:#fff}
+.my2 .ban img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 40%;opacity:.85}
+.my2 .ban:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#14110ef2 30%,#14110e00 85%)}
+.my2 .ban>div{position:relative;z-index:2;padding:20px 18px;max-width:62%}
+.my2 .ban small{color:#f28a2e;font-size:13px}
+.my2 .ban h2{margin:8px 0;font-size:21px;line-height:1.2}
+.my2 .ban p{margin:0 0 14px;font-size:12.5px;color:#d8d0c4}
+.my2 .ban .go{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#16130f;border-radius:99px;padding:9px 22px;font-weight:700;font-size:14px}
+.my2 .ut{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:12px}
+.my2 .ut a{min-width:0;min-height:78px;padding:10px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:clamp(10px,2.6vw,12px);line-height:1.3;background:#fffdf9;border:1px solid #f1e6d6;border-radius:16px;box-shadow:0 6px 18px #b9895a0a}
+.my2 .ut a.promo{grid-column:span 2;flex-direction:row-reverse;justify-content:space-between;padding:12px 10px;background:radial-gradient(ellipse at 10% 30%,#ffc27b,transparent 65%),linear-gradient(120deg,#fde7cd,#fff7ec);font-weight:600;text-align:left}
+.my2 .ut a.promo svg{flex-shrink:0}
+.my2 .lo{width:100%;margin-top:14px;min-height:50px;border:0;border-radius:99px;background:#16130f;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+.my2 .lo:disabled{opacity:.6}
+.my2 .nav{background:#fffdf9f5;border:1px solid #f1e6d6;border-radius:24px;bottom:calc(8px + env(safe-area-inset-bottom));width:calc(100% - 28px);max-width:452px;padding:5px 0;backdrop-filter:blur(12px);box-shadow:0 6px 24px #b9895a14}
+.my2 .nav a.on{color:#16130f}
+.my2 .nav a.on:after{content:"";width:15px;height:3px;background:#ed7b32;border-radius:3px}
+.my2 a:focus-visible,.my2 button:focus-visible{outline:2px solid #db681c;outline-offset:3px}
+@media(max-width:359px){.my2{padding-left:10px;padding-right:10px}.my2 .bal{padding:15px 10px}.my2 .bal>div+div{padding-left:10px}.my2 .bal span{font-size:12px}.my2 .bal em{font-size:10px;padding:3px 7px}.my2 .act{gap:7px}.my2 .act a{padding:12px 9px;font-size:12px;min-height:90px}.my2 .ban>div{padding:17px 14px;max-width:65%}.my2 .ban h2{font-size:18px}.my2 .ban small{font-size:11px}.my2 .ut{gap:5px}}

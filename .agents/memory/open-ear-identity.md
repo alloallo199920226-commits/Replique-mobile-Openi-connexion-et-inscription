@@ -11,6 +11,12 @@ The Recharge page is an exception to the clip-on imagery rule: use the user's su
 
 **How to apply:** Keep this choice scoped to Recharge; do not propagate it to the payment steps, home, or notification.
 
+The profile should follow the user's ivory/black/orange reference, with a warm-lit headphone banner and no notification or account icons at the top.
+
+**Why:** The user supplied a specific profile reference and explicitly removed those two icons.
+
+**How to apply:** Keep the Open-Ear name and real account data rather than the reference's typo and example figures. This profile-specific headphone imagery supersedes the general clip-on rule on this page only.
+
 **Why:** The user explicitly requested this brand and imagery change.
 
 **How to apply:** Keep the home page and its notification unchanged under this rebrand request, including their existing images. Do not replace shared image files that those surfaces use. Preserve payment functionality and actual operator branding while changing the platform presentation.

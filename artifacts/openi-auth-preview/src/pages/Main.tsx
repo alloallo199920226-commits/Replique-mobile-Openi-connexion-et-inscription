@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Wallet, Banknote, ClipboardList, Info, Headset, History, ScrollText, Download, CreditCard, Lock, Gift } from 'lucide-react';
+import { Wallet, Banknote, ClipboardList, Info, Headset, History, ScrollText, Download, CreditCard, Lock, Gift, ArrowRight, LogOut } from 'lucide-react';
+import './my.css';
 import { useGetTeam, useLogoutAccount } from '@workspace/api-client-react';
 import { BottomNav, ErrorBox, Loading, Page, photo, useTitle, BASE } from '../lib/ui';
 import { errMsg, fcfa } from '../lib/api';
@@ -60,20 +61,26 @@ export function My() {
   const [err, setErr] = useState('');
   const logout = () => { setErr(''); out.mutate(undefined, { onSuccess: () => { reset(); nav('/login'); }, onError: (e) => setErr(errMsg(e)) }); };
   return (
-    <div className="page">
-      <div style={{ padding: '24px 16px 0', background: 'linear-gradient(#e9eefb,#fff)', fontSize: 15 }} data-testid="text-phone">Compte : {a.phone}<br /><span style={{ fontSize: 12, color: '#666' }}>Code d'invitation : {a.referral_code}</span></div>
+    <div className="page my2">
+      <div className="hd" data-testid="text-phone">
+        <span className="av" aria-hidden="true">O</span>
+        <div><small>Bonjour,</small><b>Open-Ear</b><small>Compte : {a.phone}</small><small style={{ fontSize: 12 }}>Code d'invitation : {a.referral_code}</small></div>
+      </div>
       {(a.blocked || a.banned || a.withdrawals_blocked) && <p className="err" role="alert" data-testid="status-flags">{a.banned ? 'Compte banni.' : a.blocked ? 'Compte bloqué.' : 'Retraits bloqués.'}</p>}
-      <div className="sec" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
-        <div><b style={{ fontSize: 24, fontWeight: 500 }} data-testid="text-balance">{fcfa(a.balance)}</b><div style={{ color: '#555', fontSize: 15 }}>Solde du compte</div></div>
-        <div><b style={{ fontSize: 24, fontWeight: 500 }} data-testid="text-income">{fcfa(a.income)}</b><div style={{ color: '#555', fontSize: 15 }}>Revenus cumulés</div></div>
+      <div className="card bal">
+        <div><span>Solde du compte</span><b data-testid="text-balance">{fcfa(a.balance)}</b><em>Disponible</em></div>
+        <div><span>Revenus cumulés</span><b data-testid="text-income">{fcfa(a.income)}</b><em>Depuis l'inscription</em></div>
       </div>
-      <div className="sec grid3" style={{ background: '#f6f6f8', borderRadius: 12, padding: 6, margin: '14px 16px' }}>
-        {[['/recharge', 'Recharge', Wallet], ['/withdraw', 'Retrait', Banknote], ['/history', 'Historique', ClipboardList]].map(([h, l, I]: any) => <Link key={l} href={h} className="tile"><I size={36} color="#7b8494" strokeWidth={1.6} />{l}</Link>)}
+      <div className="act">
+        {[['/recharge', 'Recharge', Wallet], ['/withdraw', 'Retrait', Banknote], ['/history', 'Historique', ClipboardList]].map(([h, l, I]: any) => <Link key={l} href={h} className="card"><span className="ico"><I size={20} /></span><div><span style={{ color: '#16130f' }}>{l}</span><ArrowRight size={16} /></div></Link>)}
       </div>
-      <div className="sec"><Link href="/tasks" className="photo" style={{ display: 'block', textDecoration: 'none', height: 140 }}><img src={photo('oe-dark.jpg')} alt="Écouteurs open-ear à clip noirs" /><div><div style={{ fontSize: 20 }}>Centre des tâches</div><div style={{ height: 14 }} /><span className="btn wh" style={{ minHeight: 34, background: '#fff', padding: '0 34px' }}>Voir</span></div></Link></div>
-      <div className="sec grid4" style={{ rowGap: 18, marginTop: 24 }}>{grid.map(([h, l, I]) => <Link key={h} href={h} className="tile" data-testid={`link-${h.slice(1)}`}><I size={28} color="#111" strokeWidth={1.5} />{l}</Link>)}</div>
+      <Link href="/tasks" className="ban"><img src={photo('oe-profile-headphones.jpg')} alt="Casque audio noir sur un socle, éclairé de lumière ambrée" /><div><small>Centre des tâches</small><h2>Gérez votre compte en toute simplicité</h2><p>Consultez vos tâches et suivez votre activité.</p><span className="go">Voir <ArrowRight size={16} /></span></div></Link>
+      <div className="ut">
+        {grid.map(([h, l, I]) => <Link key={h} href={h} data-testid={`link-${h.slice(1)}`}><I size={24} color="#16130f" strokeWidth={1.5} />{l}</Link>)}
+        <Link href="/gift" className="promo" data-testid="link-gift-promo"><span>Échanger un cadeau<br /><small style={{ fontWeight: 400, color: '#6d655a' }}>Voir la page cadeau</small></span><Gift size={30} color="#f28a2e" /></Link>
+      </div>
       {err && <ErrorBox text={err} />}
-      <div className="sec"><button className="btn" style={{ width: '100%' }} onClick={logout} disabled={out.isPending} data-testid="link-logout">{out.isPending ? 'Déconnexion…' : 'Déconnexion'}</button></div>
+      <button className="lo" onClick={logout} disabled={out.isPending} data-testid="link-logout"><LogOut size={18} />{out.isPending ? 'Déconnexion…' : 'Déconnexion'}</button>
       <BottomNav />
     </div>
   );
