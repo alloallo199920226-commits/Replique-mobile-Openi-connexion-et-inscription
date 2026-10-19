@@ -127,3 +127,64 @@
 }
 @media (max-width: 380px) { .oep .deposit-ussd-actions { grid-template-columns: minmax(0, 1fr); } .oep .deposit-brand { font-size: 20px; } .oep-page { padding-inline: 10px; } }
 @media (prefers-reduced-motion: reduce) { .oep *, .oep *::before { animation: none !important; transition: none !important; } }
+
+/* Compact fitted frame */
+.oep-frame { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
+.oep-langbar { flex: none; width: min(100%, 372px); display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 6px 10px; }
+.oep-langbar-label { margin-right: auto; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.oep-lang { min-width: 40px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(10,26,66,.6); color: var(--ink); font: 700 12px 'Outfit', sans-serif; letter-spacing: .06em; cursor: pointer; }
+.oep-lang[aria-pressed="true"] { border-color: var(--cyan); background: linear-gradient(135deg, var(--blue), var(--blue-d)); box-shadow: 0 0 12px rgba(47,123,255,.5); }
+.oep-fit-viewport { width: min(100%, 372px); flex: none; max-height: 100%; overflow: hidden; }
+.oep-fit-content { width: 100%; transform-origin: top center; }
+.oep-frame .oep-page { width: 100%; min-height: 0; margin: 0; padding: 8px 10px 10px; gap: 8px; border-radius: 20px; }
+.oep-frame .oep-back { position: absolute; z-index: 2; top: 10px; left: 10px; width: 30px; height: 30px; }
+.oep-frame .oep-back svg { width: 18px; height: 18px; }
+.oep-frame .oep-top { min-height: 72px; padding-right: 36%; padding-left: 0; }
+.oep-frame .oep-top-brand { padding-left: 36px; }
+.oep-frame .oep-page--confirm .oep-top-brand { padding-left: 0; }
+.oep-frame .oep-top-name { font-size: 20px; }
+.oep-frame .oep-top-sub { font-size: 12px; margin-top: 2px; }
+.oep-frame .oep-mark { width: 34px; height: 34px; border-radius: 10px; }
+.oep-frame .oep-assurances svg { width: 20px; height: 20px; }
+.oep-frame .oep-assurances li { gap: 3px; padding: 2px 4px; }
+.oep-frame .oep-assurances strong { font-size: 11px; }
+.oep-frame .oep-assurances small { font-size: 10px; }
+.oep-frame .deposit-card-header, .oep-frame .deposit-confirmation-header { padding: 10px 12px 0; }
+.oep-frame .deposit-brand { font-size: 18px; }
+.oep-frame .deposit-brand small { font-size: 11px; }
+.oep-frame .deposit-timer { height: 28px; min-width: 56px; font-size: 12.5px; }
+.oep-frame .deposit-close { width: 28px; height: 28px; font-size: 18px; }
+.oep-frame .deposit-body { padding: 8px 12px 12px; gap: 8px; }
+.oep-frame .deposit-amount-bar { padding: 8px 12px; }
+.oep-frame .deposit-amount-label { font-size: 13px; }
+.oep-frame .deposit-amount-value { font-size: 22px; }
+.oep-frame .deposit-section-title { font-size: 14px; margin: 0; }
+.oep-frame .deposit-operator-options { gap: 8px; }
+.oep-frame .deposit-operator-choice { gap: 5px; }
+.oep-frame .operator-logo { width: 40px; height: 40px; }
+.oep-frame .deposit-operator { min-height: 40px; padding: 6px 10px; font-size: 14px; }
+.oep-frame .deposit-phone-label { font-size: 13px; margin: 2px 0 5px; }
+.oep-frame .deposit-phone-wrap { min-height: 44px; }
+.oep-frame .deposit-form-warning { font-size: 12px; margin-top: 5px; }
+.oep-frame .deposit-submit, .oep-frame .deposit-result { min-height: 46px; margin-top: 8px; font-size: 16px; border-radius: 14px; }
+.oep-frame .deposit-form-status, .oep-frame .deposit-result-message { margin-top: 6px; padding: 7px 10px; font-size: 12.5px; }
+.oep-frame .deposit-notice { padding: 8px 10px; font-size: 12px; gap: 8px; }
+.oep-frame .deposit-details { gap: 5px; }
+.oep-frame .deposit-detail-card { padding: 7px 10px; }
+.oep-frame .deposit-detail-label { font-size: 11.5px; }
+.oep-frame .deposit-detail-value { font-size: 14px; }
+.oep-frame .deposit-copy { min-height: 32px; padding: 0 10px; font-size: 12px; }
+.oep-frame .deposit-ussd-card, .oep-frame .deposit-validation { padding: 10px; }
+.oep-frame .deposit-ussd-heading, .oep-frame .deposit-validation-title { font-size: 14px; }
+.oep-frame .deposit-ussd-instructions, .oep-frame .deposit-validation-status, .oep-frame .deposit-ussd-note { font-size: 12px; margin-bottom: 6px; }
+.oep-frame .deposit-ussd-note { margin-top: 6px; }
+.oep-frame .deposit-ussd-code { padding: 8px 10px; font-size: 15px; }
+.oep-frame .deposit-action { min-height: 38px; font-size: 13px; }
+.oep-frame .deposit-ussd-actions { margin-top: 6px; }
+.oep-frame .deposit-payer-card { padding: 7px 10px; }
+.oep-frame .deposit-missing { padding: 22px 14px; }
+.oep-frame .oep-recent h3 { font-size: 13px; margin-bottom: 4px; }
+.oep-frame .oep-recent .card { padding: 6px 8px; font-size: 12px; background: rgba(4,11,31,.55); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
+.oep-frame .oep-recent p { margin: 0; font-size: 12px; }
+.oep-allreq { display: inline-block; margin-top: 4px; font-size: 12.5px; font-weight: 700; }
+@media (max-width: 420px) { .oep-frame .deposit-card-header { grid-template-columns: minmax(0, 1fr) auto 28px; } }

@@ -14,3 +14,9 @@ The two payment steps should share the user's navy/cyan/blue-neon reference, inc
 **Why:** The user subsequently supplied this payment-specific visual reference and asked for consistency on the following payment step; it supersedes the earlier ivory/teal payment presentation.
 
 **How to apply:** Keep the real name Open-Ear Pay despite the generated reference's “Open-Far” lettering. Reproduce its visual styling with real responsive components, while retaining truthful manual-verification messaging rather than instant-processing or round-the-clock support claims.
+
+Both payment steps must be compact in width and height and fit without scrolling, like the notification. Their language control must actually switch the content between French and English, with French as the default.
+
+**Why:** The user explicitly requested compact, non-scrolling payment steps and a functional English/French translation button.
+
+**How to apply:** Keep all payment controls and instructions reachable when fitting the viewport, including after validation and keyboard changes. Preserve entered form values when switching language; carry the choice between the two steps without changing other pages.
