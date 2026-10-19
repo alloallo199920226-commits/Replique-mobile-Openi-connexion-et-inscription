@@ -56,12 +56,17 @@ class PlatformTests(TestCase):
             "SONARAPAY_CONTRACT": json.dumps(CONTRACT), "OPENI_DISABLE_RECONCILER": "1",
         })
         cls.environment_patch.start()
+        # Exercise the legacy adapter only with mocked transports in this isolated schema.
+        # Real app code keeps the explicit owner-controlled constant False.
+        cls.adapter_patch = patch.object(sonarapay, "SONARAPAY_ENABLED", True)
+        cls.adapter_patch.start()
         app.config["TESTING"] = True
 
     @classmethod
     def tearDownClass(cls):
         cls.connection_patch.stop()
         cls.environment_patch.stop()
+        cls.adapter_patch.stop()
         with cls.real_connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
             conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(cls.schema)))
 
@@ -403,15 +408,16 @@ class PlatformTests(TestCase):
     def test_manual_scope_and_confirmation(self):
         account, admin = self.register("+229"), self.admin()
         data = {"phone": account["phone"], "amount": 1000, "reference": "manual-ref", "funds_received": True}
-        self.assertEqual(self.req("POST", "/admin/deposits", data, client=admin).status_code, 400)
+        self.assertEqual(self.req("POST", "/admin/deposits", data, client=admin).status_code, 200)
         account = self.register("+225")
-        data.update(phone=account["phone"], funds_received=False)
+        data.update(phone=account["phone"], funds_received=False, reference="manual-ref-ci")
         self.assertEqual(self.req("POST", "/admin/deposits", data, client=admin).status_code, 400)
         data["funds_received"] = True
         self.assertEqual(self.req("POST", "/admin/deposits", data, client=admin).status_code, 200)
 
     def test_wallet_owner_isolation(self):
         self.register()
+        self.channel_fixture()
         wallet = self.req("POST", "/wallets", {"phone": "12345678", "holder": "Compte de test"})
         self.assertEqual(wallet.status_code, 201, wallet.json)
         other = app.test_client()
@@ -419,6 +425,338 @@ class PlatformTests(TestCase):
         self.assertEqual(self.req("DELETE", f"/wallets/{wallet.json['id']}", client=other).status_code, 404)
         self.assertEqual(len(self.req("GET", "/wallets", client=other).json), 0)
         self.assertEqual(self.req("DELETE", f"/wallets/{wallet.json['id']}").status_code, 200)
+
+    def channel_fixture(self, country="+228"):
+        with transaction() as conn:
+            channel_id = uid()
+            conn.execute("""INSERT INTO op_resources(id,kind,data) VALUES(%s,'channels',%s)""",
+                         (channel_id, json.dumps({"country": country, "operator": "TOGOCEL" if country == "+228" else "MTN",
+                          "beneficiary": "ISOLATED TEST ONLY", "merchant_account": "NOT-A-REAL-ACCOUNT",
+                          "ussd_template": "*TEST*{account}*{amount}#", "order": 1})))
+        return channel_id
+
+    def product_fixture(self, price=1500, name="VIP3 Shokz OpenRun 3", daily=315):
+        with transaction() as conn:
+            product_id = uid()
+            conn.execute("INSERT INTO op_resources(id,kind,data) VALUES(%s,'products',%s)",
+                         (product_id, json.dumps({"name": name, "price": price, "duration_days": 150, "daily_income": daily})))
+        return product_id
+
+    def parallel_requests(self, path, bodies, client=None):
+        cookie = (client or self.client).get_cookie(ADMIN_COOKIE if path.startswith("/admin") else CLIENT_COOKIE).value
+        name = ADMIN_COOKIE if path.startswith("/admin") else CLIENT_COOKIE
+
+        def call(data):
+            c = app.test_client()
+            c.set_cookie(name, cookie)
+            return self.req("POST", path, data, client=c)
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            return list(pool.map(call, bodies))
+
+    def test_purchase_atomic_idempotent_concurrent_and_snapshot(self):
+        account = self.register()
+        product = self.product_fixture()
+        body = {"product_id": product, "client_request_id": uid(), "expected_price": 1500}
+        responses = self.parallel_requests("/purchases", [body] * 5)
+        self.assertTrue(all(r.status_code == 200 for r in responses), [r.json for r in responses])
+        self.assertEqual(len({r.json["id"] for r in responses}), 1)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 800)
+        other_product = self.product_fixture()
+        self.assertEqual(self.req("POST", "/purchases", {**body, "product_id": other_product}).status_code, 409)
+        with transaction() as conn:
+            conn.execute("UPDATE op_resources SET data=data||'{\"price\":1999,\"name\":\"Edited\",\"daily_income\":9999}' WHERE id=%s", (product,))
+        owned = self.req("GET", "/owned-products").json
+        self.assertEqual(owned["quantity"], 1)
+        self.assertEqual(owned["items"][0]["snapshot"]["daily_income"], 315)
+        self.assertEqual(owned["items"][0]["snapshot"]["total_income"], 47250)
+        self.assertEqual(self.req("POST", "/purchases", body).json["id"], owned["items"][0]["id"])
+        other = app.test_client()
+        self.register(client=other)
+        self.assertEqual(self.req("GET", "/owned-products", client=other).json["quantity"], 0)
+        admin = self.admin()
+        finance = self.req("GET", "/admin/finance", client=admin).json
+        self.assertEqual(finance["purchases"][0]["user_id"], account["id"])
+        self.assertEqual(finance["purchases"][0]["snapshot"]["daily_income"], 315)
+        self.assertEqual(self.req("DELETE", f"/admin/resources/products/{product}", client=admin).status_code, 409)
+        self.assertEqual(self.req("GET", "/admin/finance").status_code, 401)
+
+    def test_purchase_competing_requests_cannot_overdraw(self):
+        self.register()
+        product = self.product_fixture()
+        results = self.parallel_requests("/purchases", [{"product_id": product, "client_request_id": uid()} for _ in range(5)])
+        self.assertEqual(sum(r.status_code == 200 for r in results), 1)
+        self.assertEqual(sum(r.status_code == 409 for r in results), 4)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 800)
+
+    def test_purchase_multiple_auth_price_and_inactive(self):
+        self.register()
+        product = self.product_fixture(price=500)
+        body = {"product_id": product, "client_request_id": uid(), "expected_price": 501}
+        self.assertEqual(self.req("POST", "/purchases", body).status_code, 409)
+        self.assertEqual(self.req("POST", "/purchases", body, client=app.test_client()).status_code, 401)
+        for _ in range(2):
+            result = self.req("POST", "/purchases", {**body, "expected_price": 500, "client_request_id": uid()})
+            self.assertEqual(result.status_code, 200, result.json)
+        self.assertEqual(self.req("GET", "/owned-products").json["quantity"], 2)
+        with transaction() as conn:
+            conn.execute("UPDATE op_resources SET active=false WHERE id=%s", (product,))
+        self.assertEqual(self.req("POST", "/purchases", {**body, "expected_price": 500, "client_request_id": uid()}).status_code, 404)
+
+    def test_purchase_ledger_failure_rolls_back(self):
+        self.register()
+        product = self.product_fixture()
+        with patch("backend.finance.ledger", side_effect=RuntimeError("isolated-test-only")):
+            self.assertEqual(self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()}).status_code, 500)
+        self.assertEqual(self.req("GET", "/owned-products").json["quantity"], 0)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 2300)
+
+    def test_income_full_days_snapshot_expiration_and_concurrency(self):
+        from datetime import timedelta
+        from backend.rewards import settle_rewards
+        account = self.register()
+        product = self.product_fixture()
+        result = self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()})
+        self.assertEqual(result.status_code, 200, result.json)
+        purchase_id = result.json["id"]
+        with transaction() as conn:
+            p = row(conn, "SELECT * FROM op_purchases WHERE id=%s", (purchase_id,))
+            created = p["created_at"]
+            settle_rewards(conn, account["id"], created + timedelta(hours=23, minutes=59))
+            self.assertEqual(balance(conn, account["id"]), 800)
+            conn.execute("UPDATE op_resources SET data=data||'{\"daily_income\":9999}' WHERE id=%s", (product,))
+
+        def reconcile(_):
+            with transaction() as conn:
+                settle_rewards(conn, account["id"], created + timedelta(days=2, hours=2))
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            list(pool.map(reconcile, range(5)))
+        with transaction() as conn:
+            self.assertEqual(balance(conn, account["id"]), 1430)
+            settle_rewards(conn, account["id"], created + timedelta(days=200))
+            self.assertEqual(balance(conn, account["id"]), 48050)
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_ledger WHERE kind='product_income'")["n"], 2)
+        self.assertEqual(self.req("GET", "/owned-products").json["income"], 47250)
+        self.assertEqual(self.req("GET", "/me").json["income"], 49550)
+
+    def test_attendance_one_credit_per_utc_day_and_owned_stats(self):
+        self.register()
+        self.assertFalse(self.req("GET", "/attendance").json["checked_in"])
+        results = self.parallel_requests("/attendance", [{}] * 5)
+        self.assertTrue(all(r.status_code == 200 for r in results))
+        stats = self.req("GET", "/attendance").json
+        self.assertEqual((stats["days"], stats["total"], stats["timezone"]), (1, 50, "UTC"))
+        self.assertEqual(self.req("GET", "/me").json["balance"], 2350)
+        other = app.test_client()
+        self.register(client=other)
+        self.assertEqual(self.req("GET", "/attendance", client=other).json["total"], 0)
+
+    def test_task_referral_and_team_volume_unique_not_signup_or_deposit(self):
+        sponsor = self.register()
+        product = self.product_fixture(price=100000, name="Reference investment", daily=0)
+        children = []
+        for _ in range(3):
+            c = app.test_client()
+            child = self.register(sponsor=sponsor, client=c)
+            children.append((c, child))
+        self.assertEqual(self.req("GET", "/tasks").json["total"], 0)
+        for c, child in children:
+            with transaction() as conn:
+                # Isolated administrative credit, not a fictitious deposit in real data.
+                admin_adjust(conn, "isolated-test", child["id"], 100000, "credit", uid())
+            self.assertEqual(self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()}, client=c).status_code, 200)
+        tasks = self.req("GET", "/tasks").json
+        self.assertEqual(tasks["total"], 1200)  # 3 investors=800, team300000=400, each once.
+        self.assertEqual(self.req("GET", "/tasks").json["total"], 1200)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 3500)
+        self.assertEqual(self.req("GET", "/team").json["commissions"], 0)
+
+    def test_product_task_once_despite_multiple_purchases(self):
+        self.register()
+        product = self.product_fixture(price=500, name="VIP4 Shokz OpenRun 4", daily=0)
+        for _ in range(3):
+            self.assertEqual(self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()}).status_code, 200)
+        self.assertEqual(self.req("GET", "/tasks").json["total"], 300)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 1100)
+
+    def test_manual_deposit_pending_owner_channel_idempotency_and_approval(self):
+        sponsor = self.register()
+        account = self.register("+229", sponsor=sponsor)
+        channel = self.channel_fixture("+229")
+        body = {"client_request_id": uid(), "channel_id": channel, "amount": 1000,
+                "payer_phone": account["phone"], "receipt_reference": "REAL-REF-ISOLATED-TEST"}
+        created = self.req("POST", "/manual-deposits", body)
+        self.assertEqual(created.status_code, 200, created.json)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 2300)
+        self.assertEqual(self.req("POST", "/manual-deposits", body).json["id"], created.json["id"])
+        self.assertEqual(self.req("POST", "/manual-deposits", {**body, "amount": 1001}).status_code, 409)
+        other = app.test_client()
+        other_user = self.register(client=other)
+        self.assertEqual(self.req("GET", "/manual-deposits", client=other).json, [])
+        self.assertEqual(self.req("POST", "/manual-deposits", {**body, "client_request_id": uid(), "payer_phone": other_user["phone"]}, client=other).status_code, 409)
+        path = f"/admin/manual-deposits/{created.json['id']}"
+        self.assertEqual(self.req("POST", path, {"decision": "approve"}).status_code, 401)
+        admin = self.admin()
+        self.assertEqual(self.req("POST", path, {"decision": "approve"}, client=admin).status_code, 400)
+        results = self.parallel_requests(path, [{"decision": "approve", "funds_received": True}] * 5, client=admin)
+        self.assertTrue(all(r.status_code == 200 for r in results), [r.json for r in results])
+        self.assertEqual(self.req("GET", "/me").json["balance"], 3300)
+        self.assertEqual(self.req("GET", "/transaction-history?kind=deposit").json["total"], 1)
+        self.assertEqual(self.req("POST", path, {"decision": "reject", "note": "no"}, client=admin).status_code, 409)
+        with transaction() as conn:
+            self.assertEqual(balance(conn, sponsor["id"]), 2700)
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_deposits")["n"], 1)
+
+    def test_wallet_dynamic_channels_and_country(self):
+        self.register("+229")
+        ci_channel = self.channel_fixture("+225")
+        bj_channel = self.channel_fixture("+229")
+        body = {"phone": "0100000011", "holder": "Test owner", "channel_id": ci_channel}
+        self.assertEqual(self.req("POST", "/wallets", body).status_code, 409)
+        response = self.req("POST", "/wallets", {**body, "channel_id": bj_channel})
+        self.assertEqual(response.status_code, 201, response.json)
+        self.assertEqual(response.json["operator"], "MTN")
+        self.assertEqual(len(self.req("GET", "/payment-channels/me").json), 1)
+        with transaction() as conn:
+            conn.execute("UPDATE op_resources SET active=false WHERE id=%s", (bj_channel,))
+        self.assertEqual(self.req("GET", "/payment-channels/me").json, [])
+
+    def withdrawal_fixture(self):
+        account = self.register()
+        channel = self.channel_fixture()
+        wallet = self.req("POST", "/wallets", {"phone": "12345678", "holder": "ISOLATED TEST", "channel_id": channel})
+        self.assertEqual(wallet.status_code, 201, wallet.json)
+        with transaction() as conn:
+            admin_adjust(conn, "isolated-test", account["id"], 10000, "credit", uid())
+        body = {"amount": 2201, "wallet_id": wallet.json["id"], "client_request_id": uid()}
+        return account, body
+
+    def test_withdrawal_purchase_prerequisite_hold_rejection_and_idempotency(self):
+        account, body = self.withdrawal_fixture()
+        self.assertEqual(self.req("POST", "/withdrawals", body).status_code, 409)
+        product = self.product_fixture(price=500)
+        self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()})
+        response = self.req("POST", "/withdrawals", body)
+        self.assertEqual(response.status_code, 200, response.json)
+        self.assertEqual((response.json["received_amount"], response.json["fee"]), (1716, 485))
+        self.assertEqual(self.req("POST", "/withdrawals", body).json["id"], response.json["id"])
+        self.assertEqual(self.req("GET", "/me").json["balance"], 9599)
+        self.assertEqual(self.req("GET", "/me").json["withdrawn"], 0)
+        history = self.req("GET", "/transaction-history?kind=withdrawal").json["items"][0]
+        self.assertEqual(history["status"], "pending")
+        self.assertIsNone(history["received_amount"])
+        admin = self.admin()
+        path = f"/admin/withdrawals/{response.json['id']}"
+        self.assertEqual(self.req("POST", path, {"decision": "reject"}, client=admin).status_code, 400)
+        results = self.parallel_requests(path, [{"decision": "reject", "note": "Isolated test rejection"}] * 5, client=admin)
+        self.assertTrue(all(r.status_code == 200 for r in results), [r.json for r in results])
+        self.assertEqual(self.req("GET", "/me").json["balance"], 11800)
+        self.assertEqual(self.req("GET", "/me").json["withdrawn"], 0)
+        self.assertEqual(self.req("GET", "/transaction-history?kind=withdrawal").json["items"][0]["status"], "failed")
+        with transaction() as conn:
+            self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_ledger WHERE kind='withdrawal_refund'")["n"], 1)
+
+    def test_withdrawal_concurrent_holds_overdraft_and_payout_proof(self):
+        account, body = self.withdrawal_fixture()
+        product = self.product_fixture(price=500)
+        self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()})
+        requests = [{**body, "amount": 7000, "client_request_id": uid()} for _ in range(5)]
+        results = self.parallel_requests("/withdrawals", requests)
+        self.assertEqual(sum(r.status_code == 200 for r in results), 1)
+        self.assertEqual(sum(r.status_code == 409 for r in results), 4)
+        created = next(r.json for r in results if r.status_code == 200)
+        admin = self.admin()
+        path = f"/admin/withdrawals/{created['id']}"
+        self.assertEqual(self.req("POST", path, {"decision": "approve"}, client=admin).status_code, 400)
+        approved = {"decision": "approve", "payout_sent": True, "payout_reference": "ISOLATED-PAYOUT-REF"}
+        self.assertEqual(self.req("POST", path, approved, client=admin).status_code, 200)
+        self.assertEqual(self.req("POST", path, approved, client=admin).status_code, 200)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 4800)
+        self.assertEqual(self.req("GET", "/me").json["withdrawn"], 7000)
+        history = self.req("GET", "/transaction-history?kind=withdrawal").json["items"][0]
+        self.assertEqual((history["status"], history["received_amount"]), ("successful", 5460))
+        self.assertEqual(self.req("POST", path, {"decision": "reject", "note": "no"}, client=admin).status_code, 409)
+
+    def test_sonar_explicitly_disabled_even_if_credentials_configured(self):
+        account = self.register("+229")
+        with patch.object(sonarapay, "SONARAPAY_ENABLED", False), patch.object(sonarapay.transport, "request") as external:
+            self.assertFalse(self.req("GET", "/config").json["sonar_configured"])
+            result = self.req("POST", "/sonarapay/payments", {"amount": 1000, "operator": "mtn_bj",
+                              "payer_phone": account["phone"], "client_request_id": uid()})
+            self.assertEqual(result.status_code, 503)
+            external.assert_not_called()
+
+    def test_manual_receipt_case_collision_direct_and_queue_and_rejection(self):
+        account = self.register()
+        channel = self.channel_fixture()
+        body = {"client_request_id": uid(), "channel_id": channel, "amount": 1000,
+                "payer_phone": account["phone"], "receipt_reference": "case-sensitive-test"}
+        result = self.req("POST", "/manual-deposits", body)
+        self.assertEqual(result.status_code, 200, result.json)
+        admin = self.admin()
+        direct = {"phone": account["phone"], "amount": 1000, "reference": "case-sensitive-test", "funds_received": True}
+        self.assertEqual(self.req("POST", "/admin/deposits", direct, client=admin).status_code, 200)
+        path = f"/admin/manual-deposits/{result.json['id']}"
+        self.assertEqual(self.req("POST", path, {"decision": "approve", "funds_received": True}, client=admin).status_code, 200)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 3300)
+        self.assertEqual(self.req("GET", "/transaction-history?kind=deposit").json["total"], 1)
+        other = app.test_client()
+        account2 = self.register(client=other)
+        self.assertEqual(self.req("POST", "/manual-deposits",
+            {**body, "client_request_id": uid(), "payer_phone": account2["phone"]}, client=other).status_code, 409)
+        body.update(client_request_id=uid(), receipt_reference="reject-receipt")
+        rejected = self.req("POST", "/manual-deposits", body).json
+        path = f"/admin/manual-deposits/{rejected['id']}"
+        self.assertEqual(self.req("POST", path, {"decision": "reject", "note": "Réception non vérifiée"}, client=admin).status_code, 200)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 3300)
+        self.assertEqual(self.req("POST", path, {"decision": "approve", "funds_received": True}, client=admin).status_code, 409)
+
+    def test_withdrawal_foreign_wallet_blocked_and_disabled_channel(self):
+        owner, body = self.withdrawal_fixture()
+        product = self.product_fixture(price=500)
+        self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()})
+        other = app.test_client()
+        user = self.register(client=other)
+        self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()}, client=other)
+        self.assertEqual(self.req("POST", "/withdrawals", body, client=other).status_code, 404)
+        self.assertEqual(self.req("POST", "/withdrawals", {**body, "amount": 2199}).status_code, 400)
+        with transaction() as conn:
+            conn.execute("UPDATE op_users SET withdrawals_blocked=true WHERE id=%s", (owner["id"],))
+        self.assertEqual(self.req("POST", "/withdrawals", body).status_code, 403)
+        with transaction() as conn:
+            conn.execute("UPDATE op_users SET withdrawals_blocked=false WHERE id=%s", (owner["id"],))
+            conn.execute("UPDATE op_resources SET active=false WHERE kind='channels'")
+        self.assertEqual(self.req("POST", "/withdrawals", body).status_code, 409)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 11800)
+
+    def test_payout_sent_then_account_blocked_still_settles_once(self):
+        admin = self.admin()
+        for flag in ("blocked", "banned", "withdrawals_blocked"):
+            with self.subTest(flag=flag):
+                account, body = self.withdrawal_fixture()
+                product = self.product_fixture(price=500)
+                self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()})
+                created = self.req("POST", "/withdrawals", body)
+                self.assertEqual(created.status_code, 200, created.json)
+                # The transfer is considered already sent in this isolated fixture.
+                # Admin then blocks the account before recording its actual outcome.
+                self.assertEqual(self.req("PATCH", f"/admin/users/{account['id']}", {flag: True}, client=admin).status_code, 200)
+                listing = self.req("GET", "/admin/finance", client=admin).json
+                listed = next(w for w in listing["withdrawals"] if w["id"] == created.json["id"])
+                self.assertTrue(listed["account_flags"][flag])
+                path = f"/admin/withdrawals/{created.json['id']}"
+                proof = {"decision": "approve", "payout_sent": True, "payout_reference": "QA-PAID-BEFORE-" + flag}
+                self.assertEqual(self.req("POST", path, {**proof, "payout_sent": False}, client=admin).status_code, 400)
+                self.assertEqual(self.req("POST", path, proof, client=admin).status_code, 200)
+                self.assertEqual(self.req("POST", path, proof, client=admin).status_code, 200)
+                self.assertEqual(self.req("POST", path, {"decision": "reject", "note": "Must not refund paid funds"}, client=admin).status_code, 409)
+                with transaction() as conn:
+                    self.assertEqual(balance(conn, account["id"]), 9599)
+                    self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_ledger WHERE user_id=%s AND kind='withdrawal_refund'", (account["id"],))["n"], 0)
+                    entry = row(conn, "SELECT * FROM op_audit WHERE target=%s AND action='withdrawal_successful'", (created.json["id"],))
+                    self.assertTrue(entry["detail"]["account_flags"][flag])
+                    self.assertTrue(entry["detail"]["external_payment_confirmed"])
+                detail = self.req("GET", f"/admin/users/{account['id']}", client=admin).json
+                self.assertEqual(detail["user"]["withdrawn"], 2201)
 
     def test_products_vip_snapshot_no_money_and_delete_protection(self):
         account, admin = self.register(), self.admin()

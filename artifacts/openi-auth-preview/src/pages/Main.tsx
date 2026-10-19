@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Wallet, Banknote, ClipboardList, Info, Headset, History, ScrollText, Download, CreditCard, Lock, Gift, Check } from 'lucide-react';
-import { useGetCountries, useGetTeam, useLogoutAccount } from '@workspace/api-client-react';
+import { Wallet, Banknote, ClipboardList, Info, Headset, History, ScrollText, Download, CreditCard, Lock, Gift } from 'lucide-react';
+import { useGetTeam, useLogoutAccount } from '@workspace/api-client-react';
 import { BottomNav, ErrorBox, Loading, Page, photo, useTitle, BASE } from '../lib/ui';
 import { errMsg, fcfa } from '../lib/api';
-import { useAccount, useAuthReset, useConfig, useCountryInfo } from '../lib/session';
-import { SonarPay } from '../components/SonarPay';
-import { ManualChannels } from '../components/ManualChannels';
+import { useAccount, useAuthReset, useConfig } from '../lib/session';
+import { ManualDepositList } from '../components/ManualDeposits';
+import { writeDraft } from '../lib/idem';
+import { useCheckIn, useGetAttendance, getGetAttendanceQueryKey } from '@workspace/api-client-react';
+import { useRefreshAll } from '../lib/idem';
 
 const LV = [['linear-gradient(90deg,#fbf0df,#f7e9d8)', '#c9a000'], ['linear-gradient(90deg,#efeafb,#e6daf6)', '#5a6a9a'], ['linear-gradient(90deg,#f2eafb,#e4d0f4)', '#9a3fc0']];
 export function Team() {
@@ -26,7 +28,7 @@ export function Team() {
     <Page title="Équipe" nav back="/home">
       <div style={{ height: 8 }} />
       <div className="team">
-        <img src={photo('trail.jpg')} alt="" style={{ objectPosition: '55% 50%' }} />
+        <img src={photo('trail.jpg')} alt="" style={{ objectPosition: '50% 40%' }} />
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
           <Link href="/team/details" data-testid="link-team-details" style={{ color: 'inherit', textDecoration: 'none' }}><b style={{ fontSize: 20 }} data-testid="text-commissions">{fcfa(t.commissions)}</b><br />Récompenses totales</Link><Link href="/team/details" data-testid="link-total-users" style={{ textAlign: 'right', color: 'inherit', textDecoration: 'none' }}><b style={{ fontSize: 20 }} data-testid="text-total-users">{t.total}</b><br />Utilisateurs totaux</Link></div>
         <div style={{ textAlign: 'center' }}><Link href="/team/details" className="btn wh" style={{ minHeight: 32, fontSize: 13 }} data-testid="link-team-details-btn">Détails de l'équipe</Link></div>
@@ -48,7 +50,7 @@ export function Team() {
     </Page>
   );
 }
-const grid = [['/about', 'À propos de nous', Info], ['/support', 'Service client', Headset], ['/history', 'Historique', History], ['/rules', 'Règlement', ScrollText], ['/download', "Télécharger l'app", Download], ['/bank', 'Portefeuille Togocel', CreditCard], ['/password', 'Modifier MDP', Lock], ['/gift', 'Échanger un cadeau', Gift]] as const;
+const grid = [['/about', 'À propos de nous', Info], ['/support', 'Service client', Headset], ['/history', 'Historique', History], ['/rules', 'Règlement', ScrollText], ['/download', "Télécharger l'app", Download], ['/bank', 'Lier un portefeuille', CreditCard], ['/password', 'Modifier MDP', Lock], ['/gift', 'Échanger un cadeau', Gift]] as const;
 export function My() {
   useTitle('Moi');
   const a = useAccount();
@@ -78,12 +80,12 @@ export function My() {
 }
 const AMOUNTS = [2000, 7000, 15000, 30000, 65000, 150000, 350000, 750000];
 export function Recharge() {
-  const [amt, setAmt] = useState('');
+  const [amt, setAmt] = useState(''); const [dErr, setDErr] = useState('');
   const cfg = useConfig();
-  const { isBenin, country } = useCountryInfo();
-  const countries = useGetCountries();
+  const acct = useAccount(); const [, nav] = useLocation();
   const min = cfg.data?.min_deposit ?? 500; const max = cfg.data?.max_deposit ?? 500_000_000;
   const n = Number(amt); const valid = Number.isInteger(n) && n >= min && n <= max;
+  const goNext = () => { if (!valid) return; setDErr(''); try { writeDraft(acct.id, { amount: n, created_at: Date.now() }); } catch (e) { return setDErr((e as Error).message); } nav('/choisir-operateur'); };
   return (
     <Page title="Recharge" theme="lav" back="/home" right={<Link href="/recharge/history" className="ib" aria-label="Historique de recharge" data-testid="link-recharge-history"><History size={22} /></Link>}>
       <div style={{ position: 'relative', margin: '0 12px', borderRadius: 14, padding: '16px 20px', background: 'linear-gradient(135deg,#071538,#16397c 70%,#0a1a45)', color: '#fff', overflow: 'hidden' }}>
@@ -96,15 +98,15 @@ export function Recharge() {
       {amt && !valid && <p className="err" role="alert">Le montant doit être compris entre {min.toLocaleString('en-US')} et {max.toLocaleString('en-US')}.</p>}
       <p style={{ textAlign: 'center', fontSize: 12, color: '#888', margin: '16px 0 10px' }}>Sélection rapide du montant</p>
       <div className="grid4" style={{ background: '#fff', borderRadius: 14, padding: 12, margin: '0 12px', gap: 8 }}>{AMOUNTS.map((a) => <button key={a} className="chip" style={{ background: n === a ? '#9dbbe0' : '#eaeef6', color: n === a ? '#fff' : '#8a93a3', border: 0, fontWeight: 500, fontSize: 13 }} onClick={() => setAmt(String(a))} data-testid={`chip-${a}`}>{a.toLocaleString('en-US')}</button>)}</div>
-      <p style={{ textAlign: 'center', fontSize: 12, color: '#888', margin: '16px 0 10px' }}>Choisir le canal de recharge</p>
-      <div style={{ background: '#fff', borderRadius: 14, padding: 12, margin: '0 12px', display: 'grid', gap: 8 }} role="radiogroup" aria-label="Pays">
-        {(countries.data || []).map((c) => { const sel = c.code === country?.code; return <button key={c.code} type="button" role="radio" aria-checked={sel} disabled={!sel} data-testid={`country-${c.code}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 12px', borderRadius: 8, border: sel ? '1px solid #9dbbe0' : '1px solid #e3e5ea', background: sel ? '#9dbbe0' : '#fff', color: sel ? '#fff' : '#222', fontSize: 16, fontFamily: 'inherit', opacity: sel ? 1 : .7 }}><CreditCard size={18} color={sel ? '#fff' : '#3aa07a'} />{c.name}{sel && <Check size={16} style={{ marginLeft: 'auto' }} />}</button>; })}
-      </div>
-      {isBenin ? <SonarPay amount={n} valid={valid} configured={!!cfg.data?.sonar_configured} /> : <ManualChannels amount={n} valid={valid} />}
+      <div style={{ padding: '18px 12px 0' }}><button type="button" className="btn full" disabled={!valid} onClick={goNext} data-testid="button-continue" style={{ background: '#16397c', minHeight: 48, fontSize: 17 }}>Choisir l'opérateur</button>
+        {amt && !valid ? null : !amt && <p style={{ textAlign: 'center', fontSize: 12, color: '#888' }}>Saisissez ou sélectionnez un montant pour continuer.</p>}</div>
+      {dErr && <p className="err" role="alert" data-testid="status-draft-error">{dErr}</p>}
+      <h3 style={{ margin: '22px 12px 8px', fontSize: 14 }}>Mes demandes de dépôt manuel</h3>
+      <div style={{ margin: '0 12px' }}><ManualDepositList limit={3} /></div>
       <p style={{ textAlign: 'center', margin: '16px 20px 8px', fontSize: 16, lineHeight: 1.4 }}>Une question sur une recharge ? <Link href="/support" style={{ textDecoration: 'underline' }} data-testid="link-support">Service client</Link></p>
       <div style={{ padding: '0 20px', fontSize: 13.5, lineHeight: 1.5, color: '#333' }}>
         <p>1. Montant minimum : {min.toLocaleString('en-US')} FCFA.</p>
-        <p>2. Le solde n'est crédité qu'après confirmation réelle du paiement.</p>
+        <p>2. Le solde n'est crédité qu'après vérification manuelle de votre transfert par un administrateur.</p>
         <p style={{ margin: '0 0 10px' }}><Link href="/recharge/history" style={{ textDecoration: 'underline' }} data-testid="link-recharge-history-text">Historique de recharge</Link></p>
         <p>3. Utilisez toujours les coordonnées affichées ici ; n'utilisez pas d'informations anciennes.</p>
       </div>
@@ -112,16 +114,27 @@ export function Recharge() {
   );
 }
 export function Attendance() {
+  const q = useGetAttendance({ query: { queryKey: getGetAttendanceQueryKey(), staleTime: 0, refetchOnMount: 'always' } });
+  const refresh = useRefreshAll(); const mut = useCheckIn(); const [err, setErr] = useState(''); const [ok, setOk] = useState('');
+  const d = q.data;
+  const go = () => { setErr(''); setOk(''); mut.mutate(undefined, { onSuccess: (r) => { setOk(`Présence enregistrée : ${fcfa(r.daily_amount)} crédités.`); refresh(); }, onError: (e) => { setErr(errMsg(e)); q.refetch(); } }); };
   return (
     <Page title="Présence" theme="black" back="/home">
       <div style={{ height: 'clamp(170px,56vw,250px)', position: 'relative' }}><img src={photo('cycling.jpg')} alt="Cycliste au crépuscule" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
-      <div style={{ textAlign: 'center', padding: '42px 16px 0' }}><b style={{ fontSize: 26, fontWeight: 600 }}>-</b><div style={{ fontSize: 12, marginTop: 6 }}>Bonus quotidien</div></div>
+      {q.isError && <ErrorBox text={`Présence indisponible : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
+      <div style={{ textAlign: 'center', padding: '42px 16px 0' }}><b style={{ fontSize: 26, fontWeight: 600 }} data-testid="text-daily">{d ? fcfa(d.daily_amount) : q.isLoading ? '...' : '-'}</b><div style={{ fontSize: 12, marginTop: 6 }}>Bonus quotidien</div></div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1px 1fr', alignItems: 'center', textAlign: 'center', margin: '26px 16px 0' }}>
-        <div><b style={{ fontSize: 24, fontWeight: 600 }}>-</b><div style={{ fontSize: 12, marginTop: 6 }}>Bonus cumulé</div></div>
+        <div><b style={{ fontSize: 24, fontWeight: 600 }} data-testid="text-total">{d ? fcfa(d.total) : '-'}</b><div style={{ fontSize: 12, marginTop: 6 }}>Bonus cumulé</div></div>
         <span style={{ background: '#fff6', height: 40 }} />
-        <div><b style={{ fontSize: 24, fontWeight: 600 }}>-</b><div style={{ fontSize: 12, marginTop: 6 }}>Jours de présence</div></div>
+        <div><b style={{ fontSize: 24, fontWeight: 600 }} data-testid="text-days">{d ? d.days : '-'}</b><div style={{ fontSize: 12, marginTop: 6 }}>Jours de présence</div></div>
       </div>
-      <div style={{ padding: '40px 40px 0' }}><button className="btn full" disabled style={{ background: '#fba84f', color: '#111', fontSize: 22, minHeight: 52, fontWeight: 500 }} data-testid="button-pointer">Pointer</button></div>
+      <div style={{ padding: '40px 40px 0' }}><button className="btn full" disabled={!d || d.checked_in || mut.isPending} onClick={go} style={{ background: '#fba84f', color: '#111', fontSize: 22, minHeight: 52, fontWeight: 500 }} data-testid="button-pointer">{mut.isPending ? 'Envoi…' : d?.checked_in ? 'Déjà pointé aujourd\'hui' : 'Pointer'}</button></div>
+      {err && <p className="err" role="alert" style={{ color: '#ffb4a8', textAlign: 'center' }} data-testid="status-error">{err}</p>}
+      {ok && <p role="status" style={{ textAlign: 'center', color: '#9be7b5' }} data-testid="status-ok">{ok}</p>}
+      <div style={{ padding: '28px 20px 0', fontSize: 13.5, lineHeight: 1.7 }}>
+        <div>1. Récompense de présence quotidienne : {fcfa(d?.daily_amount ?? 50)}.</div>
+        <div>2. Pointez une seule fois par jour.</div>
+        <div>3. Le jour change à minuit UTC (00h00 UTC) ; pointez à nouveau après ce moment.</div></div>
     </Page>
   );
 }

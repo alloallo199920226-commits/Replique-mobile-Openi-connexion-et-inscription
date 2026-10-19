@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useSearch } from 'wouter';
 import { getGetOwnedProductsQueryKey, getGetTeamQueryKey, getGetTransactionHistoryQueryKey, useGetOwnedProducts, useGetTeam, useGetTransactionHistory } from '@workspace/api-client-react';
 import { ErrorBox, Loading, Page, photo } from '../lib/ui';
+import { ManualDepositList } from '../components/ManualDeposits';
 import { dt, errMsg, fcfa, str } from '../lib/api';
 
 const FRESH = { staleTime: 15_000, refetchOnMount: 'always' as const };
@@ -26,7 +27,7 @@ function Pager({ page, set, total, busy }: { page: number; set: (n: number) => v
     {!next && !busy && 'Plus aucune donnée'}</div>;
 }
 
-function TxHistory({ kind }: { kind: 'deposit' | 'withdrawal' }) {
+function TxHistory({ kind, top }: { kind: 'deposit' | 'withdrawal'; top?: ReactNode }) {
   const [page, setPage] = useState(1);
   const params = { kind, page };
   const q = useGetTransactionHistory(params, { query: { queryKey: getGetTransactionHistoryQueryKey(params), ...FRESH, placeholderData: (p) => p } });
@@ -34,6 +35,7 @@ function TxHistory({ kind }: { kind: 'deposit' | 'withdrawal' }) {
   const title = dep ? 'Historique de recharge' : 'Historique des retraits';
   return (<Page title={title} theme="grey cen" back={dep ? '/recharge' : '/withdraw'}>
     <Tabs items={[['/recharge/history', 'Recharges', dep], ['/withdraw/history', 'Retraits', !dep], ['/history', 'Solde', false]]} />
+    {top}
     {q.isLoading && <Loading />}
     {q.isError && <ErrorBox text={`Historique indisponible : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
     {q.data && <div style={{ padding: '0 12px' }}>
@@ -46,7 +48,7 @@ function TxHistory({ kind }: { kind: 'deposit' | 'withdrawal' }) {
       <Pager page={page} set={setPage} total={q.data.total} busy={q.isPlaceholderData || q.isFetching} /></div>}
   </Page>);
 }
-export const RechargeHistory = () => <TxHistory kind="deposit" />;
+export const RechargeHistory = () => <TxHistory kind="deposit" top={<div style={{ padding: '0 12px 12px' }}><h3 style={{ fontSize: 14, margin: '4px 0 8px' }}>Mes demandes de dépôt manuel</h3><ManualDepositList /></div>} />;
 export const WithdrawHistory = () => <TxHistory kind="withdrawal" />;
 
 export function ActiveProducts() {

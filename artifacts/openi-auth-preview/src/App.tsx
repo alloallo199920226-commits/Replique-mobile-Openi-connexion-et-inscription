@@ -7,7 +7,9 @@ import { Loading, RouteScrollReset } from './lib/ui';
 import { RequireAuth, useConfig } from './lib/session';
 import { Team, My, Recharge, Attendance } from './pages/Main';
 import { RechargeHistory, WithdrawHistory, ActiveProducts, TeamDetails } from './pages/Details';
-import { Tasks, HistoryPage, Support, Rules, Bank, Gift, Password, Withdraw, About, Download, Products } from './pages/More';
+import { HistoryPage, Support, Rules, Gift, Password, About, Download } from './pages/More';
+import { Tasks, Bank, Withdraw, Products } from './pages/Money';
+import { ChooseOperator, DepositConfirmation } from './pages/Pay';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } } });
 
@@ -16,14 +18,14 @@ const PHome = priv(() => <Home />);
 const PNotif = priv(() => <Home notif />);
 const PRH = priv(RechargeHistory), PWH = priv(WithdrawHistory), PAP = priv(ActiveProducts), PTD = priv(TeamDetails);
 const PTeam = priv(Team), PMy = priv(My), PRecharge = priv(Recharge), PAtt = priv(Attendance), PTasks = priv(Tasks), PHist = priv(HistoryPage),
-  PBank = priv(Bank), PGift = priv(Gift), PProd = priv(Products), PWd = priv(Withdraw), PPw = priv(Password);
+  PBank = priv(Bank), PGift = priv(Gift), PProd = priv(Products), PWd = priv(Withdraw), PPw = priv(Password), PChoose = priv(ChooseOperator), PConfirm = priv(DepositConfirmation);
 
 function Shell() {
   const [loc] = useLocation();
   const cfg = useConfig();
   const adminPath = (cfg.data?.admin_path || '/console').replace(/\/$/, '') || '/console';
   if (loc === adminPath || loc.startsWith(adminPath + '/')) return <AdminApp />;
-  const known = ['/', '/login', '/register', '/home', '/notifications', '/team', '/my', '/recharge', '/attendance', '/tasks', '/history', '/support', '/rules', '/bank', '/gift', '/products', '/withdraw', '/about', '/password', '/download', '/recharge/history', '/withdraw/history', '/products/active', '/team/details'];
+  const known = ['/', '/login', '/register', '/home', '/notifications', '/team', '/my', '/recharge', '/attendance', '/tasks', '/history', '/support', '/rules', '/bank', '/gift', '/products', '/withdraw', '/about', '/password', '/download', '/recharge/history', '/withdraw/history', '/products/active', '/team/details', '/choisir-operateur', '/confirmation-depot'];
   if (cfg.isLoading && !known.includes(loc)) return <div className="shell"><Loading /></div>;
   return (
     <div className="shell">
@@ -48,6 +50,8 @@ function Shell() {
         <Route path="/bank" component={PBank} />
         <Route path="/gift" component={PGift} />
         <Route path="/products" component={PProd} />
+        <Route path="/choisir-operateur" component={PChoose} />
+        <Route path="/confirmation-depot" component={PConfirm} />
         <Route path="/withdraw" component={PWd} />
         <Route path="/about" component={About} />
         <Route path="/password" component={PPw} />

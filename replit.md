@@ -10,6 +10,7 @@ Portail mobile francophone de comptes, registre financier et équipes, avec cons
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `cd artifacts/api-server && python3 -m backend.migrate_dev` — appliquer les migrations versionnées, développement uniquement
 - `cd artifacts/api-server && OPENI_DISABLE_RECONCILER=1 python3 -m unittest backend.tests.test_platform -v` — tests dans un schéma jetable isolé, sans paiements externes
+- `node --test artifacts/openi-auth-preview/tests/idempotency.test.cjs` — reprise des demandes financières côté navigateur, sans navigateur ni paiement externe
 - Required env: `DATABASE_URL` — Postgres connection string
 
 ## Stack
@@ -39,8 +40,10 @@ Portail mobile francophone de comptes, registre financier et équipes, avec cons
 
 Comptes réels et sessions sécurisées, bonus de bienvenue, historique du registre,
 équipe sur trois niveaux, portefeuilles TOGOCEL, administration indépendante.
-SonaraPay reste bloqué tant que sa clé et son contrat SDK officiel ne sont pas
-configurés. La console exige un secret administrateur dédié sans valeur par défaut.
+Achats VIP, revenus par instantané, présence, tâches et opérations manuelles :
+voir `artifacts/api-server/backend/FINANCE.md` pour les règles approuvées.
+SonaraPay reste explicitement désactivé, même avec clé et contrat configurés.
+La console exige un secret administrateur dédié sans valeur par défaut.
 
 ## User preferences
 

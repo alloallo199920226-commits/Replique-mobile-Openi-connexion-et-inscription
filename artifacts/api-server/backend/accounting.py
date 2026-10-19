@@ -12,15 +12,21 @@ def approve_deposit(conn, user_id, amount, reference, mode, admin=None, verified
     require(amount >= MIN_DEPOSIT, "Le dépôt minimum est de 500 FCFA.")
     require(mode == "manual" and bool(admin) or mode == "automatic" and verified, "Validation non autorisée.", 403)
     require(isinstance(reference, str) and 3 <= len(reference) <= 200, "Référence réelle requise.")
-    lock(conn, f"deposit:{reference}")
-    existing = row(conn, "SELECT * FROM op_deposits WHERE reference=%s", (reference,))
+    # Manual receipts are case-insensitive across the queue and direct approval.
+    # Share a canonical lock even with differently cased representations.
+    lock(conn, f"deposit:{reference.casefold()}")
+    existing = row(conn, """SELECT * FROM op_deposits WHERE reference=%s
+        OR (%s='manual' AND mode='manual' AND lower(reference)=lower(%s))""", (reference, mode, reference))
     if existing:
         require(str(existing["user_id"]) == str(user_id) and existing["amount"] == amount, "Référence déjà utilisée pour un autre compte ou montant.", 409)
         return {"id": str(existing["id"]), "amount": amount, "duplicate": True}
     user = row(conn, "SELECT * FROM op_users WHERE id=%s", (user_id,))
     require(user is not None, "Compte introuvable.", 404)
     require(not user["blocked"] and not user["banned"], "Compte bloqué ou banni.", 403)
-    require(mode != "manual" or user["country"] in ("+228", "+225"), "Validation manuelle limitée au Togo et à la Côte d’Ivoire.")
+    if mode == "manual":
+        pending = row(conn, "SELECT user_id,amount FROM op_manual_deposits WHERE lower(receipt_reference)=lower(%s)", (reference,))
+        require(not pending or str(pending["user_id"]) == str(user_id) and pending["amount"] == amount,
+                "Cette référence appartient à une autre demande ou à un autre montant.", 409)
     ancestors, seen, sponsor = [], {str(user_id)}, user["sponsor_id"]
     for rate in RATES:
         if not sponsor:

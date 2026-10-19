@@ -5,9 +5,9 @@ import { FlashMsg, flashErr, Panel, QErr, Skel, type Flash } from './shared';
 import { str } from '../lib/api';
 
 type Kind = 'products' | 'channels' | 'announcements' | 'gifts' | 'settings';
-type Field = { k: string; l: string; t?: 'text' | 'int' | 'url' | 'area' | 'state' | 'country' | 'date'; req?: boolean };
+type Field = { k: string; l: string; t?: 'text' | 'int' | 'num' | 'url' | 'area' | 'state' | 'country' | 'date'; req?: boolean };
 const FIELDS: Record<Kind, Field[]> = {
-  products: [{ k: 'name', l: 'Nom', req: true }, { k: 'price', l: 'Prix (FCFA)', t: 'int', req: true }, { k: 'duration_days', l: 'Durée (jours)', t: 'int', req: true }],
+  products: [{ k: 'name', l: 'Nom', req: true }, { k: 'price', l: 'Prix (FCFA)', t: 'int', req: true }, { k: 'duration_days', l: 'Durée (jours)', t: 'int', req: true }, { k: 'daily_income', l: 'Revenu quotidien (FCFA, facultatif, >= 0)', t: 'num' }, { k: 'image_url', l: 'Image (https, facultatif)', t: 'url' }],
   channels: [{ k: 'country', l: 'Pays', t: 'country', req: true }, { k: 'operator', l: 'Opérateur', req: true }, { k: 'beneficiary', l: 'Bénéficiaire', req: true }, { k: 'merchant_account', l: 'Compte marchand', req: true }, { k: 'logo', l: 'Logo (https, facultatif)', t: 'url' }, { k: 'ussd_template', l: 'Modèle USSD ({amount}, {account})', req: true }, { k: 'order', l: 'Ordre', t: 'int', req: true }],
   announcements: [{ k: 'title', l: 'Titre', req: true }, { k: 'body', l: 'Contenu', t: 'area', req: true }, { k: 'state', l: 'État', t: 'state', req: true }],
   settings: [{ k: 'support_url', l: 'Lien service client (https)', t: 'url' }, { k: 'telegram_group_url', l: 'Groupe Telegram (https)', t: 'url' }, { k: 'telegram_channel_url', l: 'Canal Telegram (https)', t: 'url' }, { k: 'app_url', l: "Lien de l'app (https)", t: 'url' }, { k: 'service_image_url', l: 'Image service client (https)', t: 'url' }, { k: 'support_hours', l: 'Horaires du service client' }, { k: 'about_text', l: 'Texte À propos', t: 'area' }, { k: 'rules_text', l: 'Texte Règlement', t: 'area' }],
@@ -23,11 +23,11 @@ const build = (kind: Kind, v: Record<string, string>) => {
   for (const f of FIELDS[kind]) {
     const s = (v[f.k] || '').trim();
     if (!s && !f.req) continue;
-    d[f.k] = f.t === 'int' ? Number(s) : f.t === 'date' ? new Date(`${s}T23:59:59Z`).toISOString() : s;
+    d[f.k] = f.t === 'int' || f.t === 'num' ? Number(s) : f.t === 'date' ? new Date(`${s}T23:59:59Z`).toISOString() : s;
   }
   return d;
 };
-const valid = (kind: Kind, v: Record<string, string>) => FIELDS[kind].every((f) => (!f.req || (v[f.k] || '').trim()) && (f.t !== 'int' || !(v[f.k] || '').trim() || Number.isInteger(Number(v[f.k]))) && (f.t !== 'url' || !(v[f.k] || '').trim() || /^https:\/\//.test(v[f.k])));
+const valid = (kind: Kind, v: Record<string, string>) => FIELDS[kind].every((f) => (!f.req || (v[f.k] || '').trim()) && (f.t !== 'int' || !(v[f.k] || '').trim() || Number.isInteger(Number(v[f.k]))) && (f.t !== 'num' || !(v[f.k] || '').trim() || (Number.isFinite(Number(v[f.k])) && Number(v[f.k]) >= 0)) && (f.t !== 'url' || !(v[f.k] || '').trim() || /^https:\/\//.test(v[f.k])));
 const summary = (kind: Kind, r: Resource) => FIELDS[kind].slice(0, kind === 'channels' ? 4 : 4).map((f) => `${f.l.split(' (')[0]} : ${str(r.data[f.k])}`).join(' | ');
 
 export function ResourceManager({ kind, title }: { kind: Kind; title: string }) {

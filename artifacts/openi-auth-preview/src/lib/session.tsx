@@ -16,7 +16,7 @@ export function useAccount(): Account {
 }
 export function useAuthReset() {
   const qc = useQueryClient();
-  return (acct?: Account) => { qc.clear(); if (acct) qc.setQueryData(getGetAccountQueryKey(), acct); };
+  return (acct?: Account) => { try { Object.keys(sessionStorage).filter((x) => x.startsWith('openi:notify-seen:')).forEach((x) => sessionStorage.removeItem(x)); } catch { /* ignore */ } qc.clear(); if (acct) qc.setQueryData(getGetAccountQueryKey(), acct); };
 }
 export function useConfig() {
   return useGetPlatformConfig({ query: { staleTime: 300_000, retry: 1, queryKey: getGetPlatformConfigQueryKey() } });

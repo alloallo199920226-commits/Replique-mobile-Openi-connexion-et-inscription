@@ -134,3 +134,11 @@ p{margin:0 0 8px}
 .ab figcaption{padding:10px 12px;font-size:12px;color:#77767a;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
 .ab figcaption b{color:#c8202a;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
 .ab p{font-size:16px;line-height:1.85;color:#38383c;margin:0 0 20px}
+.notify-top{height:112px;flex:none;background:linear-gradient(180deg,#07204f,#0e4a9a 55%,#1b86d1);display:grid;place-items:center;color:#fff;position:relative;overflow:hidden}
+.notify-top::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-40px;height:80px;border-radius:50%;border-top:2px solid #7fc3f0;opacity:.6}
+.notify-top span{font-size:44px;font-weight:800;letter-spacing:2px;transform:translateY(8px)}
+.notify-medal{width:76px;height:76px;border-radius:50%;background:#fff;display:grid;place-items:center;margin:-38px auto 0;position:relative;z-index:2;box-shadow:0 6px 18px #0004;flex:none}
+.notify-medal b{font-size:15px;letter-spacing:.5px;color:#111;font-weight:900}
+.notify-tg{display:flex;align-items:center;gap:12px;margin:6px 16px 4px;padding:12px 16px;border-radius:30px;background:#12b6f5;color:#fff;text-decoration:none;font-size:13.5px;flex:none}
+.under{appearance:none;-webkit-appearance:none}
+select.under{background:none}

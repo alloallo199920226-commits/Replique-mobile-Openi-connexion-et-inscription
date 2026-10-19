@@ -24,14 +24,15 @@ commune), `sonarapay.py` (transport et suivi durable), `admin.py` (console),
 | Solde/historique issus exclusivement du registre | Actif |
 | Équipe sur 3 niveaux, téléphones masqués | Actif |
 | Commissions 40/2/1 %, premier dépôt approuvé seulement | Actif, transactionnel, arrondi inférieur |
-| Dépôts manuels Togo/Côte d'Ivoire | Code actif, accès admin configuré et confirmation des fonds requis |
-| SonaraPay Bénin | Préparé et testé avec transport simulé ; **non actif sans clé et contrat officiel** |
+| Dépôts manuels | Demandes par canal actif du pays, validation administrateur et réception réelle des fonds requises |
+| SonaraPay | **Désactivé explicitement**, même avec clé/contrat ; transport conservé uniquement pour tests isolés |
 | Console indépendante | Construite ; **inaccessible sans secret administratif valide** |
 | Produits, canaux, annonces, cadeaux | Configuration administrative active ; trois produits VIP ajoutés à la demande du propriétaire, aucun achat fictif |
 | VIP gratuit, instantané, expiration, révocation | Actif en administration, aucun achat/dépôt/revenu |
-| Portefeuilles TOGOCEL togolais | Ajout/liste/suppression actifs ; aucun paiement sortant |
-| Retraits, achats clients, revenus VIP | Non activés |
-| Présence/missions récompensées | Non activées, règles à confirmer |
+| Portefeuilles de retrait | Pays du compte et canaux actifs administrés, aucun opérateur fictif |
+| Retraits | Réservation atomique, minimum 2 200 FCFA, frais 22 %, virement manuel confirmé ou remboursement sur rejet |
+| Achats clients, revenus des produits | Achats multiples idempotents, solde suffisant, instantané immuable, crédits toutes les 24 h |
+| Présence/missions récompensées | 50 FCFA/jour UTC ; paliers versés une fois chacun, règles confirmées par le propriétaire |
 | Échange client de cadeaux | Actif : code administrateur, expiration, quota global, une fois par compte, crédit atomique |
 | Blog/récompenses, demandes de support | Non activés |
 | Annonces publiées | Visibles côté client ; brouillons, annonces retirées et inactives exclus |
@@ -40,10 +41,12 @@ commune), `sonarapay.py` (transport et suivi durable), `admin.py` (console),
 | Récupération du mot de passe | Non activée |
 | Contenus du site et liens du service client | Administrables dans Contenus, dernier réglage actif publié |
 
-L'existence d'un produit dans la console n'active pas son achat.
+Les produits actifs peuvent être achetés au prix de la console. Un revenu absent
+vaut explicitement zéro ; aucun rendement n'est extrapolé.
 Les cadeaux actifs et non expirés sont utilisables dans la limite du quota défini.
 Une demande SonaraPay en attente n'est pas un crédit.
-Le seuil historique de retrait de 2 200 FCFA n'active aucun circuit de retrait.
+Le circuit de retrait est manuel : aucune API de paiement externe n'est appelée.
+Voir [FINANCE.md](FINANCE.md) pour les règles confirmées, états, arrondis et reprise.
 
 ## Règles financières
 
@@ -192,7 +195,7 @@ possédée, 405 méthode, 409 conflit/référence/débit impossible, 413 corps >
   sans bonus ni ajustements administratifs.
 - `GET /api/activity?page=1&kind=withdrawal` : `{items,total,page}` ; `kind`
   facultatif ; trente écritures/page. Dépôts en attente séparés de cet historique.
-- `GET /api/products` : produits actifs configurés (pas d'achats actifs).
+- `GET /api/products` : catalogue actif ; `POST /api/purchases` pour acheter.
 - `GET /api/owned-products` : achats enregistrés du compte connecté ;
   `{items,quantity,income}`. Nom, prix et durée restent ceux de l'instantané
   d'achat. Les revenus sont uniquement les écritures `product_income` liées
@@ -205,10 +208,10 @@ possédée, 405 méthode, 409 conflit/référence/débit impossible, 413 corps >
   succès de versement externe n'est déduit d'un simple débit. Ces routes
   n'initient aucune opération financière et ne renvoient que le compte connecté.
 - `GET|POST /api/wallets`, `DELETE /api/wallets/{uuid}` :
-  création `{phone,holder}`, TOGOCEL/+228 uniquement.
+  création `{phone,holder,channel_id}`, opérateur issu du canal actif du pays.
 - `GET /api/payment-channels/me` : canaux actifs triés par ordre, filtrés sur le
-  pays du compte. Aucun canal manuel pour le Bénin.
-- `GET|POST /api/sonarapay/payments` : création
+  pays du compte, y compris le Bénin si un canal a été configuré.
+- Adaptateur historique **désactivé** `GET|POST /api/sonarapay/payments` : création
   `{client_request_id:UUID,amount:entier,operator,payer_phone}` ; Bénin uniquement,
   `mtn_bj|moov_bj|celtiis_bj`, téléphone `+22901` + huit chiffres.
 - `GET /api/sonarapay/payments/{uuid}`,
@@ -319,14 +322,14 @@ et l'enregistrement du suivi avec annulation atomique.
 1. Aucune source du backend original n'a été fournie : les contrats décrits
    dans le document sont implémentés, pas une copie binaire ni une garantie de
    compatibilité avec des réponses originales non documentées.
-2. Adaptateur SDK SonaraPay volontairement bloqué jusqu'au guide officiel et à
-   la clé. Aucun paiement réel confirmé dans ce projet pendant le développement.
+2. Adaptateur SDK SonaraPay explicitement désactivé à la demande du propriétaire.
+   Aucun paiement réel confirmé dans ce projet pendant le développement.
 3. Console à activer par secret ; aucun mot de passe par défaut.
 4. Pas de canaux/annonces/cadeaux arbitrairement préchargés. Le catalogue de
    développement contient les produits demandés VIP3, VIP4 et VIP5 : prix
    respectifs de 15 000, 30 000 et 65 000 FCFA, durée de 150 jours issue de la
-   référence. Ils restent modifiables dans la console ; aucun revenu automatique
-   ni achat n'est activé par leur présence. Cet ajout de données en développement
+   référence. Ils restent modifiables dans la console ; achats et revenus sont
+   maintenant actifs selon FINANCE.md. Cet ajout de données en développement
    ne remplit pas automatiquement un catalogue de production distinct.
 5. Modification du mot de passe active ; aucune récupération de mot de passe.
 6. Les pages clientes ne montrent plus de textes pédagogiques de démonstration.

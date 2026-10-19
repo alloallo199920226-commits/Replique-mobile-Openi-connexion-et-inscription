@@ -15,8 +15,20 @@ The user subsequently requested functioning user/admin features beyond the earli
 
 **How to apply:** Build real operations rather than mock successes. Where screenshot amounts or financial conditions contradict the approved specification or are incomplete, obtain the missing rules before changing credits, debits or automated payouts.
 
-The user explicitly requests the Règlement page text exactly as shown in their reference.
+The user requested the Règlement page text as shown in their reference, then chose the existing backend financial policy when asked to resolve the conflicting amounts.
 
 **Why:** Visual/text fidelity is a separate request from authorizing new financial calculations; reference values conflict with the previously approved backend specification.
 
-**How to apply:** Keep reference-copy changes separate from ledger behavior. Do not silently change actual signup bonuses, commissions or payout rules just to match a screenshot; disclose the distinction to the owner.
+**How to apply:** Preserve reference layouts, but do not reintroduce the screenshot's conflicting signup or commission promises into operational notices. The owner explicitly selected “Conserver le backend : bonus 2 300, commissions 40 / 2 / 1 au premier dépôt.”
+
+The user explicitly authorized activating product purchases, income, referral commissions, attendance, tasks, gift codes, deposits and withdrawals, and supplied a separate manual-payment frontend. SonaraPay must remain disabled. Withdrawal wallet choices must follow the account country and available administrative channels.
+
+**Why:** The user requested functioning financial features rather than disabled reference pages, while explicitly distinguishing manual payment from SonaraPay.
+
+**How to apply:** This supersedes the previous exclusions for those features, not the need to resolve contradictory or missing financial terms. Manual-payment instructions or a client confirmation are never evidence that funds arrived; require administrative verification before crediting.
+
+For task milestone rewards, the owner clarified: “Une fois le cumul atteint les fond sont versés une seule fois immédiatement (versement unique)”.
+
+**Why:** Some screenshots call these rewards daily salaries, but the owner expressly chose a one-time payout on reaching the threshold.
+
+**How to apply:** Do not turn team milestones into recurring salaries. Use the screenshot thresholds as references, with a single reward per reached threshold; keep product daily income separate.

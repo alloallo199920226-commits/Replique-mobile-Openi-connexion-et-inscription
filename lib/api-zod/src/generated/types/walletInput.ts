@@ -7,6 +7,7 @@
  */
 
 export interface WalletInput {
+  channel_id?: string;
   phone: string;
   holder: string;
 }

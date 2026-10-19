@@ -47,7 +47,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   };
   return (
     <main className="auth">
-      <img className="bg" src={photo(reg ? 'trail.jpg' : 'sport.png')} alt="" style={{ objectPosition: reg ? '58% 50%' : '50% 20%' }} />
+      <img className="bg" src={photo(reg ? 'trail.jpg' : 'sport.jpg')} alt="" style={{ objectPosition: reg ? '58% 50%' : '50% 20%' }} />
       <div className="shade" />
       <div className="in">
         <h1>{reg ? 'Inscription' : 'Connectez-vous'}</h1>

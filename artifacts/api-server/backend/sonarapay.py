@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from urllib.parse import quote
 import requests
 from flask import Blueprint, jsonify, request
-from .config import OPERATORS, MIN_DEPOSIT
+from .config import OPERATORS, MIN_DEPOSIT, SONARAPAY_ENABLED
 from .db import transaction, row, rows, lock, uid
 from .errors import ApiError, require, identifier, money
 from .security import require_user, normalize, digest
@@ -39,7 +39,7 @@ def contract():
 
 
 def configured():
-    return bool(os.getenv("SONARAPAY_KEY") and contract())
+    return SONARAPAY_ENABLED and bool(os.getenv("SONARAPAY_KEY") and contract())
 
 
 def public_payment(payment):
@@ -52,6 +52,8 @@ class ProviderError(Exception):
 
 
 def provider_request(method, path, body=None, payment_id=None):
+    if not SONARAPAY_ENABLED:
+        raise ProviderError("disabled")
     key = os.getenv("SONARAPAY_KEY")
     if not key or not contract():
         raise ProviderError("not_configured")

@@ -3,7 +3,7 @@ import secrets
 from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from psycopg.errors import UniqueViolation
-from .config import COUNTRIES, BONUS
+from .config import COUNTRIES, BONUS, RATES
 from .db import transaction, row, rows, uid, ledger, balance, lock
 from .errors import require, ApiError, text, identifier
 from .security import (
@@ -15,8 +15,8 @@ api = Blueprint("accounts", __name__)
 
 
 def public_account(conn, user):
-    amounts = row(conn, """SELECT coalesce(sum(amount) FILTER(WHERE kind IN ('bonus','commission','vip_income','gift','attendance','task')),0) AS income,
-        coalesce(-sum(amount) FILTER(WHERE kind='withdrawal'),0) AS withdrawn FROM op_ledger WHERE user_id=%s""", (user["id"],))
+    amounts = row(conn, """SELECT coalesce(sum(amount) FILTER(WHERE kind IN ('bonus','commission','vip_income','product_income','gift','attendance','task')),0) AS income,
+        coalesce(-sum(amount) FILTER(WHERE kind='withdrawal' AND metadata->>'status'='successful'),0) AS withdrawn FROM op_ledger WHERE user_id=%s""", (user["id"],))
     return {
         **{k: user[k] for k in ("id", "phone", "country", "referral_code", "blocked", "banned", "withdrawals_blocked")},
         "balance": balance(conn, user["id"]), "income": int(amounts["income"]), "withdrawn": int(amounts["withdrawn"]),
@@ -90,6 +90,8 @@ def logout():
 def me():
     user = require_user()
     with transaction() as conn:
+        from .rewards import settle_rewards
+        settle_rewards(conn, user["id"])
         return jsonify(public_account(conn, user))
 
 
@@ -168,7 +170,7 @@ def team():
             FROM op_ledger WHERE user_id=%s AND kind='commission' GROUP BY metadata->>'level'""", (user["id"],))
         by_level = {r["level"]: int(r["amount"]) for r in commissions}
         levels = []
-        for level, rate in enumerate((40, 2, 1), 1):
+        for level, rate in enumerate(RATES, 1):
             group = [m for m in members if m["level"] == level]
             levels.append({"level": level, "rate": rate, "count": len(group), "commission": by_level.get(level, 0),
                            "members": [{"phone": m["phone"][:4] + "****" + m["phone"][-3:], "created_at": m["created_at"],
@@ -189,7 +191,7 @@ def page_number():
 def activity():
     user, page = require_user(), page_number()
     kind = request.args.get("kind")
-    require(kind is None or kind in ("withdrawal", "deposit", "bonus", "commission", "admin_credit", "admin_debit"), "Type invalide.")
+    require(kind is None or kind in ("withdrawal", "withdrawal_refund", "deposit", "bonus", "commission", "admin_credit", "admin_debit", "purchase", "product_income", "attendance", "task", "gift"), "Type invalide.")
     with transaction() as conn:
         total = row(conn, "SELECT count(*) AS n FROM op_ledger WHERE user_id=%s AND (%s::text IS NULL OR kind=%s)", (user["id"], kind, kind))["n"]
         items = rows(conn, """SELECT id,kind,label,amount,created_at FROM op_ledger WHERE user_id=%s AND (%s::text IS NULL OR kind=%s)
@@ -224,8 +226,14 @@ def transaction_history():
                 FROM op_payment_requests p WHERE p.user_id=%s
                     AND NOT EXISTS(SELECT 1 FROM op_deposits d
                         WHERE d.reference=p.reference AND d.user_id=p.user_id)
+                UNION ALL
+                SELECT m.id,m.receipt_reference,m.amount,m.snapshot->>'operator',
+                    NULL::bigint,CASE WHEN m.status='rejected' THEN 'failed' ELSE m.status END,m.created_at
+                FROM op_manual_deposits m WHERE m.user_id=%s
+                    AND NOT EXISTS(SELECT 1 FROM op_deposits d
+                        WHERE lower(d.reference)=lower(m.receipt_reference) AND d.mode='manual' AND d.user_id=m.user_id)
             ) h"""
-            args = (user["id"], user["id"])
+            args = (user["id"], user["id"], user["id"])
         else:
             # A ledger debit is not proof of an external payout. Never infer a net amount or success.
             source = """(
@@ -248,6 +256,8 @@ def transaction_history():
 def owned_products():
     user = require_user()
     with transaction() as conn:
+        from .rewards import settle_rewards
+        settle_rewards(conn, user["id"])
         # Read immutable purchase snapshots, never today's edited catalogue or free VIP grants.
         items = rows(conn, """SELECT p.id,p.amount,p.created_at,p.snapshot,
             (SELECT coalesce(sum(l.amount),0)::bigint FROM op_ledger l
@@ -267,11 +277,21 @@ def wallets():
 @api.post("/wallets")
 def add_wallet():
     user, data = require_user(), request.get_json()
-    require(user["country"] == "+228", "Les portefeuilles sont limités au Togo.")
-    phone, holder = normalize("+228", data.get("phone")), text(data.get("holder"), "Nom du titulaire", 120)
+    phone, holder = normalize(user["country"], data.get("phone")), text(data.get("holder"), "Nom du titulaire", 120)
     try:
         with transaction() as conn:
-            result = row(conn, "INSERT INTO op_wallets(id,user_id,operator,phone,holder) VALUES(%s,%s,'TOGOCEL',%s,%s) RETURNING id,operator,phone,holder", (uid(), user["id"], phone, holder))
+            from .finance import active_channel, locked_user
+            locked_user(conn, user["id"])
+            channel_id = data.get("channel_id")
+            # Backwards-compatible only when there is a real active Togocel channel.
+            if channel_id is None and user["country"] == "+228":
+                channel = row(conn, """SELECT id FROM op_resources WHERE kind='channels' AND active
+                    AND data->>'country'='+228' AND upper(data->>'operator')='TOGOCEL' ORDER BY id LIMIT 1""")
+                channel_id = str(channel["id"]) if channel else None
+            channel = active_channel(conn, identifier(channel_id), user["country"])
+            result = row(conn, """INSERT INTO op_wallets(id,user_id,operator,phone,holder,channel_id)
+                VALUES(%s,%s,%s,%s,%s,%s) RETURNING id,operator,phone,holder""",
+                (uid(), user["id"], channel["data"]["operator"], phone, holder, channel["id"]))
     except UniqueViolation:
         raise ApiError("Ce portefeuille existe déjà.", 409)
     return jsonify(result), 201
@@ -289,8 +309,6 @@ def delete_wallet(wallet_id):
 @api.get("/payment-channels/me")
 def channels():
     user = require_user()
-    if user["country"] == "+229":
-        return jsonify([])
     with transaction() as conn:
         return jsonify(rows(conn, """SELECT id,kind,data,active FROM op_resources WHERE kind='channels' AND active
              AND data->>'country'=%s ORDER BY (data->>'order')::int,created_at""", (user["country"],)))

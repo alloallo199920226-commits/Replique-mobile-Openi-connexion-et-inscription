@@ -161,6 +161,7 @@ export interface ResourceInput {
 }
 
 export interface WalletInput {
+  channel_id?: string;
   phone: string;
   holder: string;
 }
@@ -253,6 +254,154 @@ export interface VipInput {
 export interface HealthStatus {
   status: string;
 }
+
+export interface PurchaseInput {
+  product_id: string;
+  client_request_id: string;
+  /** @minimum 1 */
+  expected_price?: number;
+}
+
+export interface PurchaseResult {
+  id: string;
+  product_id: string;
+  amount: number;
+  snapshot: Result;
+  created_at: string;
+  balance: number;
+}
+
+export interface AttendanceStatus {
+  daily_amount: number;
+  total: number;
+  days: number;
+  checked_in: boolean;
+  day: string;
+  timezone: string;
+}
+
+export interface RewardTask {
+  id: string;
+  label: string;
+  current: number;
+  target: number;
+  reward: number;
+  completed: boolean;
+  unit: string;
+}
+
+export interface TaskStatus {
+  total: number;
+  items: RewardTask[];
+}
+
+export interface ManualDepositInput {
+  client_request_id: string;
+  /**
+     * @minimum 500
+     * @maximum 500000000
+     */
+  amount: number;
+  channel_id: string;
+  payer_phone: string;
+  /**
+     * @minLength 3
+     * @maxLength 160
+     */
+  receipt_reference: string;
+}
+
+export type ManualDepositStatus = typeof ManualDepositStatus[keyof typeof ManualDepositStatus];
+
+
+export const ManualDepositStatus = {
+  pending: 'pending',
+  successful: 'successful',
+  rejected: 'rejected',
+} as const;
+
+export interface ManualDeposit {
+  id: string;
+  user_id: string;
+  phone?: string;
+  channel_id: string;
+  amount: number;
+  snapshot: Result;
+  payer_phone: string;
+  receipt_reference: string;
+  status: ManualDepositStatus;
+  created_at: string;
+  /** @nullable */
+  note?: string | null;
+}
+
+export interface WithdrawalInput {
+  client_request_id: string;
+  wallet_id: string;
+  /**
+     * @minimum 2200
+     * @maximum 500000000
+     */
+  amount: number;
+}
+
+export type WithdrawalStatus = typeof WithdrawalStatus[keyof typeof WithdrawalStatus];
+
+
+export const WithdrawalStatus = {
+  pending: 'pending',
+  successful: 'successful',
+  rejected: 'rejected',
+} as const;
+
+export interface Withdrawal {
+  account_flags?: UserFlags;
+  id: string;
+  user_id: string;
+  phone?: string;
+  amount: number;
+  received_amount: number;
+  fee: number;
+  snapshot: Result;
+  status: WithdrawalStatus;
+  created_at: string;
+  /** @nullable */
+  payout_reference?: string | null;
+  /** @nullable */
+  note?: string | null;
+}
+
+export type FinanceDecisionDecision = typeof FinanceDecisionDecision[keyof typeof FinanceDecisionDecision];
+
+
+export const FinanceDecisionDecision = {
+  approve: 'approve',
+  reject: 'reject',
+} as const;
+
+export interface FinanceDecision {
+  decision: FinanceDecisionDecision;
+  funds_received?: boolean;
+  payout_sent?: boolean;
+  payout_reference?: string;
+  /** @maxLength 500 */
+  note?: string;
+}
+
+export interface AdminFinance {
+  page: number;
+  totals: Result;
+  purchases: Result[];
+  deposits: ManualDeposit[];
+  withdrawals: Withdrawal[];
+}
+
+export type GetAdminFinanceParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+};
 
 export type GetAnnouncements200ItemData = { [key: string]: unknown };
 

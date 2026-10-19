@@ -11,6 +11,125 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /purchases:
+    post:
+      operationId: purchaseProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PurchaseInput'}
+      responses:
+        '200':
+          description: Achat atomique, répétition sans second débit
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PurchaseResult'}
+  /attendance:
+    get:
+      operationId: getAttendance
+      responses:
+        '200':
+          description: Pointage quotidien UTC
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AttendanceStatus'}
+    post:
+      operationId: checkIn
+      responses:
+        '200':
+          description: Bonus journalier unique crédité
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AttendanceStatus'}
+  /tasks:
+    get:
+      operationId: getTasks
+      responses:
+        '200':
+          description: Paliers et récompenses uniques, calculés et crédités côté serveur
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaskStatus'}
+  /manual-deposits:
+    get:
+      operationId: getManualDeposits
+      responses:
+        '200':
+          description: Demandes du compte connecté
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/ManualDeposit'}}
+    post:
+      operationId: createManualDeposit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ManualDepositInput'}
+      responses:
+        '200':
+          description: Demande enregistrée, aucun crédit avant vérification administrative
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManualDeposit'}
+  /withdrawals:
+    post:
+      operationId: requestWithdrawal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WithdrawalInput'}
+      responses:
+        '200':
+          description: Solde réservé et demande en attente de virement manuel
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Withdrawal'}
+  /admin/finance:
+    get:
+      operationId: getAdminFinance
+      responses:
+        '200':
+          description: Achats, dépôts en attente et retraits ; pagination indépendante par liste
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminFinance'}
+      parameters:
+        - {in: query, name: page, schema: {type: integer, minimum: 1}}
+  /admin/manual-deposits/{id}:
+    post:
+      operationId: reviewManualDeposit
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FinanceDecision'}
+      responses:
+        '200':
+          description: Décision auditée et crédit unique si fonds confirmés
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManualDeposit'}
+  /admin/withdrawals/{id}:
+    post:
+      operationId: reviewWithdrawal
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FinanceDecision'}
+      responses:
+        '200':
+          description: Virement externe confirmé ou remboursement unique en cas de rejet
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Withdrawal'}
   /gifts/redeem:
     post:
       operationId: redeemGift
@@ -634,6 +753,7 @@ components:
       type: object
       required: [phone, holder]
       properties:
+        channel_id: {type: string, format: uuid}
         phone: { type: string }
         holder: { type: string }
     Wallet:
@@ -711,4 +831,113 @@ components:
           type: string
       required:
         - status
+    PurchaseInput:
+      type: object
+      required: [product_id, client_request_id]
+      properties:
+        product_id: {type: string, format: uuid}
+        client_request_id: {type: string, format: uuid}
+        expected_price: {type: integer, minimum: 1}
+    PurchaseResult:
+      type: object
+      required: [id, product_id, amount, snapshot, created_at, balance]
+      properties:
+        id: {type: string}
+        product_id: {type: string}
+        amount: {type: integer}
+        snapshot: {$ref: '#/components/schemas/Result'}
+        created_at: {type: string}
+        balance: {type: integer}
+    AttendanceStatus:
+      type: object
+      required: [daily_amount, total, days, checked_in, day, timezone]
+      properties:
+        daily_amount: {type: integer}
+        total: {type: integer}
+        days: {type: integer}
+        checked_in: {type: boolean}
+        day: {type: string}
+        timezone: {type: string}
+    TaskStatus:
+      type: object
+      required: [total, items]
+      properties:
+        total: {type: integer}
+        items: {type: array, items: {$ref: '#/components/schemas/RewardTask'}}
+    RewardTask:
+      type: object
+      required: [id, label, current, target, reward, completed, unit]
+      properties:
+        id: {type: string}
+        label: {type: string}
+        current: {type: integer}
+        target: {type: integer}
+        reward: {type: integer}
+        completed: {type: boolean}
+        unit: {type: string}
+    ManualDepositInput:
+      type: object
+      required: [client_request_id, amount, channel_id, payer_phone, receipt_reference]
+      properties:
+        client_request_id: {type: string, format: uuid}
+        amount: {type: integer, minimum: 500, maximum: 500000000}
+        channel_id: {type: string, format: uuid}
+        payer_phone: {type: string}
+        receipt_reference: {type: string, minLength: 3, maxLength: 160}
+    ManualDeposit:
+      type: object
+      required: [id, user_id, amount, channel_id, snapshot, payer_phone, receipt_reference, status, created_at]
+      properties:
+        id: {type: string}
+        user_id: {type: string}
+        phone: {type: string}
+        channel_id: {type: string}
+        amount: {type: integer}
+        snapshot: {$ref: '#/components/schemas/Result'}
+        payer_phone: {type: string}
+        receipt_reference: {type: string}
+        status: {type: string, enum: [pending, successful, rejected]}
+        created_at: {type: string}
+        note: {type: [string, "null"]}
+    WithdrawalInput:
+      type: object
+      required: [client_request_id, wallet_id, amount]
+      properties:
+        client_request_id: {type: string, format: uuid}
+        wallet_id: {type: string, format: uuid}
+        amount: {type: integer, minimum: 2200, maximum: 500000000}
+    Withdrawal:
+      type: object
+      required: [id, user_id, amount, received_amount, fee, snapshot, status, created_at]
+      properties:
+        account_flags: {$ref: '#/components/schemas/UserFlags'}
+        id: {type: string}
+        user_id: {type: string}
+        phone: {type: string}
+        amount: {type: integer}
+        received_amount: {type: integer}
+        fee: {type: integer}
+        snapshot: {$ref: '#/components/schemas/Result'}
+        status: {type: string, enum: [pending, successful, rejected]}
+        created_at: {type: string}
+        payout_reference: {type: [string, "null"]}
+        note: {type: [string, "null"]}
+    FinanceDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: {type: string, enum: [approve, reject]}
+        funds_received: {type: boolean}
+        payout_sent: {type: boolean}
+        payout_reference: {type: string}
+        note: {type: string, maxLength: 500}
+    AdminFinance:
+      type: object
+      required: [purchases, deposits, withdrawals, page, totals]
+      properties:
+        page: {type: integer}
+        totals: {$ref: '#/components/schemas/Result'}
+        purchases: {type: array, items: {$ref: '#/components/schemas/Result'}}
+        deposits: {type: array, items: {$ref: '#/components/schemas/ManualDeposit'}}
+        withdrawals: {type: array, items: {$ref: '#/components/schemas/Withdrawal'}}
 

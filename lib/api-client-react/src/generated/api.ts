@@ -24,10 +24,14 @@ import type {
   Activity,
   AdjustmentInput,
   AdminCredentials,
+  AdminFinance,
+  AttendanceStatus,
   Country,
   DepositInput,
+  FinanceDecision,
   GetActivityParams,
   GetAdminAuditParams,
+  GetAdminFinanceParams,
   GetAdminUsersParams,
   GetAnnouncements200Item,
   GetTransactionHistoryParams,
@@ -35,22 +39,29 @@ import type {
   GiftRedemptionResult,
   HealthStatus,
   LoginInput,
+  ManualDeposit,
+  ManualDepositInput,
   OwnedProducts,
   PasswordChangeInput,
   PaymentInput,
   PaymentRequest,
   PaymentRetryInput,
   PlatformConfig,
+  PurchaseInput,
+  PurchaseResult,
   RegistrationInput,
   Resource,
   ResourceInput,
   Result,
+  TaskStatus,
   Team,
   TransactionHistory,
   UserFlags,
   VipInput,
   Wallet,
-  WalletInput
+  WalletInput,
+  Withdrawal,
+  WithdrawalInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -79,6 +90,777 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getPurchaseProductUrl = () => {
+
+
+
+
+  return `/api/purchases`
+}
+
+export const purchaseProduct = async (purchaseInput: PurchaseInput, options?: Parameters<typeof customFetch>[1]): Promise<PurchaseResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PurchaseResult>(getPurchaseProductUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(purchaseInput)
+  }
+);}
+
+
+
+
+
+export const getPurchaseProductMutationKey = () => ['purchaseProduct'] as const;
+
+export const getPurchaseProductMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseProduct>>, TError,PurchaseProductMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof purchaseProduct>>, TError,PurchaseProductMutationVariables, TContext> => {
+
+const mutationKey = getPurchaseProductMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof purchaseProduct>>, PurchaseProductMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  purchaseProduct(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PurchaseProductMutationResult = NonNullable<Awaited<ReturnType<typeof purchaseProduct>>>
+    export type PurchaseProductMutationBody = BodyType<PurchaseInput>
+    export type PurchaseProductMutationError = ErrorType<unknown>
+    export type PurchaseProductMutationVariables = {data: BodyType<PurchaseInput>}
+
+    export const usePurchaseProduct = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseProduct>>, TError,PurchaseProductMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof purchaseProduct>>,
+        TError,
+        PurchaseProductMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPurchaseProductMutationOptions(options));
+    }
+
+export const getGetAttendanceUrl = () => {
+
+
+
+
+  return `/api/attendance`
+}
+
+export const getAttendance = async ( options?: Parameters<typeof customFetch>[1]): Promise<AttendanceStatus> => {
+
+  return customFetch<AttendanceStatus>(getGetAttendanceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAttendanceQueryKey = () => {
+    return [
+    `/api/attendance`
+    ] as const;
+    }
+
+
+export const getGetAttendanceQueryOptions = <TData = Awaited<ReturnType<typeof getAttendance>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAttendance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAttendanceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAttendance>>> = ({ signal }) => getAttendance({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAttendance>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAttendanceQueryResult = NonNullable<Awaited<ReturnType<typeof getAttendance>>>
+export type GetAttendanceQueryError = ErrorType<unknown>
+
+
+
+export function useGetAttendance<TData = Awaited<ReturnType<typeof getAttendance>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAttendance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAttendanceQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCheckInUrl = () => {
+
+
+
+
+  return `/api/attendance`
+}
+
+export const checkIn = async ( options?: Parameters<typeof customFetch>[1]): Promise<AttendanceStatus> => {
+
+  return customFetch<AttendanceStatus>(getCheckInUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCheckInMutationKey = () => ['checkIn'] as const;
+
+export const getCheckInMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkIn>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkIn>>, TError,void, TContext> => {
+
+const mutationKey = getCheckInMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkIn>>, void> = () => {
+
+
+          return  checkIn(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckInMutationResult = NonNullable<Awaited<ReturnType<typeof checkIn>>>
+
+    export type CheckInMutationError = ErrorType<unknown>
+
+
+    export const useCheckIn = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkIn>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof checkIn>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCheckInMutationOptions(options));
+    }
+
+export const getGetTasksUrl = () => {
+
+
+
+
+  return `/api/tasks`
+}
+
+export const getTasks = async ( options?: Parameters<typeof customFetch>[1]): Promise<TaskStatus> => {
+
+  return customFetch<TaskStatus>(getGetTasksUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTasksQueryKey = () => {
+    return [
+    `/api/tasks`
+    ] as const;
+    }
+
+
+export const getGetTasksQueryOptions = <TData = Awaited<ReturnType<typeof getTasks>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTasks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTasksQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTasks>>> = ({ signal }) => getTasks({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTasks>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTasksQueryResult = NonNullable<Awaited<ReturnType<typeof getTasks>>>
+export type GetTasksQueryError = ErrorType<unknown>
+
+
+
+export function useGetTasks<TData = Awaited<ReturnType<typeof getTasks>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTasks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTasksQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetManualDepositsUrl = () => {
+
+
+
+
+  return `/api/manual-deposits`
+}
+
+export const getManualDeposits = async ( options?: Parameters<typeof customFetch>[1]): Promise<ManualDeposit[]> => {
+
+  return customFetch<ManualDeposit[]>(getGetManualDepositsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetManualDepositsQueryKey = () => {
+    return [
+    `/api/manual-deposits`
+    ] as const;
+    }
+
+
+export const getGetManualDepositsQueryOptions = <TData = Awaited<ReturnType<typeof getManualDeposits>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getManualDeposits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetManualDepositsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getManualDeposits>>> = ({ signal }) => getManualDeposits({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getManualDeposits>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetManualDepositsQueryResult = NonNullable<Awaited<ReturnType<typeof getManualDeposits>>>
+export type GetManualDepositsQueryError = ErrorType<unknown>
+
+
+
+export function useGetManualDeposits<TData = Awaited<ReturnType<typeof getManualDeposits>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getManualDeposits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetManualDepositsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateManualDepositUrl = () => {
+
+
+
+
+  return `/api/manual-deposits`
+}
+
+export const createManualDeposit = async (manualDepositInput: ManualDepositInput, options?: Parameters<typeof customFetch>[1]): Promise<ManualDeposit> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManualDeposit>(getCreateManualDepositUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(manualDepositInput)
+  }
+);}
+
+
+
+
+
+export const getCreateManualDepositMutationKey = () => ['createManualDeposit'] as const;
+
+export const getCreateManualDepositMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createManualDeposit>>, TError,CreateManualDepositMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createManualDeposit>>, TError,CreateManualDepositMutationVariables, TContext> => {
+
+const mutationKey = getCreateManualDepositMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createManualDeposit>>, CreateManualDepositMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createManualDeposit(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateManualDepositMutationResult = NonNullable<Awaited<ReturnType<typeof createManualDeposit>>>
+    export type CreateManualDepositMutationBody = BodyType<ManualDepositInput>
+    export type CreateManualDepositMutationError = ErrorType<unknown>
+    export type CreateManualDepositMutationVariables = {data: BodyType<ManualDepositInput>}
+
+    export const useCreateManualDeposit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createManualDeposit>>, TError,CreateManualDepositMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createManualDeposit>>,
+        TError,
+        CreateManualDepositMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateManualDepositMutationOptions(options));
+    }
+
+export const getRequestWithdrawalUrl = () => {
+
+
+
+
+  return `/api/withdrawals`
+}
+
+export const requestWithdrawal = async (withdrawalInput: WithdrawalInput, options?: Parameters<typeof customFetch>[1]): Promise<Withdrawal> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Withdrawal>(getRequestWithdrawalUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(withdrawalInput)
+  }
+);}
+
+
+
+
+
+export const getRequestWithdrawalMutationKey = () => ['requestWithdrawal'] as const;
+
+export const getRequestWithdrawalMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestWithdrawal>>, TError,RequestWithdrawalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestWithdrawal>>, TError,RequestWithdrawalMutationVariables, TContext> => {
+
+const mutationKey = getRequestWithdrawalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestWithdrawal>>, RequestWithdrawalMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestWithdrawal(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestWithdrawalMutationResult = NonNullable<Awaited<ReturnType<typeof requestWithdrawal>>>
+    export type RequestWithdrawalMutationBody = BodyType<WithdrawalInput>
+    export type RequestWithdrawalMutationError = ErrorType<unknown>
+    export type RequestWithdrawalMutationVariables = {data: BodyType<WithdrawalInput>}
+
+    export const useRequestWithdrawal = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestWithdrawal>>, TError,RequestWithdrawalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestWithdrawal>>,
+        TError,
+        RequestWithdrawalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestWithdrawalMutationOptions(options));
+    }
+
+export const getGetAdminFinanceUrl = (params?: GetAdminFinanceParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/finance?${stringifiedParams}` : `/api/admin/finance`
+}
+
+export const getAdminFinance = async (params?: GetAdminFinanceParams, options?: Parameters<typeof customFetch>[1]): Promise<AdminFinance> => {
+
+  return customFetch<AdminFinance>(getGetAdminFinanceUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminFinanceQueryKey = (params?: GetAdminFinanceParams,) => {
+    return [
+    `/api/admin/finance`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAdminFinanceQueryOptions = <TData = Awaited<ReturnType<typeof getAdminFinance>>, TError = ErrorType<unknown>>(params?: GetAdminFinanceParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminFinance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminFinanceQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminFinance>>> = ({ signal }) => getAdminFinance(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminFinance>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminFinanceQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminFinance>>>
+export type GetAdminFinanceQueryError = ErrorType<unknown>
+
+
+
+export function useGetAdminFinance<TData = Awaited<ReturnType<typeof getAdminFinance>>, TError = ErrorType<unknown>>(
+ params?: GetAdminFinanceParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminFinance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminFinanceQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReviewManualDepositUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/manual-deposits/${id}`
+}
+
+export const reviewManualDeposit = async (id: string,
+    financeDecision: FinanceDecision, options?: Parameters<typeof customFetch>[1]): Promise<ManualDeposit> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManualDeposit>(getReviewManualDepositUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(financeDecision)
+  }
+);}
+
+
+
+
+
+export const getReviewManualDepositMutationKey = () => ['reviewManualDeposit'] as const;
+
+export const getReviewManualDepositMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewManualDeposit>>, TError,ReviewManualDepositMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewManualDeposit>>, TError,ReviewManualDepositMutationVariables, TContext> => {
+
+const mutationKey = getReviewManualDepositMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewManualDeposit>>, ReviewManualDepositMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reviewManualDeposit(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewManualDepositMutationResult = NonNullable<Awaited<ReturnType<typeof reviewManualDeposit>>>
+    export type ReviewManualDepositMutationBody = BodyType<FinanceDecision>
+    export type ReviewManualDepositMutationError = ErrorType<unknown>
+    export type ReviewManualDepositMutationVariables = {id: string;data: BodyType<FinanceDecision>}
+
+    export const useReviewManualDeposit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewManualDeposit>>, TError,ReviewManualDepositMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reviewManualDeposit>>,
+        TError,
+        ReviewManualDepositMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewManualDepositMutationOptions(options));
+    }
+
+export const getReviewWithdrawalUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/withdrawals/${id}`
+}
+
+export const reviewWithdrawal = async (id: string,
+    financeDecision: FinanceDecision, options?: Parameters<typeof customFetch>[1]): Promise<Withdrawal> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Withdrawal>(getReviewWithdrawalUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(financeDecision)
+  }
+);}
+
+
+
+
+
+export const getReviewWithdrawalMutationKey = () => ['reviewWithdrawal'] as const;
+
+export const getReviewWithdrawalMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewWithdrawal>>, TError,ReviewWithdrawalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewWithdrawal>>, TError,ReviewWithdrawalMutationVariables, TContext> => {
+
+const mutationKey = getReviewWithdrawalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewWithdrawal>>, ReviewWithdrawalMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reviewWithdrawal(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewWithdrawalMutationResult = NonNullable<Awaited<ReturnType<typeof reviewWithdrawal>>>
+    export type ReviewWithdrawalMutationBody = BodyType<FinanceDecision>
+    export type ReviewWithdrawalMutationError = ErrorType<unknown>
+    export type ReviewWithdrawalMutationVariables = {id: string;data: BodyType<FinanceDecision>}
+
+    export const useReviewWithdrawal = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewWithdrawal>>, TError,ReviewWithdrawalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reviewWithdrawal>>,
+        TError,
+        ReviewWithdrawalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewWithdrawalMutationOptions(options));
+    }
 
 export const getRedeemGiftUrl = () => {
 

@@ -1,0 +1,2429 @@
+/* deposit-flow */
+.ivx .deposit-result-message { color: #fff3b0; font-size: 13px; line-height: 1.5; }
+.ivx .deposit-result-message:empty { display: none; }
+
+.ivx {
+  color-scheme: light;
+  --deposit-ink: #25231d;
+  --deposit-muted: #777367;
+  --deposit-gold: #f4c52c;
+  --deposit-gold-deep: #e9aa13;
+  --deposit-paper: #fffefa;
+  --deposit-charcoal: #302f2b;
+  --deposit-border: #e9e4d7;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.ivx * { box-sizing: border-box; }
+
+.ivx {
+  min-height: 100%;
+  background: #eeb818;
+}
+
+.ivx.deposit-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  margin: 0;
+  padding: clamp(16px, 4.2vw, 36px) 16px 34px;
+  color: var(--deposit-ink);
+  background:
+    radial-gradient(ellipse at 13% 19%, rgba(255, 244, 174, .73) 0 5%, transparent 27%),
+    radial-gradient(ellipse at 86% 11%, rgba(255, 220, 89, .9) 0 8%, transparent 29%),
+    radial-gradient(ellipse at 95% 81%, rgba(213, 142, 10, .28) 0 8%, transparent 31%),
+    radial-gradient(ellipse at 7% 90%, rgba(255, 227, 115, .52) 0 7%, transparent 28%),
+    linear-gradient(135deg, #f8d84e 0%, #f0bd22 47%, #f6d24a 100%);
+  font: 14px/1.45 'DM Sans', sans-serif;
+}
+
+.ivx.deposit-page::before,
+.ivx.deposit-page::after {
+  position: fixed;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+}
+
+.ivx.deposit-page::before {
+  inset: 0;
+  opacity: .2;
+  background-image:
+    linear-gradient(30deg, transparent 49.6%, rgba(255,255,255,.5) 50%, transparent 50.4%),
+    linear-gradient(150deg, transparent 49.6%, rgba(171,119,0,.19) 50%, transparent 50.4%);
+  background-size: 118px 118px, 164px 164px;
+  mask-image: linear-gradient(110deg, #000 0%, transparent 72%);
+}
+
+.ivx.deposit-page::after {
+  width: 390px;
+  height: 390px;
+  right: -165px;
+  bottom: -185px;
+  border: 1px solid rgba(255, 249, 205, .33);
+  border-radius: 50%;
+  box-shadow: 0 0 0 29px rgba(255,249,205,.08), 0 0 0 68px rgba(255,249,205,.06);
+}
+
+.ivx button, .ivx input { font: inherit; }
+.ivx button, .ivx a { -webkit-tap-highlight-color: transparent; }
+
+.ivx .deposit-shell {
+  width: min(100%, 620px);
+  margin: 0 auto;
+}
+
+.ivx .deposit-topline {
+  min-height: 40px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
+.ivx .deposit-language {
+  min-height: 32px;
+  padding: 0 12px;
+  color: #393326;
+  border: 1px solid rgba(62, 48, 9, .46);
+  border-radius: 20px;
+  background: rgba(255, 248, 213, .22);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ivx .deposit-language:disabled { opacity: .72; cursor: not-allowed; }
+
+.ivx .deposit-timer {
+  display: inline-flex;
+  min-width: 68px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(75, 61, 20, .57);
+  border-radius: 6px;
+  background: rgba(255, 250, 225, .25);
+  color: #383222;
+  font: 600 12px/1 'DM Sans', sans-serif;
+  letter-spacing: .08em;
+}
+
+.ivx .deposit-close {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(75, 61, 20, .38);
+  border-radius: 50%;
+  color: #362f1e;
+  text-decoration: none;
+  font: 500 21px/1 'DM Sans', sans-serif;
+  transition: transform .18s ease, background-color .18s ease;
+}
+
+.ivx .deposit-close:hover { transform: rotate(90deg); background: rgba(255,255,255,.32); }
+
+.ivx .deposit-card {
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.72);
+  border-radius: 17px;
+  background: var(--deposit-paper);
+  box-shadow: 0 18px 48px rgba(103, 73, 1, .22), 0 2px 8px rgba(97, 67, 0, .09);
+}
+
+.ivx .deposit-card-header {
+  padding: 25px 25px 19px;
+  border-bottom: 1px solid #f0ebdf;
+  text-align: center;
+}
+
+.ivx .deposit-brand {
+  margin: 0;
+  color: #24221d;
+  font: 800 clamp(24px, 7vw, 31px)/1.1 'Outfit', sans-serif;
+  letter-spacing: -.045em;
+}
+
+.ivx .deposit-brand-mark {
+  display: inline-block;
+  margin-right: 7px;
+  color: #dda600;
+}
+
+.ivx .deposit-kicker {
+  margin: 9px 0 0;
+  color: #827b6b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ivx .deposit-body { padding: 21px 24px 25px; }
+
+.ivx .deposit-amount-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid #eee5c8;
+  border-radius: 8px;
+  background: #fff9e7;
+}
+
+.ivx .deposit-amount-label {
+  color: #746a4d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ivx .deposit-amount-value {
+  color: #29251c;
+  font: 700 15px/1.2 'Outfit', sans-serif;
+  white-space: nowrap;
+}
+
+.ivx .deposit-section-title {
+  margin: 24px 0 11px;
+  color: #333027;
+  font: 700 14px/1.3 'Outfit', sans-serif;
+}
+
+.ivx .deposit-operator-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px;
+}
+
+.ivx .deposit-operator {
+  position: relative;
+  min-height: 74px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px;
+  border: 1px solid #e6e2d8;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  color: #302e29;
+  cursor: pointer;
+  transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
+}
+
+.ivx .deposit-operator:hover { transform: translateY(-1px); border-color: #d5b43f; }
+.ivx .deposit-operator[aria-pressed="true"] { border: 1.5px solid #d7a916; background: #fff9e7; }
+
+.ivx .operator-badge {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  font: 800 10px/1 'Outfit', sans-serif;
+  letter-spacing: -.025em;
+}
+
+.ivx .operator-badge--mtn { background: #ffdb32; color: #29261b; }
+.ivx .operator-badge--moov { background: #2876bc; color: #fff; }
+.ivx .operator-name { display: block; font-size: 13px; font-weight: 700; }
+.ivx .operator-detail { display: block; margin-top: 3px; color: #8a8579; font-size: 10px; }
+
+.ivx .deposit-phone-label {
+  display: block;
+  margin: 21px 0 8px;
+  color: #39362e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ivx .deposit-phone-wrap {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #dcd8ce;
+  border-radius: 7px;
+  background: #fff;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.ivx .deposit-phone-wrap:focus-within { border-color: #c6a126; box-shadow: 0 0 0 3px rgba(224,183,42,.14); }
+.ivx .deposit-phone-prefix { padding: 0 12px; border-right: 1px solid #e8e4dc; color: #6e685c; font-weight: 600; }
+.ivx .deposit-phone-input { width: 100%; min-width: 0; height: 46px; padding: 0 12px; border: 0; outline: 0; background: transparent; color: #28251f; font-size: 14px; }
+.ivx .deposit-phone-input::placeholder { color: #aaa59a; }
+
+.ivx .deposit-submit {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #e9b91f, #dca40b);
+  box-shadow: 0 3px 8px rgba(172, 123, 0, .19);
+  color: #2a2413;
+  font: 700 14px/1 'Outfit', sans-serif;
+  cursor: pointer;
+  transition: transform .16s ease, filter .16s ease;
+}
+
+.ivx .deposit-submit:hover { transform: translateY(-1px); filter: brightness(1.03); }
+.ivx .deposit-submit:focus-visible, .ivx .deposit-language:focus-visible, .ivx .deposit-close:focus-visible, .ivx .deposit-operator:focus-visible, .ivx .deposit-copy:focus-visible, .ivx .deposit-action:focus-visible, .ivx .deposit-modify:focus-visible { outline: 3px solid #8a6a08; outline-offset: 3px; }
+
+.ivx .deposit-form-status {
+  min-height: 0;
+  margin: 9px 0 0;
+  color: #9e3b2b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ivx .deposit-form-status:empty { display: none; }
+
+.ivx .deposit-notice {
+  margin: 16px 0 0;
+  padding: 11px 12px;
+  border: 1px solid #efe2b2;
+  border-radius: 7px;
+  background: #fff9e7;
+  color: #6d5a21;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.ivx .deposit-notice strong { color: #44370f; }
+.ivx .deposit-missing { margin: 0; padding: 30px 24px; text-align: center; color: #675f4b; font-size: 13px; }
+.ivx .deposit-missing[hidden], .ivx .deposit-content[hidden] { display: none !important; }
+.ivx .deposit-missing a { color: #705500; font-weight: 700; }
+
+.ivx .deposit-details { display: grid; gap: 10px; }
+
+.ivx .deposit-detail-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 68px;
+  padding: 12px 13px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 9px;
+  background: var(--deposit-charcoal);
+  color: #fff;
+}
+
+.ivx .deposit-detail-label { grid-column: 1; color: #d3d0c7; font-size: 11px; font-weight: 600; }
+.ivx .deposit-detail-value { grid-column: 1; min-width: 0; overflow-wrap: anywhere; color: #fff; font-size: 14px; font-weight: 700; }
+.ivx .deposit-copy {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-width: 56px;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid rgba(255,255,255,.3);
+  border-radius: 5px;
+  background: rgba(255,255,255,.06);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ivx .deposit-copy:disabled { opacity: .46; cursor: not-allowed; }
+.ivx .deposit-ussd-card { margin-top: 16px; padding: 15px; border-radius: 9px; background: #f7f3e8; }
+.ivx .deposit-ussd-heading { margin: 0 0 10px; color: #38342b; font: 700 14px/1.3 'Outfit', sans-serif; }
+.ivx .deposit-ussd-code { min-height: 42px; display: flex; align-items: center; padding: 0 12px; border: 1px dashed #c8b978; border-radius: 6px; background: #fffdf6; color: #7b735f; font: 600 13px 'DM Sans', sans-serif; }
+.ivx .deposit-ussd-actions { display: flex; gap: 9px; margin-top: 10px; }
+.ivx .deposit-action { min-height: 37px; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border: 1px solid #d8cfb3; border-radius: 6px; background: #fffefa; color: #4a4538; text-decoration: none; font-size: 11px; font-weight: 700; cursor: pointer; }
+.ivx .deposit-action--primary { border-color: #d5a91e; background: #e9bb26; color: #302711; }
+.ivx .deposit-action[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.ivx .deposit-ussd-note { margin: 9px 0 0; color: #777060; font-size: 10px; line-height: 1.45; }
+
+.ivx .deposit-validation {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid #e8dfc4;
+  border-radius: 9px;
+  background: #fffaf0;
+}
+
+.ivx .deposit-validation-title { margin: 0 0 5px; color: #51462a; font: 700 12px/1.3 'Outfit', sans-serif; }
+.ivx .deposit-validation-status { margin: 0; color: #80765c; font-size: 12px; }
+.ivx .deposit-reference { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; padding-top: 9px; border-top: 1px solid #eee5cf; color: #77705f; font-size: 11px; }
+.ivx .deposit-reference strong { color: #4a453a; font-weight: 700; }
+.ivx .deposit-result { width: 100%; min-height: 43px; margin-top: 12px; border: 0; border-radius: 6px; background: #cfc8b5; color: #625d50; font-weight: 700; cursor: not-allowed; }
+
+.ivx .deposit-payer-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 13px 14px; border: 1px solid #ece6d9; border-radius: 8px; background: #fff; }
+.ivx .deposit-payer-label { display: block; margin-bottom: 3px; color: #827b6d; font-size: 10px; font-weight: 600; }
+.ivx .deposit-payer-value { display: block; color: #363229; font-size: 13px; font-weight: 700; }
+.ivx .deposit-modify { flex: 0 0 auto; color: #826306; font-size: 11px; font-weight: 700; text-decoration: none; }
+
+@keyframes deposit-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (min-width: 700px) {
+  .ivx.deposit-page { display: flex; align-items: flex-start; justify-content: center; padding-top: 42px; }
+}
+
+@media (max-width: 390px) {
+  .ivx.deposit-page { padding-right: 12px; padding-left: 12px; }
+  .ivx .deposit-card-header { padding: 22px 18px 17px; }
+  .ivx .deposit-body { padding: 18px 17px 20px; }
+  .ivx .deposit-operator { gap: 8px; padding: 9px; }
+  .ivx .operator-badge { width: 38px; height: 38px; flex-basis: 38px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ivx *, .ivx *::before, .ivx *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* Operator selection: compact, centered payment sheet. */
+.ivx.deposit-page--operator .deposit-shell { width: min(100%, 472px); }
+.ivx.deposit-page--operator .deposit-topline--close { min-height: 30px; margin: 0 0 5px; }
+.ivx.deposit-page--operator .deposit-close { width: 30px; height: 30px; border-color: rgba(73, 57, 10, .56); background: rgba(255, 247, 211, .2); }
+.ivx.deposit-page--operator .deposit-card { border-radius: 14px; }
+.ivx.deposit-page--operator .deposit-card-header { position: relative; padding: 17px 20px 12px; }
+.ivx.deposit-page--operator .deposit-brand { font-size: 22px; letter-spacing: -.035em; color: #b18400; text-align: left; }
+.ivx.deposit-page--operator .deposit-brand::after { display: block; width: 33px; height: 3px; margin: 8px 0 0; border-radius: 2px; background: #e5b51d; content: ""; }
+.ivx.deposit-page--operator .deposit-heading-tools { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 0; }
+.ivx.deposit-page--operator .deposit-card-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; border-bottom: 0; }
+.ivx .deposit-result:not(:disabled), .ivx .deposit-copy:not(:disabled) { cursor: pointer; }
+.ivx.deposit-page--confirmation .deposit-result:not(:disabled) { background: #ffcc00; color: #2c260c; }
+.ivx.deposit-page--operator .deposit-heading-tools .deposit-timer,
+.ivx.deposit-page--operator .deposit-heading-tools .deposit-language { height: 28px; min-height: 28px; }
+.ivx.deposit-page--operator .deposit-heading-tools .deposit-timer { min-width: 62px; }
+.ivx.deposit-page--operator .deposit-body { padding: 15px 20px 18px; }
+.ivx.deposit-page--operator .deposit-amount-bar { width: 100%; min-height: 44px; padding: 0 13px; border: 0; background: #fbf4dc; }
+.ivx.deposit-page--operator .deposit-section-title { margin: 17px 0 10px; font-size: 13px; }
+.ivx .deposit-operator-set { display: grid; gap: 8px; }
+.ivx .deposit-operator-logos,
+.ivx .deposit-operator-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ivx .deposit-operator-logos { justify-items: center; align-items: center; }
+.ivx .operator-logo { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 7px; font: 800 11px/1 'Outfit', sans-serif; letter-spacing: -.03em; box-shadow: 0 1px 4px rgba(50,40,11,.12); }
+.ivx .operator-logo--mtn { background: #ffda28; color: #2c281c; }
+.ivx .operator-logo--moov { background: #f4c52c; color: #fff; }
+.ivx.deposit-page--operator .deposit-operator {
+  min-height: 49px;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1px solid #d8ad1b;
+  border-radius: 6px;
+  background: #fff;
+  color: #4e421e;
+  font: 700 14px/1 'Outfit', sans-serif;
+}
+.ivx.deposit-page--operator .deposit-operator[aria-pressed="true"] { border-color: #e2b51b; background: #e8b91e; color: #fff; }
+.ivx .deposit-check { width: 19px; height: 19px; display: none; align-items: center; justify-content: center; border-radius: 50%; background: #fff; color: #c89c0d; font: 800 12px/1 'DM Sans', sans-serif; }
+.ivx.deposit-page--operator .deposit-operator[aria-pressed="true"] .deposit-check { display: inline-flex; }
+.ivx.deposit-page--operator .deposit-phone-label { margin: 15px 0 7px; color: #39352a; font-size: 12px; }
+.ivx.deposit-page--operator .deposit-phone-wrap { min-height: 55px; border: 1.5px solid #d5ad20; border-radius: 6px; }
+.ivx.deposit-page--operator .deposit-phone-prefix { align-self: stretch; display: flex; align-items: center; margin: 9px 0; border-right-color: #dccb91; font-size: 13px; }
+.ivx.deposit-page--operator .deposit-phone-input { height: 53px; font-size: 14px; }
+.ivx.deposit-page--operator .deposit-form-warning { margin: 6px 0 0; color: #cf3c32; font-size: 10px; line-height: 1.35; }
+.ivx.deposit-page--operator .deposit-submit { min-height: 47px; display: flex; align-items: center; justify-content: center; position: relative; margin-top: 12px; border-radius: 5px; background: #f0c21e; color: #2e2817; box-shadow: none; font-size: 14px; }
+.ivx.deposit-page--operator .deposit-submit span[aria-hidden="true"] { position: absolute; right: 16px; font-size: 20px; font-weight: 500; }
+.ivx.deposit-page--operator .deposit-form-status { margin-top: 5px; font-size: 11px; }
+.ivx.deposit-page--operator .deposit-notice { margin-top: 10px; padding: 8px 10px; font-size: 10px; }
+
+/* Confirmation is a stack of independent charcoal payment panels, not a white sheet. */
+.ivx.deposit-page--confirmation .deposit-shell { width: min(100%, 472px); }
+.ivx.deposit-page--confirmation .deposit-card { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.ivx.deposit-page--confirmation .deposit-content { display: block; }
+.ivx.deposit-page--confirmation .deposit-confirmation-header {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 15px;
+}
+.ivx.deposit-page--confirmation .deposit-selected-operator {
+  min-width: 72px;
+  flex: 1 1 auto;
+  overflow: hidden;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: #edbf22;
+  color: #302817;
+  font: 700 15px/1.15 'Outfit', sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ivx.deposit-page--confirmation .deposit-confirmation-header .deposit-timer { flex: 0 0 62px; min-width: 62px; height: 30px; }
+.ivx.deposit-page--confirmation .deposit-confirmation-header .deposit-language { height: 30px; min-height: 30px; padding: 0 9px; }
+.ivx.deposit-page--confirmation .deposit-confirmation-header .deposit-close { width: 30px; height: 30px; flex: 0 0 30px; border-color: rgba(73,57,10,.56); background: rgba(255,247,211,.2); }
+.ivx.deposit-page--confirmation .deposit-body { display: grid; gap: 14px; padding: 0; }
+.ivx.deposit-page--confirmation .deposit-details {
+  display: grid;
+  gap: 0;
+  padding: 7px 15px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px;
+  background: #2c2c2c;
+}
+.ivx.deposit-page--confirmation .deposit-detail-card {
+  min-height: 60px;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+  border-radius: 0;
+  background: transparent;
+  gap: 3px 10px;
+}
+.ivx.deposit-page--confirmation .deposit-detail-card:last-child { border-bottom: 0; }
+.ivx.deposit-page--confirmation .deposit-detail-label { color: #aaa9a5; font-size: 10px; font-weight: 500; }
+.ivx.deposit-page--confirmation .deposit-detail-value { color: #fff; font-size: 13px; }
+.ivx.deposit-page--confirmation .deposit-copy { min-height: 29px; border-color: #d7ae24; background: #efc226; color: #302817; }
+.ivx.deposit-page--confirmation .deposit-ussd-card,
+.ivx.deposit-page--confirmation .deposit-validation,
+.ivx.deposit-page--confirmation .deposit-payer-card {
+  margin: 0;
+  padding: 15px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px;
+  background: #2c2c2c;
+  color: #fff;
+}
+.ivx.deposit-page--confirmation .deposit-ussd-heading { margin: 0 0 5px; color: #fff; font-size: 14px; }
+.ivx.deposit-page--confirmation .deposit-ussd-instructions { margin: 0 0 10px; color: #bdbbb5; font-size: 10px; line-height: 1.4; }
+.ivx.deposit-page--confirmation .deposit-ussd-code { min-height: 39px; border: 1px dashed #858078; background: #252525; color: #d7d4ce; font-size: 12px; }
+.ivx.deposit-page--confirmation .deposit-ussd-actions { gap: 9px; margin-top: 10px; }
+.ivx.deposit-page--confirmation .deposit-action { min-height: 35px; flex: 1; border: 0; border-radius: 5px; background: #edbf22; color: #302817; font-size: 10px; }
+.ivx.deposit-page--confirmation .deposit-action[aria-disabled="true"],
+.ivx.deposit-page--confirmation .deposit-action:disabled { opacity: .58; }
+.ivx.deposit-page--confirmation .deposit-reference { margin-top: 11px; padding-top: 9px; border-top-color: rgba(255,255,255,.15); color: #aaa9a5; font-size: 10px; }
+.ivx.deposit-page--confirmation .deposit-reference strong { color: #fff; }
+.ivx.deposit-page--confirmation .deposit-ussd-note { margin: 9px 0 0; color: #bdbbb5; font-size: 9px; }
+.ivx.deposit-page--confirmation .deposit-validation-title { margin: 0 0 7px; color: #fff; font-size: 13px; }
+.ivx.deposit-page--confirmation .deposit-validation-status { color: #c5c2ba; font-size: 11px; }
+.ivx.deposit-page--confirmation .deposit-result { min-height: 39px; margin-top: 12px; background: #edbf22; color: #302817; opacity: .62; }
+.ivx.deposit-page--confirmation .deposit-payer-card { min-height: 62px; }
+.ivx.deposit-page--confirmation .deposit-payer-label { color: #aaa9a5; }
+.ivx.deposit-page--confirmation .deposit-payer-value { color: #fff; }
+.ivx.deposit-page--confirmation .deposit-modify { color: #f0c42e; }
+.ivx.deposit-page--confirmation .deposit-notice { margin: 0; padding: 8px 10px; border-color: rgba(70,56,12,.2); background: rgba(255,247,211,.36); color: #574516; font-size: 9px; }
+.ivx.deposit-page--confirmation .deposit-missing { margin-bottom: 12px; border-radius: 9px; background: #fffefa; }
+
+/* iveco-payment */
+/* IVECO Pay operator view only; confirmation keeps its existing visual system. */
+/* Local brand fallbacks only when admin logos are absent.
+   Source URLs are documented in pages/assets/payment-brand-sources.md. */
+.ivx html.deposit-document:has(body.deposit-page--operator) {
+  min-height: 100%;
+  background: #17232d;
+}
+
+.ivx.deposit-page {
+  min-height: 100dvh;
+  display: block;
+  padding: 0;
+  color: #14253a;
+  background:
+    linear-gradient(180deg, #eaf0f3 0, #d9e0e4 42%, #26323a 100%);
+  font: 14px/1.4 "DM Sans", sans-serif;
+}
+
+.ivx.deposit-page::before,
+.ivx.deposit-page::after { content: none; }
+
+.ivx .iveco-payment-page {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 472px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 17px 26px;
+  overflow: hidden;
+  background-color: #f5f6f7;
+  background-image:
+    linear-gradient(180deg, rgba(245, 247, 248, .04) 0%, rgba(245, 247, 248, .02) 38%, rgba(18, 27, 35, .08) 66%, rgba(13, 20, 27, .28) 100%),
+    url("/photos/truck.jpg");
+  background-repeat: no-repeat;
+  background-position: center top, center top;
+  background-size: 100% 100dvh, 100% 100dvh;
+}
+
+.ivx .iveco-payment-back {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  width: calc(100% + 34px);
+  height: 44px;
+  margin: 0 -17px;
+  padding-left: 16px;
+  color: #101d2b;
+  background: #f5f6f7;
+  text-decoration: none;
+}
+
+.ivx .iveco-payment-back svg { width: 24px; height: 24px; }
+.ivx .iveco-payment-back:active { background: #e5e9ec; }
+.ivx .iveco-payment-back:focus-visible { outline: 2px solid #101d2b; outline-offset: -3px; }
+
+.ivx .iveco-payment-page::after {
+  position: absolute;
+  z-index: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 34%;
+  pointer-events: none;
+  background:
+    linear-gradient(164deg, transparent 0 47%, rgba(201, 20, 50, .76) 47.4% 48.4%, transparent 48.8%),
+    linear-gradient(164deg, transparent 0 59%, rgba(217, 30, 55, .38) 59.3% 60%, transparent 60.4%);
+  content: "";
+}
+
+.ivx .iveco-scene {
+  position: relative;
+  height: 191px;
+  margin: 0 -17px;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #dce4e8;
+  background-image:
+    linear-gradient(90deg, rgba(248,250,251,.78) 0%, rgba(248,250,251,.38) 46%, transparent 72%),
+    linear-gradient(180deg, rgba(244,248,250,.04) 35%, rgba(26,36,44,.38) 100%),
+    url("/photos/truck.jpg");
+  background-position: center, center, 53% 18%;
+  background-size: cover;
+}
+
+.ivx .iveco-scene::after {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: 54px;
+  height: 79px;
+  background: #c91432;
+  clip-path: polygon(46% 0, 100% 0, 100% 100%, 82% 100%, 0 31%);
+  content: "";
+  pointer-events: none;
+}
+
+.ivx .iveco-scene-brand {
+  position: absolute;
+  top: 18px;
+  left: 22px;
+  display: grid;
+  grid-template-columns: 35px 180px;
+  grid-template-rows: 48px 12px;
+  align-items: center;
+  column-gap: 6px;
+  color: #101d2b;
+}
+
+.ivx .iveco-mark {
+  width: 30px;
+  height: 43px;
+  grid-row: 1;
+  background: #cf102d;
+  clip-path: polygon(68% 0, 100% 0, 32% 100%, 0 100%);
+}
+
+.ivx .iveco-wordmark {
+  align-self: end;
+  display: block;
+  width: 176px;
+  height: 39px;
+  overflow: hidden;
+  font-size: 0;
+  background: #0b1927;
+  mask: none center / contain no-repeat;
+  -webkit-mask: none center / contain no-repeat;
+}
+
+.ivx .iveco-tagline {
+  grid-column: 2;
+  align-self: start;
+  color: #52606c;
+  font: 600 8px/1.2 "DM Sans", sans-serif;
+  letter-spacing: .45em;
+  white-space: nowrap;
+}
+
+.ivx .iveco-assurances {
+  position: absolute;
+  right: auto;
+  bottom: 55px;
+  left: 16px;
+  width: 210px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ivx .iveco-assurance {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: #182638;
+}
+
+.ivx .iveco-assurance svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  fill: none;
+  stroke: #c91532;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.ivx .iveco-assurance span { display: grid; justify-items: center; gap: 1px; }
+.ivx .iveco-assurance strong { font-size: 7px; line-height: 1.15; font-weight: 700; white-space: nowrap; }
+.ivx .iveco-assurance small { color: #596572; font-size: 6px; line-height: 1.2; white-space: nowrap; }
+
+.ivx.deposit-page .deposit-shell { width: 100%; }
+.ivx.deposit-page .deposit-card {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  margin: -14px 0 0;
+  border: 1px solid rgba(24, 39, 55, .08);
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(20, 35, 49, .2), 0 2px 5px rgba(20, 35, 49, .08);
+  animation: iveco-card-in 220ms ease both;
+}
+
+.ivx.deposit-page .deposit-card-header {
+  min-height: 77px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 18px 11px;
+  border: 0;
+  text-align: left;
+}
+
+.ivx.deposit-page .deposit-brand {
+  position: relative;
+  margin: 0;
+  padding: 0 0 10px 18px;
+  color: #13253a;
+  font: 800 32px/1 "Outfit", sans-serif;
+  letter-spacing: -.055em;
+  white-space: nowrap;
+}
+
+.ivx.deposit-page .deposit-brand::before {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 4px;
+  height: .8em;
+  border-radius: 2px;
+  background: #c91432;
+  content: "";
+}
+
+.ivx.deposit-page .deposit-brand::after {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 44px;
+  height: 3px;
+  margin: 0;
+  border-radius: 2px;
+  background: #c91432;
+  content: "";
+}
+
+.ivx.deposit-page .deposit-brand em {
+  color: #c91432;
+  font-style: normal;
+}
+
+.ivx.deposit-page .deposit-heading-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0;
+}
+
+.ivx.deposit-page .deposit-heading-tools .deposit-timer,
+.ivx.deposit-page .deposit-heading-tools .deposit-language {
+  height: 31px;
+  min-height: 31px;
+  border: 1px solid #e1e5e9;
+  border-radius: 7px;
+  background: #fff;
+  color: #273547;
+}
+
+.ivx.deposit-page .deposit-card-header > .deposit-close {
+  width: 27px;
+  height: 27px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dce1e6;
+  border-radius: 50%;
+  color: #5e6b78;
+  background: #fff;
+  text-decoration: none;
+  font: 400 19px/1 "DM Sans", sans-serif;
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+.ivx.deposit-page .deposit-card-header > .deposit-close:hover {
+  border-color: #c9d0d7;
+  background: #f6f7f8;
+  color: #17283b;
+  transform: none;
+}
+
+.ivx.deposit-page .deposit-heading-tools .deposit-timer {
+  position: relative;
+  min-width: 64px;
+  padding-left: 17px;
+  font: 600 11px/1 "DM Sans", sans-serif;
+  letter-spacing: .02em;
+}
+
+.ivx.deposit-page .deposit-heading-tools .deposit-timer::before {
+  position: absolute;
+  left: 7px;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid #71808d;
+  border-radius: 50%;
+  content: "";
+}
+
+.ivx.deposit-page .deposit-heading-tools .deposit-timer::after {
+  position: absolute;
+  left: 12px;
+  width: 1px;
+  height: 4px;
+  background: #71808d;
+  box-shadow: 2px 3px 0 -0.2px #71808d;
+  content: "";
+}
+
+.ivx.deposit-page .deposit-heading-tools .deposit-language {
+  padding: 0 9px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ivx.deposit-page .deposit-language::before {
+  content: "";
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+  vertical-align: -3px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #002395 0 33.33%, #fff 33.33% 66.66%, #ed2939 66.66%);
+}
+.ivx.deposit-page .deposit-language[data-language="en"]::before {
+  background: linear-gradient(0deg, transparent 40%, #fff 40% 45%, #c8102e 45% 55%, #fff 55% 60%, transparent 60%),
+    linear-gradient(90deg, #012169 38%, #fff 38% 44%, #c8102e 44% 56%, #fff 56% 62%, #012169 62%);
+}
+
+.ivx.deposit-page .deposit-body { padding: 4px 18px 20px; }
+
+.ivx.deposit-page .deposit-amount-bar {
+  min-height: 44px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 7px;
+  background: #f2f3f5;
+}
+
+.ivx.deposit-page .deposit-amount-label {
+  color: #67717c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ivx.deposit-page .deposit-amount-value {
+  color: #c91432;
+  font: 800 19px/1 "Outfit", sans-serif;
+  letter-spacing: -.03em;
+}
+
+.ivx.deposit-page .deposit-section-title {
+  position: relative;
+  margin: 19px 0 11px;
+  padding-left: 17px;
+  color: #18283a;
+  font: 700 13px/1.35 "Outfit", sans-serif;
+}
+
+.ivx.deposit-page .deposit-section-title::before,
+.ivx.deposit-page .deposit-phone-label::before {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  width: 4px;
+  height: 16px;
+  border-radius: 3px;
+  background: #c91432;
+  content: "";
+}
+
+.ivx.deposit-page .deposit-operator-set { display: grid; gap: 7px; }
+.ivx.deposit-page .deposit-operator-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.ivx.deposit-page .deposit-operator-logos { display: none; }
+.ivx.deposit-page .deposit-operator-choice { display: grid; grid-template-rows: 56px auto; gap: 7px; min-width: 0; }
+.ivx.deposit-page .deposit-operator-choice > .operator-logo { justify-self: center; }
+.ivx .operator-logo {
+  width: 62px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(21, 36, 53, .08);
+  border-radius: 8px;
+  background: #f0f2f4;
+  color: #233248;
+  box-shadow: 0 2px 6px rgba(20, 35, 50, .11);
+  font: 800 11px/1 "Outfit", sans-serif;
+  letter-spacing: -.02em;
+}
+
+.ivx .operator-logo img { display: block; width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+.ivx .operator-logo--mtn { background: #ffdc27; color: #20262c; }
+.ivx .operator-logo--moov { background: #f5f8fa; color: #1d3348; }
+.ivx .operator-logo--moov img { width: 60px; height: auto; max-height: 40px; padding: 0; object-fit: contain; }
+.ivx .operator-logo--mtn .operator-logo-fallback {
+  padding: 4px 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-style: italic;
+}
+.ivx .operator-logo--moov .operator-logo-fallback { font-size: 12px; font-weight: 800; }
+.ivx .operator-logo-fallback { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ivx.deposit-page .deposit-operator {
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid #e0e3e7;
+  border-radius: 8px;
+  background: #fff;
+  color: #1c2b3d;
+  font: 700 14px/1.1 "Outfit", sans-serif;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.ivx.deposit-page .deposit-operator:hover { border-color: #b8c1ca; }
+.ivx.deposit-page .deposit-operator[data-brand="mtn"][aria-pressed="true"] {
+  border-color: #f1c900;
+  background: #ffce00;
+  color: #172334;
+}
+.ivx.deposit-page .deposit-operator[data-brand="moov"][aria-pressed="true"] {
+  border-color: #147db9;
+  background: #1785c5;
+  color: #fff;
+}
+.ivx.deposit-page .deposit-operator[aria-pressed="true"]:not([data-brand="mtn"]):not([data-brand="moov"]) {
+  border-color: #c91432;
+  background: #f9e9ec;
+}
+
+.ivx .deposit-check {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #c91432;
+  font: 800 13px/1 "DM Sans", sans-serif;
+}
+
+.ivx.deposit-page .deposit-operator[aria-pressed="true"] .deposit-check { display: inline-flex; }
+.ivx.deposit-page .deposit-phone-label {
+  position: relative;
+  margin: 23px 0 8px;
+  padding-left: 17px;
+  color: #1d2c3e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ivx.deposit-page .deposit-phone-label::before { top: -1px; }
+
+.ivx.deposit-page .deposit-phone-wrap {
+  min-height: 58px;
+  border: 1px solid #d9dee3;
+  border-radius: 8px;
+  background: #fff;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.ivx.deposit-page .deposit-phone-wrap:focus-within {
+  border-color: #b9c1c9;
+  background: #fbfcfd;
+  box-shadow: none;
+}
+
+.ivx .deposit-country-flag {
+  width: 22px;
+  height: 16px;
+  flex: 0 0 22px;
+  margin-left: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(20, 35, 48, .12);
+  border-radius: 2px;
+  background: #edf0f2;
+}
+.ivx .deposit-country-flag svg { display: block; width: 100%; height: 100%; }
+
+.ivx.deposit-page .deposit-phone-prefix {
+  align-self: center;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  margin: 0 0 0 9px;
+  padding: 0 10px 0 0;
+  border-right: 1px solid #e1e5e9;
+  color: #1d2b3c;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ivx.deposit-page .deposit-phone-input {
+  width: 100%;
+  min-width: 0;
+  height: 56px;
+  padding: 0 12px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #1a2b3e;
+  font: 400 16px/1.2 "DM Sans", sans-serif;
+}
+
+.ivx.deposit-page .deposit-phone-input::placeholder { color: #8b929a; opacity: 1; }
+/* This page's supplied reference includes a neutral resting field boundary.
+   Keep the same boundary on focus, without restoring Safari-era colored halos. */
+@layer form-controls {
+  .ivx .iveco-payment-page .deposit-phone-wrap,
+  .ivx .iveco-payment-page .deposit-phone-wrap:focus-within {
+    border: 1px solid #e1e4e8 !important;
+  }
+}
+.ivx.deposit-page .deposit-form-warning {
+  margin: 7px 0 0;
+  color: #b5333b;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.ivx.deposit-page .deposit-submit {
+  position: relative;
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 17px;
+  border: 0;
+  border-radius: 8px;
+  background: #cf102d;
+  box-shadow: 0 3px 7px rgba(136, 14, 35, .18);
+  color: #fff;
+  font: 700 15px/1 "Outfit", sans-serif;
+  cursor: pointer;
+  transition: background-color 170ms ease, box-shadow 170ms ease, transform 170ms ease;
+}
+
+.ivx.deposit-page .deposit-submit:hover { background: #b90d28; box-shadow: 0 4px 9px rgba(136, 14, 35, .22); }
+.ivx.deposit-page .deposit-submit:active { transform: scale(.994); }
+.ivx.deposit-page .deposit-submit:disabled { opacity: .62; cursor: wait; }
+.ivx.deposit-page .deposit-submit span[aria-hidden="true"] {
+  position: absolute;
+  right: 17px;
+  font: 500 24px/1 "DM Sans", sans-serif;
+}
+
+.ivx.deposit-page .deposit-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid #e8dfc5;
+  border-radius: 8px;
+  background: #fbf6e9;
+  color: #675a3c;
+  font-size: 10px;
+  line-height: 1.42;
+}
+
+.ivx .iveco-notice-mark {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #756338;
+  color: #fff;
+  font: 700 15px/1 Georgia, serif;
+}
+.ivx .iveco-notice-copy { min-width: 0; }
+.ivx.deposit-page .deposit-notice strong { color: #5b4b28; font-weight: 700; }
+.ivx.deposit-page .deposit-form-status { margin-top: 5px; color: #a82b37; font-size: 11px; }
+.ivx.deposit-page [data-deposit-content][aria-busy="true"] .deposit-submit { cursor: wait; }
+
+.ivx.deposit-page .deposit-missing {
+  padding: 28px 22px;
+  color: #35475a;
+  font-size: 13px;
+}
+.ivx.deposit-page .deposit-missing a { color: #bd1230; }
+.ivx.deposit-page :focus-visible { outline: 3px solid rgba(201, 20, 50, .35); outline-offset: 3px; }
+
+@keyframes iveco-card-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (min-width: 700px) {
+  .ivx .iveco-payment-page { box-shadow: 0 0 40px rgba(16, 29, 42, .15); }
+}
+
+@media (max-width: 430px) {
+  .ivx .iveco-payment-page { padding-right: 12px; padding-left: 12px; }
+  .ivx .iveco-scene { margin-right: -12px; margin-left: -12px; }
+  .ivx.deposit-page .deposit-card-header { padding-right: 14px; padding-left: 14px; }
+  .ivx.deposit-page .deposit-body { padding-right: 14px; padding-left: 14px; }
+  .ivx.deposit-page .deposit-brand { font-size: 24px; }
+  .ivx.deposit-page .deposit-heading-tools { gap: 4px; }
+  .ivx.deposit-page .deposit-heading-tools .deposit-language { padding: 0 7px; }
+}
+
+@media (max-width: 430px) {
+  .ivx .iveco-scene-brand { grid-template-columns: 28px 142px; grid-template-rows: 39px 11px; }
+  .ivx .iveco-mark { width: 24px; height: 35px; }
+  .ivx .iveco-wordmark { width: 142px; height: 32px; }
+  .ivx .iveco-tagline { font-size: 7px; }
+  .ivx.deposit-page .deposit-card-header { grid-template-columns: minmax(0, 1fr) auto auto; gap: 5px; }
+  .ivx.deposit-page .deposit-brand { padding-left: 10px; font-size: 23px; }
+  .ivx.deposit-page .deposit-heading-tools .deposit-timer { min-width: 55px; }
+  .ivx.deposit-page .deposit-heading-tools .deposit-language { padding-right: 7px; padding-left: 7px; }
+  .ivx.deposit-page .deposit-card-header > .deposit-close { width: 25px; height: 25px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ivx.deposit-page .deposit-card { animation: none; }
+  .ivx.deposit-page *, .ivx.deposit-page *::before, .ivx.deposit-page *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+@media (max-width: 340px) {
+  .ivx.deposit-page .deposit-card-header { gap: 4px; padding-right: 12px; padding-left: 12px; }
+  .ivx.deposit-page .deposit-brand { font-size: 20px; letter-spacing: -.045em; }
+  .ivx.deposit-page .deposit-heading-tools { gap: 3px; }
+  .ivx.deposit-page .deposit-heading-tools .deposit-timer { min-width: 51px; font-size: 10px; }
+  .ivx.deposit-page .deposit-heading-tools .deposit-language { padding: 0 5px; font-size: 9px; }
+  .ivx.deposit-page .deposit-language::before { width: 12px; height: 12px; margin-right: 3px; vertical-align: -2px; }
+  .ivx.deposit-page .deposit-card-header > .deposit-close { width: 22px; height: 25px; }
+}
+
+/* iveco-confirmation */
+.ivx [hidden] { display: none !important; }
+.ivx.deposit-page .sonara-panel {
+  margin-top: 11px;
+  padding: 18px;
+  border: 1px solid var(--signature-border);
+  border-radius: 9px;
+  background: rgba(24, 30, 38, .96);
+  overflow-wrap: anywhere;
+}
+.ivx .sonara-panel p { margin: 14px 0; line-height: 1.5; }
+.ivx .sonara-panel h2 { font-size: 18px; }
+.ivx .sonara-panel a { color: #ffdc4b; }
+.ivx .sonara-panel .sonara-safety { font-size: 13px; color: #d9dce0; }
+.ivx .sonara-panel input { display: block; width: 100%; min-height: 48px; margin: 12px 0; padding: 12px; border-radius: 8px; background: #fff; color: #15191f; font-size: 16px; box-sizing: border-box; }
+.ivx .sonara-panel .deposit-result { margin-top: 12px; }
+.ivx .sonara-panel[data-payment-status="successful"] [data-sonara-status] { color: #86efac; }
+/* IVECO signature confirmation only; operator selection styles are untouched. */
+.ivx {
+  --signature-ink: #f1f3f5;
+  --signature-muted: #aeb6c0;
+  --signature-red: #e21b35;
+  --signature-gold: #e0b83e;
+  --signature-panel: #171c23;
+  --signature-inset: #1c222b;
+  --signature-border: rgba(205, 214, 222, .19);
+}
+
+.ivx {
+  min-height: 100%;
+  background: #11161c;
+}
+
+.ivx.deposit-page {
+  display: block;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  color: var(--signature-ink);
+  background-color: #11161c;
+  background-image:
+    linear-gradient(136deg, transparent 0 68%, rgba(226, 27, 53, .68) 68.2% 69.2%, transparent 69.5%),
+    linear-gradient(136deg, transparent 0 77%, rgba(226, 27, 53, .34) 77.2% 77.8%, transparent 78.1%),
+    linear-gradient(180deg, rgba(7, 15, 24, .2) 0%, rgba(10, 15, 21, .44) 42%, rgba(8, 12, 17, .34) 100%),
+    url("/photos/truck.jpg");
+  background-repeat: no-repeat;
+  background-position: center top, center top, center top, center top;
+  background-size: 100% 100dvh;
+  font: 13px/1.4 "DM Sans", sans-serif;
+}
+
+.ivx.deposit-page::before,
+.ivx.deposit-page::after { content: none; }
+
+.ivx.deposit-page .deposit-shell {
+  position: relative;
+  width: min(100%, 472px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 17px 20px;
+}
+
+.ivx .iveco-signature-hero {
+  position: relative;
+  height: 179px;
+  margin: 0 -17px;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #142536;
+  background-image:
+    linear-gradient(90deg, rgba(8, 20, 32, .22) 0%, rgba(7, 17, 28, .04) 55%, rgba(9, 18, 27, .08) 100%),
+    url("/photos/truck.jpg");
+  background-repeat: no-repeat;
+  background-position: center, 58% 35%;
+  background-size: cover, 145% auto;
+}
+
+.ivx .iveco-signature-hero::after {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  width: 64px;
+  height: 72px;
+  background: linear-gradient(130deg, rgba(226, 27, 53, .92), rgba(173, 15, 38, .82));
+  clip-path: polygon(100% 0, 74% 0, 0 100%, 27% 100%);
+  content: "";
+  pointer-events: none;
+}
+
+.ivx .iveco-signature-brand {
+  position: absolute;
+  top: 17px;
+  left: 22px;
+  display: grid;
+  grid-template-columns: 30px auto;
+  grid-template-rows: 40px 11px;
+  align-items: center;
+  column-gap: 5px;
+  color: #f7f8fa;
+  text-shadow: 0 1px 8px rgba(5, 13, 20, .28);
+}
+
+.ivx .iveco-signature-mark {
+  width: 25px;
+  height: 37px;
+  grid-row: 1;
+  background: #e21b35;
+  clip-path: polygon(68% 0, 100% 0, 32% 100%, 0 100%);
+}
+
+.ivx .iveco-signature-wordmark {
+  align-self: end;
+  display: block;
+  width: 160px;
+  height: 36px;
+  overflow: hidden;
+  font-size: 0;
+  background: #f7f8fa;
+  mask: none center / contain no-repeat;
+  -webkit-mask: none center / contain no-repeat;
+}
+
+.ivx .iveco-signature-tagline {
+  grid-column: 2;
+  align-self: start;
+  color: rgba(241, 244, 247, .78);
+  font: 600 6px/1.2 "DM Sans", sans-serif;
+  letter-spacing: .47em;
+  white-space: nowrap;
+}
+
+.ivx .signature-trustmarks {
+  position: absolute;
+  right: auto;
+  bottom: 55px;
+  left: 16px;
+  width: 210px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ivx .signature-trustmark {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: #f1f3f5;
+  text-align: center;
+}
+
+.ivx .signature-trustmark svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #e5233c;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ivx .signature-trustmark span { display: grid; gap: 1px; }
+.ivx .signature-trustmark strong { font-size: 7px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.ivx .signature-trustmark small { color: rgba(233, 238, 242, .72); font-size: 6px; line-height: 1.2; white-space: nowrap; }
+
+.ivx.deposit-page .deposit-card {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  margin: -14px 0 0;
+  padding: 14px 14px 12px;
+  border: 1px solid rgba(210, 219, 227, .2);
+  border-radius: 15px;
+  background:
+    linear-gradient(145deg, rgba(31, 37, 46, .98), rgba(17, 22, 29, .99) 68%);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .46), 0 2px 8px rgba(0, 0, 0, .24);
+  animation: signature-card-in 220ms ease both;
+}
+
+.ivx.deposit-page .deposit-content { display: block; }
+.ivx.deposit-page .deposit-confirmation-header {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+
+.ivx .signature-operator {
+  min-width: 0;
+  width: 191px;
+  flex: 1 1 191px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  min-height: 36px;
+  border: 1px solid var(--signature-border);
+  border-radius: 8px;
+}
+
+.ivx .signature-operator-logo {
+  width: 48px;
+  height: 32px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(226, 234, 240, .18);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .06);
+}
+
+.ivx .signature-operator-logo img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.ivx.deposit-page .deposit-selected-operator {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--signature-ink);
+  font: 700 14px/1.15 "Outfit", sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ivx.deposit-page .deposit-confirmation-header .deposit-timer,
+.ivx.deposit-page .deposit-confirmation-header .deposit-language {
+  height: 32px;
+  min-height: 32px;
+  border: 1px solid rgba(207, 217, 226, .2);
+  border-radius: 7px;
+  background: rgba(29, 36, 45, .9);
+  color: #e9edf1;
+}
+
+.ivx.deposit-page .deposit-confirmation-header .deposit-timer {
+  position: relative;
+  min-width: 73px;
+  flex: 0 0 73px;
+  padding-left: 17px;
+  font: 600 10px/1 "DM Sans", sans-serif;
+  letter-spacing: .02em;
+}
+
+.ivx.deposit-page .deposit-confirmation-header .deposit-timer::before {
+  position: absolute;
+  left: 7px;
+  width: 11px;
+  height: 11px;
+  border: 1.4px solid #b8c1ca;
+  border-radius: 50%;
+  content: "";
+}
+
+.ivx.deposit-page .deposit-confirmation-header .deposit-timer::after {
+  position: absolute;
+  left: 12px;
+  width: 1px;
+  height: 4px;
+  background: #b8c1ca;
+  box-shadow: 2px 3px 0 -0.2px #b8c1ca;
+  content: "";
+}
+
+.ivx.deposit-page .deposit-confirmation-header .deposit-language {
+  min-width: 88px;
+  flex: 0 0 88px;
+  padding: 0 8px;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ivx.deposit-page .deposit-confirmation-header .deposit-close {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  border: 1px solid rgba(207, 217, 226, .25);
+  color: #e7ebef;
+  background: rgba(25, 31, 39, .9);
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.ivx.deposit-page .deposit-confirmation-header .deposit-language::before {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  border: 1px solid rgba(0, 0, 0, .08);
+  border-radius: 50%;
+  background: linear-gradient(90deg, #002395 0 33.33%, #fff 33.33% 66.66%, #ed2939 66.66%);
+  content: "";
+  vertical-align: -3px;
+}
+
+.ivx html[lang="en"] body.deposit-page--confirmation .deposit-confirmation-header .deposit-language::before {
+  background:
+    linear-gradient(0deg, transparent 40%, #fff 40% 45%, #c8102e 45% 55%, #fff 55% 60%, transparent 60%),
+    linear-gradient(90deg, #012169 38%, #fff 38% 44%, #c8102e 44% 56%, #fff 56% 62%, #012169 62%);
+}
+
+.ivx.deposit-page .deposit-confirmation-header .deposit-close:hover {
+  border-color: rgba(235, 241, 245, .55);
+  background: #29313b;
+  transform: none;
+}
+
+.ivx.deposit-page .deposit-body {
+  display: block;
+  padding: 0;
+}
+
+.ivx.deposit-page .deposit-details {
+  display: block;
+  min-height: 165px;
+  padding: 0 13px;
+  border: 1px solid var(--signature-border);
+  border-radius: 9px;
+  background: rgba(19, 24, 31, .92);
+}
+
+.ivx.deposit-page .deposit-detail-card {
+  position: relative;
+  min-height: 54px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 82px;
+  align-content: center;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 5px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(205, 215, 225, .15);
+  border-radius: 0;
+  background: transparent;
+  color: var(--signature-ink);
+}
+
+.ivx.deposit-page .deposit-detail-card:last-child { border-bottom: 0; }
+.ivx.deposit-page .deposit-detail-card::before {
+  width: 22px;
+  height: 22px;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: block;
+  background: var(--signature-red);
+  content: "";
+  -webkit-mask: var(--signature-icon) center / contain no-repeat;
+  mask: var(--signature-icon) center / contain no-repeat;
+}
+
+.ivx.deposit-page .deposit-detail-card:nth-child(1) {
+  --signature-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M12 12a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm-8 8.2c.3-4.1 3.5-6.4 8-6.4s7.7 2.3 8 6.4v.8H4v-.8Z'/%3E%3C/svg%3E");
+}
+.ivx.deposit-page .deposit-detail-card:nth-child(2) {
+  --signature-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M4 5.5 18 2l2 2v17H4a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2Zm3 4v2h10v-2H7Zm0 4v2h7v-2H7Z'/%3E%3C/svg%3E");
+}
+.ivx.deposit-page .deposit-detail-card:nth-child(3) {
+  --signature-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse fill='%23000' cx='12' cy='5' rx='8' ry='3'/%3E%3Cpath fill='%23000' d='M4 8v4c0 1.7 3.6 3 8 3s8-1.3 8-3V8c-1.7 1.6-4.8 2.4-8 2.4S5.7 9.6 4 8Zm0 6v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4c-1.7 1.6-4.8 2.4-8 2.4S5.7 15.6 4 14Z'/%3E%3C/svg%3E");
+}
+
+.ivx.deposit-page .deposit-detail-label {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  color: #aab2bc;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.ivx.deposit-page .deposit-detail-value {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #f2f4f6;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.ivx.deposit-page .deposit-copy {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  width: 82px;
+  min-width: 82px;
+  min-height: 31px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 6px;
+  border: 1px solid rgba(224, 184, 62, .48);
+  border-radius: 6px;
+  background: rgba(224, 184, 62, .08);
+  color: #e1bf59;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 170ms ease, border-color 170ms ease, background-color 170ms ease, transform 170ms ease;
+}
+
+.ivx.deposit-page .deposit-copy::before {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  background: currentColor;
+  content: "";
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M8 3h11a2 2 0 0 1 2 2v13h-2V5H8V3ZM5 7h10a2 2 0 0 1 2 2v12H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm0 2v10h10V9H5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M8 3h11a2 2 0 0 1 2 2v13h-2V5H8V3ZM5 7h10a2 2 0 0 1 2 2v12H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm0 2v10h10V9H5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.ivx.deposit-page .deposit-copy:hover:not(:disabled) {
+  border-color: #d9b64a;
+  background: rgba(224, 184, 62, .16);
+  color: #f0d36f;
+}
+
+.ivx.deposit-page .deposit-copy:active,
+.ivx.deposit-page .deposit-action:active { transform: scale(.985); }
+.ivx.deposit-page .deposit-copy:disabled { opacity: .46; cursor: not-allowed; }
+
+.ivx.deposit-page .deposit-ussd-card {
+  position: relative;
+  min-height: 214px;
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid var(--signature-border);
+  border-radius: 9px;
+  background: rgba(25, 31, 40, .96);
+  color: var(--signature-ink);
+}
+
+.ivx.deposit-page .deposit-ussd-heading {
+  position: relative;
+  margin: 0 0 5px;
+  padding-left: 13px;
+  color: #f0f2f4;
+  font: 700 14px/1.3 "Outfit", sans-serif;
+}
+
+.ivx.deposit-page .deposit-ussd-heading::before,
+.ivx.deposit-page .deposit-validation-title::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 18px;
+  border-radius: 3px;
+  background: var(--signature-red);
+  content: "";
+}
+
+.ivx.deposit-page .deposit-ussd-instructions {
+  margin: 0 0 9px;
+  color: #aeb6c0;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.ivx .signature-code-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 7px;
+  border: 1px dashed rgba(194, 205, 216, .38);
+  border-radius: 7px;
+  background: rgba(12, 17, 23, .88);
+}
+.ivx.deposit-page .deposit-inline-copy { min-width: 65px; width: 65px; flex: 0 0 65px; }
+.ivx.deposit-page .deposit-ussd-code {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #f0f2f4;
+  font: 700 12px/1.35 "DM Sans", sans-serif;
+  letter-spacing: .01em;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.ivx.deposit-page .deposit-ussd-code::before {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 5px;
+  background: #252d37;
+  content: "";
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M4 3h4v4H4V3Zm6 0h4v4h-4V3Zm6 0h4v4h-4V3ZM4 9h4v4H4V9Zm6 0h4v4h-4V9Zm6 0h4v4h-4V9ZM4 15h4v4H4v-4Zm6 0h4v4h-4v-4Zm6 0h4v4h-4v-4Z'/%3E%3C/svg%3E") center / 17px 17px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M4 3h4v4H4V3Zm6 0h4v4h-4V3Zm6 0h4v4h-4V3ZM4 9h4v4H4V9Zm6 0h4v4h-4V9Zm6 0h4v4h-4V9ZM4 15h4v4H4v-4Zm6 0h4v4h-4v-4Zm6 0h4v4h-4v-4Z'/%3E%3C/svg%3E") center / 17px 17px no-repeat;
+}
+
+.ivx.deposit-page .deposit-ussd-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.ivx.deposit-page .deposit-action {
+  min-width: 0;
+  min-height: 37px;
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 1px solid rgba(199, 210, 220, .27);
+  border-radius: 7px;
+  background: #252c35;
+  color: #edf0f3;
+  text-decoration: none;
+  font: 700 10px/1.15 "DM Sans", sans-serif;
+  text-align: center;
+  cursor: pointer;
+  transition: color 170ms ease, border-color 170ms ease, background-color 170ms ease, transform 170ms ease;
+}
+
+.ivx.deposit-page .deposit-action::before {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  background: currentColor;
+  content: "";
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M4 3h4v4H4V3Zm6 0h4v4h-4V3Zm6 0h4v4h-4V3ZM4 9h4v4H4V9Zm6 0h4v4h-4V9Zm6 0h4v4h-4V9ZM4 15h4v4H4v-4Zm6 0h4v4h-4v-4Zm6 0h4v4h-4v-4Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M4 3h4v4H4V3Zm6 0h4v4h-4V3Zm6 0h4v4h-4V3ZM4 9h4v4H4V9Zm6 0h4v4h-4V9Zm6 0h4v4h-4V9ZM4 15h4v4H4v-4Zm6 0h4v4h-4v-4Zm6 0h4v4h-4v-4Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.ivx.deposit-page button.deposit-action[data-copy="ussd"]::before {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M8 3h11a2 2 0 0 1 2 2v13h-2V5H8V3ZM5 7h10a2 2 0 0 1 2 2v12H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm0 2v10h10V9H5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M8 3h11a2 2 0 0 1 2 2v13h-2V5H8V3ZM5 7h10a2 2 0 0 1 2 2v12H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm0 2v10h10V9H5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.ivx.deposit-page button.deposit-action[data-copy="ussd"] {
+  border-color: #f5d34b;
+  background: #ffcf25;
+  color: #211e11;
+}
+
+.ivx.deposit-page .deposit-action:hover:not([aria-disabled="true"]):not(:disabled) {
+  border-color: rgba(241, 245, 248, .44);
+  background: #313a45;
+}
+
+.ivx.deposit-page button.deposit-action[data-copy="ussd"]:hover:not(:disabled) {
+  border-color: #ffe27e;
+  background: #ffda50;
+}
+
+.ivx.deposit-page .deposit-action[aria-disabled="true"],
+.ivx.deposit-page .deposit-action:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.ivx.deposit-page .deposit-reference {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 9px 0 0;
+  padding: 7px 0 0;
+  border-top: 1px solid rgba(205, 215, 225, .18);
+  color: #b5bdc6;
+  font-size: 9px;
+}
+
+.ivx.deposit-page .deposit-reference strong {
+  min-width: 0;
+  color: #e7eaed;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.ivx.deposit-page .deposit-ussd-note {
+  position: relative;
+  margin: 4px 0 0;
+  padding-left: 20px;
+  color: #aeb6c0;
+  font-size: 8px;
+  line-height: 1.35;
+}
+
+.ivx.deposit-page .deposit-ussd-note::before {
+  position: absolute;
+  top: 0;
+  left: 1px;
+  width: 12px;
+  height: 12px;
+  border: 1px solid #aeb6c0;
+  border-radius: 3px 3px 5px 5px;
+  content: "";
+  clip-path: polygon(50% 0, 95% 20%, 90% 72%, 50% 100%, 10% 72%, 5% 20%);
+}
+
+.ivx.deposit-page .deposit-ussd-note::after {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  width: 4px;
+  height: 5px;
+  border: 1px solid #aeb6c0;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  content: "";
+}
+
+.ivx.deposit-page .deposit-validation {
+  min-height: 126px;
+  margin: 11px 0 0;
+  padding: 12px;
+  border: 1px solid var(--signature-border);
+  border-radius: 9px;
+  background: rgba(24, 30, 38, .96);
+}
+
+.ivx.deposit-page .deposit-validation-title {
+  position: relative;
+  margin: 0 0 7px;
+  padding-left: 13px;
+  color: #f1f3f5;
+  font: 700 14px/1.3 "Outfit", sans-serif;
+}
+
+.ivx.deposit-page .deposit-validation-title::before {
+  height: 18px;
+}
+
+.ivx.deposit-page .deposit-validation-status {
+  min-height: 0;
+  margin: 0;
+  color: #b3bbc4;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.ivx.deposit-page .deposit-result,
+.ivx.deposit-page .deposit-result:not(:disabled) {
+  position: relative;
+  width: 100%;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 9px 0 0;
+  border: 1px solid #f04459;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #f60024, #d1001c);
+  box-shadow: 0 3px 9px rgba(120, 8, 27, .28);
+  color: #fff;
+  font: 700 15px/1 "Outfit", sans-serif;
+  cursor: pointer;
+  transition: background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.ivx.deposit-page .deposit-result::before {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  border-radius: 50%;
+  background: #fff;
+  color: #ca1731;
+  content: "✓";
+  font: 800 12px/17px "DM Sans", sans-serif;
+  text-align: center;
+}
+.ivx.deposit-page .deposit-result::after {
+  position: absolute;
+  right: 15px;
+  content: "→";
+  font: 400 23px/1 "DM Sans", sans-serif;
+}
+
+.ivx.deposit-page .deposit-result:hover:not(:disabled) {
+  background: #e0203c;
+  box-shadow: 0 4px 11px rgba(120, 8, 27, .35);
+}
+
+.ivx.deposit-page .deposit-result:active:not(:disabled) { transform: scale(.992); }
+.ivx.deposit-page .deposit-result:disabled { opacity: .62; cursor: not-allowed; }
+.ivx.deposit-page .deposit-result-message:empty { display: none; }
+.ivx.deposit-page .deposit-result-message { margin: 7px 0 0; color: #e88b94; font-size: 9px; }
+
+.ivx.deposit-page .deposit-payer-card {
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 11px 0 0;
+  padding: 8px 11px;
+  border: 1px solid var(--signature-border);
+  border-radius: 8px;
+  background: rgba(24, 30, 38, .96);
+}
+
+.ivx.deposit-page .deposit-payer-card > div {
+  min-width: 0;
+  position: relative;
+  padding-left: 27px;
+}
+
+.ivx.deposit-page .deposit-payer-card > div::before {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  width: 21px;
+  height: 21px;
+  border-radius: 5px;
+  background: #eb334a;
+  content: "";
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M6.6 2.8c.6-.4 1.3-.2 1.6.4l2 3.8c.3.6.2 1.2-.3 1.6L8.2 10c1.1 2.2 2.8 3.9 5 5l1.4-1.7c.4-.5 1-.6 1.6-.3l3.8 2c.6.3.8 1 .4 1.6l-1.3 2.1c-.6.9-1.6 1.4-2.7 1.2C9.2 18.7 5.3 14.8 4.1 7.6c-.2-1.1.3-2.1 1.2-2.7l1.3-2.1Z'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M6.6 2.8c.6-.4 1.3-.2 1.6.4l2 3.8c.3.6.2 1.2-.3 1.6L8.2 10c1.1 2.2 2.8 3.9 5 5l1.4-1.7c.4-.5 1-.6 1.6-.3l3.8 2c.6.3.8 1 .4 1.6l-1.3 2.1c-.6.9-1.6 1.4-2.7 1.2C9.2 18.7 5.3 14.8 4.1 7.6c-.2-1.1.3-2.1 1.2-2.7l1.3-2.1Z'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+}
+
+.ivx.deposit-page .deposit-payer-label {
+  display: block;
+  margin: 0 0 2px;
+  color: #adb5be;
+  font-size: 8px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.ivx.deposit-page .deposit-payer-value {
+  display: block;
+  min-width: 0;
+  color: #f0f2f4;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ivx.deposit-page .deposit-modify {
+  min-width: 80px;
+  min-height: 31px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid rgba(205, 215, 225, .28);
+  border-radius: 6px;
+  color: #e5c95c;
+  background: rgba(255, 255, 255, .035);
+  font-size: 9px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 170ms ease, border-color 170ms ease, background-color 170ms ease;
+}
+
+.ivx.deposit-page .deposit-modify::before {
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  content: "";
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='m3 17.3 12.8-12.8 3.7 3.7L6.7 21H3v-3.7ZM14.4 6l1.8-1.8a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L18 9.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='m3 17.3 12.8-12.8 3.7 3.7L6.7 21H3v-3.7ZM14.4 6l1.8-1.8a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L18 9.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.ivx.deposit-page .deposit-modify:hover {
+  border-color: rgba(231, 200, 78, .55);
+  background: rgba(231, 200, 78, .09);
+  color: #f2d975;
+}
+
+.ivx.deposit-page .deposit-notice {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(199, 162, 62, .42);
+  border-radius: 7px;
+  background: rgba(95, 74, 23, .5);
+  color: #e3d39a;
+  font-size: 8px;
+  line-height: 1.35;
+}
+
+.ivx.deposit-page .deposit-notice strong { color: #efdc9e; font-weight: 700; }
+.ivx.deposit-page .deposit-notice::before {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  border-radius: 50%;
+  background: #d0ae48;
+  color: #211c10;
+  content: "i";
+  font: 700 12px/17px Georgia, serif;
+  text-align: center;
+}
+
+.ivx.deposit-page .deposit-missing {
+  border: 1px solid rgba(205, 215, 225, .18);
+  border-radius: 8px;
+  background: rgba(25, 31, 40, .98);
+  color: #e3e7eb;
+}
+
+.ivx.deposit-page .deposit-missing a { color: #f06a7b; }
+.ivx.deposit-page :focus-visible {
+  outline: 2px solid rgba(239, 243, 247, .76);
+  outline-offset: 2px;
+}
+
+@media (max-width: 430px) {
+  .ivx.deposit-page .deposit-confirmation-header { gap: 5px; }
+  .ivx .signature-operator { width: auto; flex: 1 1 auto; }
+  .ivx.deposit-page .deposit-confirmation-header .deposit-timer { min-width: 56px; flex-basis: 56px; }
+  .ivx.deposit-page .deposit-confirmation-header .deposit-language { min-width: 66px; flex-basis: 66px; padding-right: 5px; padding-left: 5px; }
+  .ivx.deposit-page .deposit-confirmation-header .deposit-close { width: 25px; height: 25px; flex-basis: 25px; }
+}
+
+@keyframes signature-card-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 380px) {
+  .ivx.deposit-page .deposit-shell { padding-right: 12px; padding-left: 12px; }
+  .ivx .iveco-signature-hero { margin-right: -12px; margin-left: -12px; }
+  .ivx .iveco-signature-brand { left: 17px; }
+  .ivx .signature-trustmarks { left: 12px; }
+  .ivx.deposit-page .deposit-card { padding: 12px; }
+  .ivx.deposit-page .deposit-confirmation-header { gap: 5px; }
+  .ivx.deposit-page .deposit-selected-operator { font-size: 12px; }
+  .ivx .signature-operator { gap: 6px; }
+  .ivx .signature-operator-logo { width: 40px; flex-basis: 40px; }
+  .ivx.deposit-page .deposit-confirmation-header .deposit-timer { min-width: 56px; flex-basis: 56px; }
+  .ivx.deposit-page .deposit-confirmation-header .deposit-language { min-width: 58px; padding-right: 5px; padding-left: 5px; }
+  .ivx.deposit-page .deposit-confirmation-header .deposit-close { width: 25px; height: 25px; flex-basis: 25px; }
+  .ivx.deposit-page .deposit-detail-card { grid-template-columns: 22px minmax(0, 1fr) 70px; gap: 2px 7px; }
+  .ivx.deposit-page .deposit-copy { width: 70px; min-width: 70px; }
+  .ivx.deposit-page .deposit-ussd-card { padding: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ivx.deposit-page .deposit-card { animation: none; }
+  .ivx.deposit-page *, .ivx.deposit-page *::before, .ivx.deposit-page *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Real-payment confirmation: keep the supplied mobile composition fixed,
+   while allowing text and long references to reflow without clipping. */
+.ivx.deposit-page .deposit-shell {
+  padding-right: 18px;
+  padding-left: 18px;
+}
+
+.ivx .iveco-signature-hero {
+  height: 199px;
+  margin-right: -18px;
+  margin-left: -18px;
+}
+
+.ivx.deposit-page .deposit-card {
+  padding: 14px 12px 10px;
+}
+
+.ivx.deposit-page .deposit-confirmation-header {
+  margin-bottom: 8px;
+}
+
+.ivx.deposit-page .sonara-panel {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.ivx .sonara-success {
+  min-height: 436px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 18px 10px 8px;
+  border: 1px solid rgba(205, 214, 222, .2);
+  border-radius: 9px;
+  background:
+    linear-gradient(153deg, rgba(16, 22, 31, .99), rgba(12, 18, 26, .98) 68%, rgba(17, 22, 30, .99));
+  color: #f1f3f5;
+  box-sizing: border-box;
+}
+
+.ivx .sonara-success-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ivx .sonara-success-mark {
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #ed1b38;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(226, 27, 53, .18), rgba(17, 22, 30, .08) 70%);
+  box-shadow: 0 0 0 4px rgba(226, 27, 53, .09), 0 0 15px rgba(226, 27, 53, .28);
+}
+
+.ivx .sonara-success-mark svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: #f7f8fa;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: signature-check-in 260ms ease both;
+}
+
+.ivx .sonara-success-summary h1 {
+  margin: 10px 0 2px;
+  color: #f3f4f6;
+  font: 700 20px/1.2 Arial, sans-serif;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+
+.ivx .sonara-success-amount {
+  display: block;
+  margin: 1px 0 2px;
+  color: #f0223e;
+  font: 700 24px/1.12 Arial, sans-serif;
+  letter-spacing: -.025em;
+}
+
+.ivx .sonara-success-summary p {
+  margin: 1px 0 0;
+  color: #b5bdc6;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.ivx .sonara-transaction {
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 29px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+  border-top: 1px solid rgba(205, 215, 225, .16);
+  border-bottom: 1px solid rgba(205, 215, 225, .16);
+}
+
+.ivx .sonara-transaction-icon {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(226, 27, 53, .52);
+  border-radius: 5px;
+  background: rgba(226, 27, 53, .09);
+  color: #ef334b;
+}
+
+.ivx .sonara-transaction-icon svg,
+.ivx .sonara-history-button > svg:first-child {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ivx .sonara-transaction-copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.ivx .sonara-label {
+  display: block;
+  color: #aeb6c0;
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+.ivx .sonara-transaction-copy strong {
+  min-width: 0;
+  color: #f0f2f4;
+  font: 600 10px/1.25 "DM Sans", sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.ivx .sonara-copy {
+  min-width: 77px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid rgba(224, 184, 62, .5);
+  border-radius: 6px;
+  background: rgba(224, 184, 62, .09);
+  color: #e8c64f;
+  font: 700 10px/1 "DM Sans", sans-serif;
+  cursor: pointer;
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.ivx .sonara-copy::before {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  background: currentColor;
+  content: "";
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M8 3h11a2 2 0 0 1 2 2v13h-2V5H8V3ZM5 7h10a2 2 0 0 1 2 2v12H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm0 2v10h10V9H5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M8 3h11a2 2 0 0 1 2 2v13h-2V5H8V3ZM5 7h10a2 2 0 0 1 2 2v12H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm0 2v10h10V9H5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.ivx .sonara-copy:hover:not(:disabled),
+.ivx .sonara-copy.is-copied {
+  border-color: #edcd62;
+  background: rgba(224, 184, 62, .16);
+  color: #f2d976;
+}
+
+.ivx .sonara-copy:active:not(:disabled),
+.ivx .sonara-history-button:active { transform: scale(.99); }
+.ivx .sonara-copy:disabled { opacity: .7; cursor: default; }
+
+.ivx .sonara-confirmed-status {
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+}
+
+.ivx .sonara-confirmed-mark {
+  width: 33px;
+  height: 33px;
+  flex: 0 0 33px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #43e584;
+  border-radius: 50%;
+  background: rgba(34, 212, 107, .1);
+  box-shadow: 0 0 0 3px rgba(34, 212, 107, .07), 0 0 12px rgba(34, 212, 107, .16);
+  color: #4bea89;
+}
+
+.ivx .sonara-confirmed-mark svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ivx .sonara-confirmed-status > div { min-width: 0; display: grid; gap: 2px; }
+.ivx .sonara-confirmed-status strong { color: #6ee79c; font-size: 11px; line-height: 1.2; }
+.ivx .sonara-confirmed-status small { color: #b0b8c1; font-size: 9px; line-height: 1.25; }
+
+.ivx .sonara-panel .sonara-safety {
+  min-height: 57px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 11px;
+  border: 1px solid rgba(224, 184, 62, .43);
+  border-radius: 7px;
+  background: linear-gradient(100deg, rgba(89, 69, 22, .65), rgba(66, 53, 23, .6));
+  color: #e4d59f;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.ivx .sonara-safety > svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  fill: none;
+  stroke: #edc847;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ivx .sonara-safety > span { display: grid; gap: 2px; }
+.ivx .sonara-safety strong { color: #f0d35d; font-weight: 700; }
+.ivx .sonara-safety small { color: #d4cba9; font-size: 9px; }
+
+.ivx .sonara-panel .sonara-history-button {
+  position: relative;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 42px;
+  border: 1px solid #f14258;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ed1c36, #d70827);
+  box-shadow: 0 3px 10px rgba(144, 8, 30, .24);
+  color: #fff;
+  font: 700 15px/1 Arial, sans-serif;
+  text-decoration: none;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.ivx .sonara-history-button:hover {
+  border-color: #ff7180;
+  background: linear-gradient(180deg, #f52c45, #df102d);
+}
+
+.ivx .sonara-history-button > svg:first-child { flex: 0 0 18px; }
+.ivx .sonara-history-button .sonara-history-arrow {
+  position: absolute;
+  right: 13px;
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ivx .sonara-copy-feedback {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ivx.deposit-page--confirmation .deposit-payer-card {
+  min-height: 49px;
+  margin-top: 8px;
+}
+
+.ivx .sonara-nonsuccess {
+  min-height: 330px;
+  padding: 18px;
+  border: 1px solid rgba(205, 214, 222, .2);
+  border-radius: 9px;
+  background: linear-gradient(153deg, rgba(16, 22, 31, .99), rgba(17, 22, 30, .99));
+  color: #f1f3f5;
+}
+
+.ivx .sonara-nonsuccess h2 {
+  margin: 0 0 12px;
+  color: #f1f3f5;
+  font: 700 16px/1.25 "Outfit", sans-serif;
+}
+
+.ivx .sonara-status-message {
+  min-height: 48px;
+  margin: 0 0 12px !important;
+  padding: 10px 11px;
+  border: 1px solid rgba(180, 193, 205, .2);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .035);
+  color: #c1c9d1;
+  font-size: 11px;
+  line-height: 1.45 !important;
+}
+
+.ivx .sonara-panel[data-payment-status="pending"] .sonara-status-message,
+.ivx .sonara-panel[data-payment-status="processing"] .sonara-status-message,
+.ivx .sonara-panel[data-payment-status="otp_required"] .sonara-status-message { border-color: rgba(224, 184, 62, .35); color: #e6d79d; }
+.ivx .sonara-panel[data-payment-status="failed"] .sonara-status-message { border-color: rgba(226, 58, 78, .4); color: #f0a0a8; }
+.ivx .sonara-panel[data-payment-status="failed"] [data-sonara-result-title] { color: #f0a0a8; }
+.ivx .sonara-panel .sonara-redirect-notice {
+  margin: 10px 0 0;
+  color: #c1c9d1;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+.ivx .sonara-panel[data-payment-status="review"] .sonara-status-message { border-color: rgba(224, 184, 62, .4); color: #e9d18c; }
+
+.ivx .sonara-amount-line,
+.ivx .sonara-reference-line {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 !important;
+  color: #aeb6c0;
+  font-size: 10px;
+}
+
+.ivx .sonara-amount-line strong,
+.ivx .sonara-reference-line strong {
+  color: #f0f2f4;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ivx .sonara-nonsuccess .sonara-safety { margin-top: 14px !important; }
+.ivx .sonara-nonsuccess form { margin-top: 16px; }
+.ivx .sonara-nonsuccess form p { color: #d3d9df; font-size: 12px; }
+.ivx .sonara-nonsuccess form label { color: #e0e5e9; font-size: 12px; }
+.ivx .sonara-nonsuccess > p:last-child { margin: 16px 0 0; text-align: center; }
+.ivx .sonara-nonsuccess > p:last-child a { color: #e7c54c; font-size: 11px; font-weight: 700; }
+.ivx .sonara-panel .deposit-result { min-height: 42px; font-size: 13px; }
+.ivx .sonara-panel .deposit-result::before { content: none; }
+.ivx .sonara-panel .deposit-result::after { content: none; }
+
+.ivx.deposit-page [data-deposit-clock] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+
+@keyframes signature-check-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 430px) {
+  .ivx.deposit-page .deposit-shell { padding-right: 12px; padding-left: 12px; }
+  .ivx .iveco-signature-hero { margin-right: -12px; margin-left: -12px; }
+  .ivx.deposit-page .deposit-card { padding-right: 11px; padding-left: 11px; }
+}
+
+@media (max-width: 380px) {
+  .ivx.deposit-page .deposit-shell { padding-right: 12px; padding-left: 12px; }
+  .ivx .iveco-signature-hero { margin-right: -12px; margin-left: -12px; }
+  .ivx .sonara-success { padding-right: 8px; padding-left: 8px; }
+  .ivx .sonara-transaction { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px; }
+  .ivx .sonara-copy { min-width: 67px; padding-right: 5px; padding-left: 5px; }
+  .ivx .sonara-history-button { padding-right: 34px; padding-left: 28px; font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ivx .sonara-success-mark svg { animation: none; }
+}
+

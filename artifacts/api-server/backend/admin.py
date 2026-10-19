@@ -52,7 +52,9 @@ def summary():
         users = row(conn, "SELECT count(*) AS n FROM op_users")["n"]
         balances = row(conn, "SELECT coalesce(sum(amount),0) AS n FROM op_ledger")["n"]
         deposits = row(conn, "SELECT coalesce(sum(amount),0) AS n FROM op_deposits")["n"]
-        pending = row(conn, "SELECT count(*) AS n FROM op_payment_requests WHERE credited_at IS NULL AND status NOT IN ('failed','successful')")["n"]
+        pending = row(conn, """SELECT (SELECT count(*) FROM op_payment_requests WHERE credited_at IS NULL AND status NOT IN ('failed','successful'))
+            +(SELECT count(*) FROM op_manual_deposits WHERE status='pending')
+            +(SELECT count(*) FROM op_withdrawals WHERE status='pending') AS n""")["n"]
         by_country = rows(conn, "SELECT country,count(*) AS count FROM op_users GROUP BY country ORDER BY country")
     actual = {c["country"]: c["count"] for c in by_country}
     return jsonify({"users": users, "balances": int(balances), "deposits": int(deposits), "pending_payments": pending,
@@ -108,7 +110,9 @@ def deposit():
     admin, data = require_admin(), request.get_json()
     require(data.get("funds_received") is True, "Confirmez explicitement que les fonds ont été reçus.")
     phone = text(data.get("phone"), "Numéro international", 20)
-    require(bool(re.fullmatch(r"\+(228\d{8}|225\d{10})", phone)), "Numéro complet du Togo ou de Côte d’Ivoire requis.")
+    from .security import normalize
+    country = next((c for c in COUNTRIES if phone.startswith(c["code"])), None)
+    require(country and normalize(country["code"], phone) == phone, "Numéro international valide d’un pays pris en charge requis.")
     with transaction() as conn:
         user = row(conn, "SELECT * FROM op_users WHERE phone=%s", (phone,))
         require(user, "Compte introuvable.", 404)
@@ -137,11 +141,16 @@ def resource_data(kind, data):
             result[name] = value.strip()
         return result
     if kind == "products":
+        daily = data.get("daily_income", 0)
+        require(type(daily) is int and 0 <= daily <= 500000000, "Revenu quotidien entier positif ou nul requis.")
+        image = data.get("image_url", "")
+        require(isinstance(image, str) and (not image or re.fullmatch(r"https://[^\s]{1,500}", image)), "Image HTTPS requise.")
         return {"name": text(data.get("name"), "Nom", 120), "price": money(data.get("price")),
-                "duration_days": bounded_int(data.get("duration_days"), 1, 3650)}
+                "duration_days": bounded_int(data.get("duration_days"), 1, 3650),
+                "daily_income": daily, "image_url": image}
     if kind == "channels":
         country = data.get("country")
-        require(country in [c["code"] for c in COUNTRIES if c["code"] != "+229"], "Canal manuel non autorisé pour ce pays.")
+        require(country in [c["code"] for c in COUNTRIES], "Canal manuel non autorisé pour ce pays.")
         logo = data.get("logo", "")
         require(isinstance(logo, str) and (not logo or re.fullmatch(r"https://[^\s]{1,500}", logo)), "Logo HTTPS requis.")
         template = text(data.get("ussd_template"), "Modèle USSD", 200)

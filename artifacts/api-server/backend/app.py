@@ -11,6 +11,8 @@ from psycopg import Error as DatabaseError
 from psycopg.errors import UniqueViolation, ForeignKeyViolation
 from .accounts import api as account_routes
 from .admin import api as admin_routes
+from .finance import api as finance_routes
+from .rewards import start_reward_reconciler
 from .sonarapay import api as payment_routes, configured, start_reconciler
 from .config import BONUS, MIN_DEPOSIT, MAX_DEPOSIT, RATES, DISABLED, admin_path
 from .errors import ApiError, require
@@ -83,6 +85,7 @@ def openapi():
 
 app.register_blueprint(account_routes, url_prefix="/api")
 app.register_blueprint(payment_routes, url_prefix="/api")
+app.register_blueprint(finance_routes, url_prefix="/api")
 # Blueprint's own prefix must be supplied explicitly when registering.
 app.register_blueprint(admin_routes, url_prefix="/api/admin")
 
@@ -115,3 +118,4 @@ def unexpected_error(error):
 
 if os.getenv("OPENI_DISABLE_RECONCILER") != "1":
     start_reconciler()
+    start_reward_reconciler()

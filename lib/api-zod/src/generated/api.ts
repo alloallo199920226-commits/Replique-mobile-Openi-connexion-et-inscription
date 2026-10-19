@@ -8,6 +8,249 @@
 import * as zod from 'zod';
 
 
+
+
+
+export const PurchaseProductBody = zod.object({
+  "product_id": zod.string().uuid(),
+  "client_request_id": zod.string().uuid(),
+  "expected_price": zod.number().int().min(1).optional()
+})
+
+export const PurchaseProductResponse = zod.object({
+  "id": zod.string(),
+  "product_id": zod.string(),
+  "amount": zod.number().int(),
+  "snapshot": zod.record(zod.string(), zod.unknown()),
+  "created_at": zod.string(),
+  "balance": zod.number().int()
+})
+
+
+export const GetAttendanceResponse = zod.object({
+  "daily_amount": zod.number().int(),
+  "total": zod.number().int(),
+  "days": zod.number().int(),
+  "checked_in": zod.boolean(),
+  "day": zod.string(),
+  "timezone": zod.string()
+})
+
+
+export const CheckInResponse = zod.object({
+  "daily_amount": zod.number().int(),
+  "total": zod.number().int(),
+  "days": zod.number().int(),
+  "checked_in": zod.boolean(),
+  "day": zod.string(),
+  "timezone": zod.string()
+})
+
+
+export const GetTasksResponse = zod.object({
+  "total": zod.number().int(),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "current": zod.number().int(),
+  "target": zod.number().int(),
+  "reward": zod.number().int(),
+  "completed": zod.boolean(),
+  "unit": zod.string()
+}))
+})
+
+
+export const GetManualDepositsResponseItem = zod.object({
+  "id": zod.string(),
+  "user_id": zod.string(),
+  "phone": zod.string().optional(),
+  "channel_id": zod.string(),
+  "amount": zod.number().int(),
+  "snapshot": zod.record(zod.string(), zod.unknown()),
+  "payer_phone": zod.string(),
+  "receipt_reference": zod.string(),
+  "status": zod.enum(['pending', 'successful', 'rejected']),
+  "created_at": zod.string(),
+  "note": zod.string().nullish()
+})
+export const GetManualDepositsResponse = zod.array(GetManualDepositsResponseItem)
+
+
+export const createManualDepositBodyAmountMin = 500;
+export const createManualDepositBodyAmountMax = 500000000;
+
+export const createManualDepositBodyReceiptReferenceMin = 3;
+export const createManualDepositBodyReceiptReferenceMax = 160;
+
+
+
+export const CreateManualDepositBody = zod.object({
+  "client_request_id": zod.string().uuid(),
+  "amount": zod.number().int().min(createManualDepositBodyAmountMin).max(createManualDepositBodyAmountMax),
+  "channel_id": zod.string().uuid(),
+  "payer_phone": zod.string(),
+  "receipt_reference": zod.string().min(createManualDepositBodyReceiptReferenceMin).max(createManualDepositBodyReceiptReferenceMax)
+})
+
+export const CreateManualDepositResponse = zod.object({
+  "id": zod.string(),
+  "user_id": zod.string(),
+  "phone": zod.string().optional(),
+  "channel_id": zod.string(),
+  "amount": zod.number().int(),
+  "snapshot": zod.record(zod.string(), zod.unknown()),
+  "payer_phone": zod.string(),
+  "receipt_reference": zod.string(),
+  "status": zod.enum(['pending', 'successful', 'rejected']),
+  "created_at": zod.string(),
+  "note": zod.string().nullish()
+})
+
+
+export const requestWithdrawalBodyAmountMin = 2200;
+export const requestWithdrawalBodyAmountMax = 500000000;
+
+
+
+export const RequestWithdrawalBody = zod.object({
+  "client_request_id": zod.string().uuid(),
+  "wallet_id": zod.string().uuid(),
+  "amount": zod.number().int().min(requestWithdrawalBodyAmountMin).max(requestWithdrawalBodyAmountMax)
+})
+
+export const RequestWithdrawalResponse = zod.object({
+  "account_flags": zod.object({
+  "blocked": zod.boolean().optional(),
+  "banned": zod.boolean().optional(),
+  "withdrawals_blocked": zod.boolean().optional()
+}).optional(),
+  "id": zod.string(),
+  "user_id": zod.string(),
+  "phone": zod.string().optional(),
+  "amount": zod.number().int(),
+  "received_amount": zod.number().int(),
+  "fee": zod.number().int(),
+  "snapshot": zod.record(zod.string(), zod.unknown()),
+  "status": zod.enum(['pending', 'successful', 'rejected']),
+  "created_at": zod.string(),
+  "payout_reference": zod.string().nullish(),
+  "note": zod.string().nullish()
+})
+
+
+
+
+
+export const GetAdminFinanceQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).optional()
+})
+
+export const GetAdminFinanceResponse = zod.object({
+  "page": zod.number().int(),
+  "totals": zod.record(zod.string(), zod.unknown()),
+  "purchases": zod.array(zod.record(zod.string(), zod.unknown())),
+  "deposits": zod.array(zod.object({
+  "id": zod.string(),
+  "user_id": zod.string(),
+  "phone": zod.string().optional(),
+  "channel_id": zod.string(),
+  "amount": zod.number().int(),
+  "snapshot": zod.record(zod.string(), zod.unknown()),
+  "payer_phone": zod.string(),
+  "receipt_reference": zod.string(),
+  "status": zod.enum(['pending', 'successful', 'rejected']),
+  "created_at": zod.string(),
+  "note": zod.string().nullish()
+})),
+  "withdrawals": zod.array(zod.object({
+  "account_flags": zod.object({
+  "blocked": zod.boolean().optional(),
+  "banned": zod.boolean().optional(),
+  "withdrawals_blocked": zod.boolean().optional()
+}).optional(),
+  "id": zod.string(),
+  "user_id": zod.string(),
+  "phone": zod.string().optional(),
+  "amount": zod.number().int(),
+  "received_amount": zod.number().int(),
+  "fee": zod.number().int(),
+  "snapshot": zod.record(zod.string(), zod.unknown()),
+  "status": zod.enum(['pending', 'successful', 'rejected']),
+  "created_at": zod.string(),
+  "payout_reference": zod.string().nullish(),
+  "note": zod.string().nullish()
+}))
+})
+
+
+export const ReviewManualDepositParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const reviewManualDepositBodyNoteMax = 500;
+
+
+
+export const ReviewManualDepositBody = zod.object({
+  "decision": zod.enum(['approve', 'reject']),
+  "funds_received": zod.boolean().optional(),
+  "payout_sent": zod.boolean().optional(),
+  "payout_reference": zod.string().optional(),
+  "note": zod.string().max(reviewManualDepositBodyNoteMax).optional()
+})
+
+export const ReviewManualDepositResponse = zod.object({
+  "id": zod.string(),
+  "user_id": zod.string(),
+  "phone": zod.string().optional(),
+  "channel_id": zod.string(),
+  "amount": zod.number().int(),
+  "snapshot": zod.record(zod.string(), zod.unknown()),
+  "payer_phone": zod.string(),
+  "receipt_reference": zod.string(),
+  "status": zod.enum(['pending', 'successful', 'rejected']),
+  "created_at": zod.string(),
+  "note": zod.string().nullish()
+})
+
+
+export const ReviewWithdrawalParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const reviewWithdrawalBodyNoteMax = 500;
+
+
+
+export const ReviewWithdrawalBody = zod.object({
+  "decision": zod.enum(['approve', 'reject']),
+  "funds_received": zod.boolean().optional(),
+  "payout_sent": zod.boolean().optional(),
+  "payout_reference": zod.string().optional(),
+  "note": zod.string().max(reviewWithdrawalBodyNoteMax).optional()
+})
+
+export const ReviewWithdrawalResponse = zod.object({
+  "account_flags": zod.object({
+  "blocked": zod.boolean().optional(),
+  "banned": zod.boolean().optional(),
+  "withdrawals_blocked": zod.boolean().optional()
+}).optional(),
+  "id": zod.string(),
+  "user_id": zod.string(),
+  "phone": zod.string().optional(),
+  "amount": zod.number().int(),
+  "received_amount": zod.number().int(),
+  "fee": zod.number().int(),
+  "snapshot": zod.record(zod.string(), zod.unknown()),
+  "status": zod.enum(['pending', 'successful', 'rejected']),
+  "created_at": zod.string(),
+  "payout_reference": zod.string().nullish(),
+  "note": zod.string().nullish()
+})
+
+
 export const redeemGiftBodyCodeMax = 80;
 
 
@@ -237,6 +480,7 @@ export const GetProductsResponse = zod.array(GetProductsResponseItem)
 
 
 export const GetWalletsResponseItem = zod.object({
+  "channel_id": zod.string().uuid().optional(),
   "phone": zod.string(),
   "holder": zod.string()
 }).and(zod.object({
@@ -247,11 +491,13 @@ export const GetWalletsResponse = zod.array(GetWalletsResponseItem)
 
 
 export const CreateWalletBody = zod.object({
+  "channel_id": zod.string().uuid().optional(),
   "phone": zod.string(),
   "holder": zod.string()
 })
 
 export const CreateWalletResponse = zod.object({
+  "channel_id": zod.string().uuid().optional(),
   "phone": zod.string(),
   "holder": zod.string()
 }).and(zod.object({

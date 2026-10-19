@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getGetAccountQueryKey, getGetProductsQueryKey, useRedeemGift, useGetTeam, useChangePassword, useCreateWallet, useDeleteWallet, useGetProducts, useGetWallets, getGetWalletsQueryKey, type Activity } from '@workspace/api-client-react';
+import { getGetAccountQueryKey, getGetProductsQueryKey, useRedeemGift, useChangePassword, useGetProducts, type Activity } from '@workspace/api-client-react';
 import { Send, ChevronRight } from 'lucide-react';
 import { ErrorBox, Loading, Page, photo } from '../lib/ui';
 import { apiGet, dt, errMsg, fcfa, str } from '../lib/api';
@@ -19,21 +19,6 @@ function ContactRow({ url, label, id, bg = '#f6f6f7' }: { url?: string; label: s
 function Ext({ url, label, id, cls = 'btn full' }: { url?: string; label: string; id: string; cls?: string }) {
   const h = https(url);
   return h ? <a href={h} target="_blank" rel="noopener noreferrer" className={cls} data-testid={id}>{label}</a> : <button type="button" className={cls} disabled data-testid={id}>{label}</button>;
-}
-export function Tasks() {
-  const t = useGetTeam();
-  const n1 = t.data?.levels.find((l) => l.level === 1)?.count;
-  return (<Page title="Centre des tâches" theme="dark" back="/my">
-    <div style={{ position: 'relative', height: 'clamp(150px,45vw,210px)', overflow: 'hidden' }}>
-      <img src={photo('login.png')} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '75% 30%' }} />
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(#0000 40%,#000a)', display: 'grid', alignContent: 'end', justifyItems: 'center', paddingBottom: 14 }}><b style={{ fontSize: 30, fontWeight: 500 }} data-testid="text-total">-</b><span style={{ fontSize: 12, opacity: .85 }}>Récompenses totales accumulées</span></div></div>
-    <div className="tk" style={{ marginTop: 18 }}><div>Invitez des investisseurs de niveau 1</div>
-      <div className="m"><div><b data-testid="text-task-current">{n1 ?? '-'}</b><span>Actuel</span></div><div><b>-</b><span>Objectif</span></div><div><b>-</b><span>Progression</span></div></div>
-      <button type="button" className="en" disabled data-testid="button-task">En attente</button></div>
-    <div className="tk"><div>Investissement de l'équipe</div>
-      <div className="m"><div><b>-</b><span>Actuel</span></div><div><b>-</b><span>Objectif</span></div><div><b>-</b><span>Progression</span></div></div>
-      <button type="button" className="en" disabled>En attente</button></div>
-  </Page>);
 }
 function ActivityList({ kind }: { kind?: string }) {
   const [page, setPage] = useState(1);
@@ -67,43 +52,38 @@ export function Support() {
         <ContactRow url={st.telegram_channel_url} label="@Chaîne Telegram officielle" id="link-telegram-channel" /></div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', textAlign: 'center', margin: '28px 0 14px' }}>
         {[['Privé', '1 à 1'], ['Rapide', '<1 min'], ['Prioritaire', '24/7']].map(([x, y]) => <div key={x}><div style={{ fontSize: 12 }}>{x}</div><div style={{ fontSize: 18, marginTop: 8 }}>{y}</div></div>)}</div>
-      <img src={https(st.service_image_url) || photo('woman.png')} alt="" style={{ width: '100%', aspectRatio: '1/0.95', objectFit: 'cover', objectPosition: '50% 25%', borderRadius: 14 }} />
+      <img src={https(st.service_image_url) || photo('woman.jpg')} alt="" style={{ width: '100%', aspectRatio: '1/0.95', objectFit: 'cover', objectPosition: '50% 25%', borderRadius: 14 }} />
       {hrs && <p style={{ fontSize: 11.5, color: '#777', marginTop: 8 }} data-testid="text-hours">*{hrs}</p>}
       <h3 style={{ margin: '16px 0 10px', fontSize: 19 }}>CONSEILS :</h3>
       <p style={{ fontSize: 16, lineHeight: 1.6, color: '#444' }}>1. Si vous avez des questions, n'hésitez pas à contacter notre service client en ligne ; nous sommes à votre entière disposition.</p>
       <p style={{ fontSize: 16, lineHeight: 1.6, color: '#444' }}>2. Veuillez conserver votre mot de passe en toute sécurité et ne jamais le divulguer. Le personnel officiel ne vous le demandera jamais.</p></div>
   </Page>);
 }
-const VIP: [string, string, string, string, string][] = [['VIP3', '15,000', '3,150', '472,500', '150 jours'], ['VIP4', '30,000', '6,450', '967,500', '150 jours'], ['VIP5', '65,000', '14,300', '2,145,000', '150 jours'], ['VIP6', '150,000', '33,750', '5,062,500', '150 jours'], ['VIP7', '350,000', '80,500', '12,075,000', '150 jours'], ['VIP8', '750,000', '180,000', '27,000,000', '150 jours'], ['VIP9', '1,500,000', '375,000', '56,250,000', '150 jours']];
-const RULES_TXT = ["Shokz est une marque mondiale d'électronique grand public spécialisée dans la technologie audio à oreilles libres (open-ear).",
-  "Lorsqu'un ami que vous avez invité s'inscrit et investit, vous recevez immédiatement une récompense en espèces équivalant à 30 % du montant de son investissement. Vous recevez une récompense de 2 % lorsqu'un membre de votre équipe de niveau 2 investit, et de 1 % lorsqu'un membre de votre équipe de niveau 3 investit. Dès qu'un membre de l'équipe investit, la récompense est immédiatement créditée sur le solde de votre compte et peut être retirée instantanément."];
-const RULES_LIST = ["Investissez 2 000 FCFA et retirez immédiatement 1 000 FCFA.", "1. Bonus d'inscription : 1000 FCFA", "2. Bonus de connexion quotidienne : 50 FCFA", "3. Taux de rendement quotidien : 20 % – 25 %", "4. Invitez d'autres personnes à investir et recevez immédiatement une récompense en espèces équivalant à 33 % du montant de leur investissement.", "5. Les gains générés par les produits sont automatiquement crédités sur votre compte toutes les 24 heures et peuvent être retirés à tout moment.", "6. Vous pouvez acheter plusieurs appareils pour augmenter vos revenus.", "7. Shokz sera lancé en Côte d'Ivoire, au Sénégal, au Burkina Faso et au Togo le 17 septembre 2026."];
+const RULES_LIST = (bonus: number, rates: number[]) => [
+  `1. Bonus de ${bonus.toLocaleString('en-US')} FCFA et commissions d'équipe de ${rates[0] ?? 40} % (niveau 1), ${rates[1] ?? 2} % (niveau 2) et ${rates[2] ?? 1} % (niveau 3) : uniquement sur le premier dépôt approuvé de chaque membre. Les achats de produits ne génèrent aucune commission.`,
+  "2. Bonus de présence quotidienne : 50 FCFA, une fois par jour (jour UTC).",
+  "3. Vous pouvez acheter plusieurs produits. Le premier revenu est versé 24 heures après l'achat, puis toutes les 24 heures pendant la durée du produit (150 jours pour les produits de référence). Seuls les produits réellement achetés génèrent un revenu.",
+  "4. Retrait : minimum 2 200 FCFA, frais de 22 %. Le montant demandé est retenu, puis le versement est effectué manuellement après vérification. En cas de rejet, les fonds sont restitués. Un achat de produit est nécessaire avant tout retrait.",
+  "5. Tâches : parrainage de 3, 10 et 30 investisseurs directs (800, 2 000 et 4 000 FCFA), achat des produits VIP4 à VIP7 (300, 650, 1 500 et 3 500 FCFA) et volume d'achats cumulé de l'équipe sur 3 niveaux (300 000, 700 000, 1 500 000 et 4 000 000 FCFA pour 400, 800, 2 000 et 5 000 FCFA). Chaque récompense est unique et créditée automatiquement.",
+];
+export const defaultRules = (bonus: number, rates: number[]) => RULES_LIST(bonus, rates);
+const RULES_TXT = ["Shokz est une marque mondiale d'électronique grand public spécialisée dans la technologie audio à oreilles libres (open-ear)."];
 export function Rules() {
   const cfg = useConfig().data;
   const custom = lines(cfg?.site?.rules_text);
+  const pq = useGetProducts({ query: { staleTime: 30_000, queryKey: getGetProductsQueryKey() } });
+  const act = (pq.data || []).filter((p) => p.active).sort((x, y) => Number(x.data.price) - Number(y.data.price));
+  const f = (v: unknown) => (v == null || v === '' ? '-' : Number(v).toLocaleString('en-US'));
   return (<Page title="Règlement" theme="grey2">
-    {custom.length === 0 && <>
+    {custom.length === 0 && act.length > 0 && <>
       <div style={{ overflowX: 'auto', background: '#eef3fb' }} data-testid="table-vip"><table className="rules-tbl"><tbody>
-        {VIP.map((r) => <tr key={r[0]}><td><span className="vp">{r[0]}</span></td><td><b>Shokz OpenRun {r[0].slice(3)}</b></td><td>FCFA {r[1]}</td><td>FCFA {r[2]}</td><td>FCFA {r[3]}</td><td>{r[4]}</td></tr>)}</tbody></table></div>
-      <div style={{ background: 'linear-gradient(90deg,#0b2a6b,#12408f)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '12px 14px', fontSize: 11, flexWrap: 'wrap' }} data-testid="band-footer">
-        <i style={{ fontFamily: 'Georgia,serif', fontSize: 12.5 }}>Plus qu'un casque, un mode de vie !</i>
-        <span style={{ display: 'flex', gap: 10, opacity: .9, flexWrap: 'wrap' }}><span>Qualité fiable</span><span>Revenus stables</span><span>Un meilleur avenir</span></span></div></>}
+        {act.map((p) => <tr key={p.id}><td><span className="vp">{str(p.data.name).split(' ')[0]}</span></td><td><b>{str(p.data.name)}</b></td><td>FCFA {f(p.data.price)}</td><td>{p.data.daily_income != null ? `FCFA ${f(p.data.daily_income)}` : '-'}</td><td>{p.data.total_income != null ? `FCFA ${f(p.data.total_income)}` : '-'}</td><td>{str(p.data.duration_days)} jours</td></tr>)}</tbody></table></div></>}
     <div className="sec" style={{ fontSize: 16, lineHeight: 1.5, color: '#222', marginTop: 24 }} data-testid="text-rules">
       {custom.length > 0 ? custom.map((l, i) => <p key={i}>{l}</p>) : <>
         {RULES_TXT.map((l, i) => <p key={i}>{l}</p>)}
-        <p>{RULES_LIST.map((l, i) => <span key={i}>{l}<br /></span>)}</p></>}</div></Page>);
+        <p>{RULES_LIST(cfg?.bonus ?? 2300, cfg?.rates ?? [40, 2, 1]).map((l, i) => <span key={i}>{l}<br /></span>)}</p></>}</div></Page>);
 }
 function Underlined({ label, children }: { label: string; children: ReactNode }) { return <div style={{ margin: '28px 0' }}><div style={{ fontSize: 19, marginBottom: 6 }}>* {label}</div>{children}</div>; }
-function Disabled({ title, banner, fields, back = '/my', extra }: { extra?: ReactNode; title: string; banner?: boolean; fields: { l: string; ph: string; type?: string }[]; back?: string }) {
-  return (<Page title={title} theme="slatebg" back={back}>
-    {banner && <img src={photo('trail.jpg')} alt="" style={{ width: '100%', height: 'clamp(130px,42vw,190px)', objectFit: 'cover', objectPosition: '55% 50%' }} />}
-    <form onSubmit={(e) => e.preventDefault()} style={{ padding: '10px 32px' }}>
-      {fields.map((x, i) => <Underlined key={x.l} label={x.l}><label htmlFor={`f${i}`} className="sr-only">{x.l}</label><input id={`f${i}`} className="under" type={x.type || 'text'} placeholder={x.ph} autoComplete="off" /></Underlined>)}
-      <button type="submit" disabled className="btn full" style={{ background: '#fff', color: '#2c4a73', fontSize: 22, minHeight: 48, marginTop: 24 }} data-testid="button-confirm">Confirmer</button>
-      {extra}
-    </form>
-  </Page>);
-}
 export function Password() {
   const mut = useChangePassword();
   const [o, setO] = useState(''); const [n, setN] = useState(''); const [c, setC] = useState(''); const [err, setErr] = useState(''); const [ok, setOk] = useState('');
@@ -121,38 +101,6 @@ export function Password() {
     </form>
     {err && <p className="err" role="alert" style={{ color: '#ffd0c8', padding: '0 16px' }} data-testid="status-pw-error">{err}</p>}
     {ok && <p role="status" style={{ padding: '0 32px' }} data-testid="status-pw-ok">{ok}</p>}
-  </Page>);
-}
-export const Withdraw = () => <Disabled title="Retrait" back="/home" fields={[{ l: 'Montant', ph: 'Saisir le montant' }]} extra={<Link href="/withdraw/history" className="btn full wh" style={{ marginTop: 14 }} data-testid="link-withdraw-history">Historique des retraits</Link>} />;
-export function Bank() {
-  const qc = useQueryClient();
-  const q = useGetWallets();
-  const add = useCreateWallet(); const del = useDeleteWallet();
-  const [holder, setHolder] = useState(''); const [num, setNum] = useState(''); const [err, setErr] = useState(''); const [ok, setOk] = useState('');
-  const digits = num.replace(/\D/g, '');
-  const submit = (e: FormEvent) => {
-    e.preventDefault(); setErr(''); setOk('');
-    if (!/^\d{8}$/.test(digits)) return setErr('Saisissez 8 chiffres après +228.');
-    if (!holder.trim()) return setErr('Le nom du titulaire est requis.');
-    add.mutate({ data: { phone: `+228${digits}`, holder: holder.trim() } }, { onSuccess: () => { setHolder(''); setNum(''); setOk('Portefeuille enregistré.'); qc.invalidateQueries({ queryKey: getGetWalletsQueryKey() }); }, onError: (e2) => setErr(errMsg(e2)) });
-  };
-  const remove = (id: string) => { setErr(''); setOk(''); del.mutate({ id }, { onSuccess: () => { setOk('Portefeuille supprimé.'); qc.invalidateQueries({ queryKey: getGetWalletsQueryKey() }); }, onError: (e2) => setErr(errMsg(e2)) }); };
-  return (<Page title="Portefeuille Togocel" theme="slatebg">
-    <img src={photo('trail.jpg')} alt="" style={{ width: '100%', height: 'clamp(130px,42vw,190px)', objectFit: 'cover', objectPosition: '55% 50%' }} />
-    <form onSubmit={submit} style={{ padding: '10px 32px' }}>
-      <Underlined label="Opérateur"><input className="under" value="TOGOCEL" readOnly aria-label="Opérateur" data-testid="input-operator" /></Underlined>
-      <Underlined label="Nom du titulaire"><label htmlFor="holder" className="sr-only">Nom du titulaire</label><input id="holder" className="under" placeholder="Veuillez saisir le nom du titulaire" value={holder} onChange={(e) => setHolder(e.target.value)} autoComplete="off" data-testid="input-holder" /></Underlined>
-      <Underlined label="Numéro Togocel (+228)"><label htmlFor="wphone" className="sr-only">Numéro Togocel</label><input id="wphone" className="under" inputMode="numeric" placeholder="8 chiffres" value={num} onChange={(e) => setNum(e.target.value)} autoComplete="off" data-testid="input-wallet-phone" /></Underlined>
-      <button type="submit" disabled={add.isPending} className="btn full" style={{ background: '#fff', color: '#2c4a73', fontSize: 22, minHeight: 48, marginTop: 24 }} data-testid="button-confirm">{add.isPending ? 'Envoi…' : 'Confirmer'}</button>
-    </form>
-    {err && <p className="err" role="alert" style={{ color: '#ffd0c8' }} data-testid="status-wallet-error">{err}</p>}
-    {ok && <p role="status" style={{ padding: '0 32px' }} data-testid="status-wallet-ok">{ok}</p>}
-    <div style={{ padding: '10px 32px' }}>
-      {q.isLoading && <Loading />}
-      {q.isError && <ErrorBox text={`Portefeuilles indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
-      {q.isSuccess && q.data.length === 0 && <p style={{ opacity: .8 }} data-testid="text-no-wallet">Aucun portefeuille enregistré.</p>}
-      {q.data?.map((w) => <div key={w.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #fff4' }} data-testid={`wallet-${w.id}`}><div>{w.operator}<br /><b>{w.phone}</b><br /><span style={{ fontSize: 13 }}>{w.holder}</span></div><button className="btn wh" disabled={del.isPending} onClick={() => remove(w.id)} data-testid={`button-delete-${w.id}`}>Supprimer</button></div>)}
-    </div>
   </Page>);
 }
 export function Gift() {
@@ -182,7 +130,7 @@ export function Gift() {
 }
 type Sec = { n: string; label: string; a: string; b: string; img: string; pos: string; cap: [string, string]; before: string[]; after: string[] };
 const SECTIONS: Sec[] = [
-  { n: '01', label: "L'esprit du grand départ", a: 'Un son fait pour écouter', b: 'plus loin.', img: 'sport.png', pos: '50% 25%', cap: ['Horizon', "L'oreille reste ouverte, l'élan continue."],
+  { n: '01', label: "L'esprit du grand départ", a: 'Un son fait pour écouter', b: 'plus loin.', img: 'sport.jpg', pos: '50% 25%', cap: ['Horizon', "L'oreille reste ouverte, l'élan continue."],
     before: ["Il y a des casques qu'on oublie et d'autres qui donnent envie de sortir. Shokz s'inscrit dans cette énergie : une technologie audio à oreilles libres (open-ear), pensée pour accompagner chaque séance sans couper du monde."],
     after: ["Écouter sa musique tout en gardant l'oreille sur ce qui se passe autour de soi : c'est l'idée simple qui guide l'univers Openi, entre sport, mouvement et envie de progresser, un jour après l'autre."] },
   { n: '02', label: 'Un confort qui se fait oublier', a: 'Un casque léger,', b: 'sans détour.', img: 'product.jpg', pos: '50% 50%', cap: ['Présence', 'Une ligne reconnaissable, un port discret.'],
@@ -210,19 +158,4 @@ export function About() {
 export function Download() {
   const u = https(useSite().app_url);
   return (<Page title="Télécharger l'app"><div className="sec card">{u ? <a href={u} target="_blank" rel="noopener noreferrer" className="btn full" data-testid="link-app">Télécharger</a> : <p data-testid="text-no-apk">Le téléchargement n'est pas disponible pour le moment.</p>}<Link href="/home" className="btn full wh" style={{ marginTop: 10 }}>Retour à l'accueil</Link></div></Page>);
-}
-export function Products() {
-  const q = useGetProducts({ query: { staleTime: 30_000, refetchOnMount: 'always', queryKey: getGetProductsQueryKey() } });
-  return (<Page title="Produit" nav back="/home">
-    <div className="sec" style={{ display: 'grid', gap: 10 }}>
-      <Link href="/products/active" className="btn full" data-testid="link-active-products">Mes produits achetés</Link>
-      <h3 style={{ margin: '8px 0 0' }}>Produits</h3>
-      {q.isLoading && <Loading />}
-      {q.isError && <ErrorBox text={`Produits indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
-      {q.isSuccess && q.data.filter((p) => p.active).length === 0 && <p style={{ color: '#666', fontSize: 14 }} data-testid="text-no-products">Aucun produit n'est configuré pour le moment.</p>}
-      {q.data?.filter((p) => p.active).sort((x, y) => Number(x.data.price) - Number(y.data.price)).map((p) => <div key={p.id} className="card" style={{ display: 'flex', gap: 12, alignItems: 'center' }} data-testid={`product-${p.id}`}>
-        <img src={photo('product.jpg')} alt="" style={{ width: 76, height: 76, objectFit: 'cover', borderRadius: 10 }} />
-        <div style={{ flex: 1, minWidth: 0, fontSize: 13, overflowWrap: 'anywhere' }}><b style={{ fontSize: 15 }}>{str(p.data.name)}</b><div>{fcfa(Number(p.data.price))}</div><div style={{ color: '#6b7280' }}>{str(p.data.duration_days)} jours</div></div>
-        <button className="btn" style={{ minHeight: 36, padding: '0 14px', fontSize: 14 }} disabled data-testid={`button-detail-${p.id}`}>Acheter</button></div>)}
-    </div></Page>);
 }

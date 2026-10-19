@@ -17,7 +17,7 @@ export function Deposits() {
     });
   };
   return (
-    <Panel title="Approbation d'un dépôt manuel (Togo / Côte d'Ivoire)">
+    <Panel title="Approbation d'un dépôt manuel (tous pays)">
       <p>À utiliser uniquement lorsque les fonds ont réellement été reçus. Le premier dépôt approuvé déclenche les commissions d'équipe.</p>
       <form onSubmit={submit} style={{ display: 'grid', gap: 10 }}>
         <div className="fg">
