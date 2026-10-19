@@ -88,9 +88,9 @@ export function Recharge() {
   const goNext = () => { if (!valid) return; setDErr(''); try { writeDraft(acct.id, { amount: n, created_at: Date.now() }); } catch (e) { return setDErr((e as Error).message); } nav('/choisir-operateur'); };
   return (
     <Page title="Recharge" theme="lav" back="/home" right={<Link href="/recharge/history" className="ib" aria-label="Historique de recharge" data-testid="link-recharge-history"><History size={22} /></Link>}>
-      <div style={{ position: 'relative', margin: '0 12px', borderRadius: 14, padding: '16px 20px', background: 'linear-gradient(135deg,#071538,#16397c 70%,#0a1a45)', color: '#fff', overflow: 'hidden' }}>
-        <img src={photo('oe-studio.jpg')} alt="Écouteurs open-ear à clip et étui" style={{ position: 'absolute', right: 0, bottom: 0, width: '45%', height: '100%', objectFit: 'cover', opacity: .55, maskImage: 'linear-gradient(90deg,transparent,#000)', WebkitMaskImage: 'linear-gradient(90deg,transparent,#000)' }} />
-        <div style={{ position: 'relative' }}><div style={{ fontSize: 26, color: '#b9c9ea', lineHeight: 1.3, maxWidth: 160 }}>Montant de recharge</div>
+      <div style={{ position: 'relative', margin: '0 12px', borderRadius: 14, background: 'linear-gradient(135deg,#071538,#16397c 70%,#0a1a45)', color: '#fff', overflow: 'hidden' }}>
+        <img src={photo('oe-recharge-couple.jpg')} alt="Deux personnes souriantes portant des casques audio sur fond bleu turquoise" style={{ display: 'block', width: '100%', height: 'clamp(170px,55vw,240px)', objectFit: 'cover', objectPosition: '50% 42%' }} data-testid="image-recharge" />
+        <div style={{ position: 'relative', padding: '16px 20px' }}><div style={{ fontSize: 26, color: '#b9c9ea', lineHeight: 1.3, maxWidth: 160 }}>Montant de recharge</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 28, borderBottom: '1px solid #fff9' }}><span style={{ fontSize: 22 }}>FCFA</span>
             <label htmlFor="amt" className="sr-only">Montant</label><input id="amt" inputMode="numeric" autoComplete="off" value={amt} onChange={(e) => setAmt(e.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="Saisir le montant" style={{ flex: 1, minWidth: 0, background: 'transparent', border: 0, color: '#fff', fontSize: 16, outline: 'none', padding: '8px 0' }} data-testid="input-amount" /></div></div>
       </div>

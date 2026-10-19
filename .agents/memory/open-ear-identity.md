@@ -5,6 +5,12 @@ description: Product naming, premium clip-on imagery, and surfaces excluded from
 
 The platform is named **Open-Ear** and the payment interface **Open-Ear Pay**. Other pages should use premium imagery of “Clip-On Open-Ear Earbuds”, without IVECO branding or its automotive visual identity.
 
+The Recharge page is an exception to the clip-on imagery rule: use the user's supplied turquoise photograph of two smiling people wearing over-ear headphones.
+
+**Why:** The user explicitly chose this image for Recharge after the general rebrand.
+
+**How to apply:** Keep this choice scoped to Recharge; do not propagate it to the payment steps, home, or notification.
+
 **Why:** The user explicitly requested this brand and imagery change.
 
 **How to apply:** Keep the home page and its notification unchanged under this rebrand request, including their existing images. Do not replace shared image files that those surfaces use. Preserve payment functionality and actual operator branding while changing the platform presentation.
