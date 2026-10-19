@@ -8,3 +8,9 @@ The platform is named **Open-Ear** and the payment interface **Open-Ear Pay**. O
 **Why:** The user explicitly requested this brand and imagery change.
 
 **How to apply:** Keep the home page and its notification unchanged under this rebrand request, including their existing images. Do not replace shared image files that those surfaces use. Preserve payment functionality and actual operator branding while changing the platform presentation.
+
+The two payment steps should share the user's navy/cyan/blue-neon reference, including its premium headphone imagery.
+
+**Why:** The user subsequently supplied this payment-specific visual reference and asked for consistency on the following payment step; it supersedes the earlier ivory/teal payment presentation.
+
+**How to apply:** Keep the real name Open-Ear Pay despite the generated reference's “Open-Far” lettering. Reproduce its visual styling with real responsive components, while retaining truthful manual-verification messaging rather than instant-processing or round-the-clock support claims.

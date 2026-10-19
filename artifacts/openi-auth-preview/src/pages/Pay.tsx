@@ -23,6 +23,10 @@ function Assurances() {
     <li><Support /><span><strong>Référence requise</strong><small>Celle de votre transfert réel</small></span></li>
   </ul>;
 }
+const Wave = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" /></svg>;
+function Top({ sub }: { sub: string }) {
+  return <section className="oep-top" aria-label="Open-Ear Pay"><div className="oep-top-brand"><span className="oep-mark"><Wave /></span><div><p className="oep-top-name">Open-Ear <em>Pay</em></p><p className="oep-top-sub">{sub}</p></div></div><img className="oep-top-img" src={`${BASE}photos/oe-pay-neon.jpg`} alt="Casque audio premium aux lumières bleues" /></section>;
+}
 const Logo = ({ r }: { r: Resource }) => {
   const n = norm(str(r.data.operator)); const u = str(r.data.logo);
   const src = /^https:\/\//.test(u) ? u : n.includes('mtn') ? `${BASE}pay/mtn-logo.png` : n.includes('moov') ? `${BASE}pay/moov-africa-logo.png` : '';
@@ -62,21 +66,21 @@ export function ChooseOperator() {
     <div className="oep deposit-page deposit-page--operator">
       <main className="oep-page">
         <Link className="oep-back" href="/recharge" aria-label="Retour à la recharge" data-testid="link-back"><Back /></Link>
-        <section className="oep-hero" aria-label="Open-Ear Pay"><img src={`${BASE}photos/oe-studio.jpg`} alt="Écouteurs open-ear à clip noirs et leur étui" /></section>
+        <Top sub="Paiement manuel vérifié" />
+        <Assurances />
         <section className="deposit-card" aria-labelledby="deposit-title">
           <div className="deposit-content">
             <header className="deposit-card-header">
-              <h1 className="deposit-brand" id="deposit-title"><span>Open-Ear</span> <em>Pay</em></h1>
+              <span className="oep-mark oep-mark--sm"><Wave /></span><h1 className="deposit-brand" id="deposit-title"><span>Open-Ear</span> <em>Pay</em><small>Votre musique, notre priorité</small></h1>
               <div className="deposit-heading-tools"><span className="deposit-timer" aria-label="Temps restant" data-testid="text-timer">{clock}</span></div>
               <Link className="deposit-close" href="/recharge" aria-label="Fermer">×</Link>
             </header>
             <div className="deposit-body">
-              <Assurances />
               <div className="deposit-amount-bar"><span className="deposit-amount-label">Montant du paiement</span><strong className="deposit-amount-value" data-testid="text-amount">{fcfa(draft.amount)}</strong></div>
               <h2 className="deposit-section-title">Veuillez sélectionner un mode de paiement</h2>
               {q.isLoading && <div className="skel" style={{ height: 80 }} />}
               {q.isError && <p className="deposit-form-status" role="alert">Canaux indisponibles : {errMsg(q.error)} <button type="button" onClick={() => q.refetch()} data-testid="button-retry">Réessayer</button></p>}
-              {q.isSuccess && list.length === 0 && <p className="deposit-form-status" role="alert" data-testid="status-no-channel">Aucun opérateur n'est configuré pour votre pays pour le moment.</p>}
+              {q.isSuccess && list.length === 0 && <p className="deposit-form-status deposit-channel-empty" role="alert" data-testid="status-no-channel">Aucun opérateur n'est configuré pour votre pays pour le moment.</p>}
               <div className="deposit-operator-set"><div className="deposit-operator-options" role="group" aria-label="Opérateur de paiement">
                 {list.map((r) => <div key={r.id} className="deposit-operator-choice"><Logo r={r} />
                   <button type="button" className="deposit-operator" aria-pressed={chosen?.id === r.id} onClick={() => setSel(r.id)} data-testid={`operator-${r.id}`}><span className="deposit-operator-name">{str(r.data.operator)}</span><span className="deposit-check" aria-hidden="true">✓</span></button></div>)}
@@ -128,7 +132,7 @@ export function DepositConfirmation() {
     });
   };
   return wrap(<>
-    <section className="oep-hero oep-hero--short" aria-label="Open-Ear Pay"><img src={`${BASE}photos/oe-dark.jpg`} alt="Écouteurs open-ear à clip sculptés sur fond graphite" /><span className="oep-hero-brand">Open-Ear <em>Pay</em></span></section>
+    <Top sub="Instructions de paiement manuel" />
     <section className="deposit-card"><div className="deposit-content">
       <header className="deposit-confirmation-header">
         <div className="signature-operator"><span className="signature-operator-logo"><Logo r={ch} /></span><strong className="deposit-selected-operator">{str(ch.data.operator)}</strong></div>
