@@ -114,7 +114,7 @@ p{margin:0 0 8px}
 .hdr h1{text-align:left;font-weight:400;font-size:17px}
 .tk .en{font-family:inherit}.page.dark .tk>div:first-child{color:#fff}
 /* compact auth group */
-.auth .in{justify-content:flex-start;padding-top:clamp(28px,11dvh,110px)}
+.auth .in{justify-content:center;padding-top:clamp(16px,4dvh,40px);padding-bottom:calc(clamp(16px,4dvh,40px) + env(safe-area-inset-bottom))}
 .auth h1{margin:0 0 clamp(12px,2.5dvh,22px);padding-bottom:0}
 .auth form{margin:0}
 .rules-tbl{width:100%;border-collapse:collapse;font-size:clamp(5px,1.5vw,7.2px);line-height:1.75;background:#eef3fb;color:#1b3a6b;white-space:nowrap}
@@ -122,3 +122,15 @@ p{margin:0 0 8px}
 .rules-tbl .vp{display:inline-block;color:#fff;border-radius:2px;padding:1px 3px;font-weight:700;font-size:inherit;background:#8a4fd0}
 .page.cen .hdr h1{flex:1;text-align:center}
 .page,.shell{overflow-x:clip}
+
+.ab{background:#fbf9f7;color:#1c1c1e;padding:6px 20px 28px;font-family:'Segoe UI','Helvetica Neue',system-ui,sans-serif}
+.ab section{padding:26px 0 30px;border-top:1px solid #ebe7e2}.ab section:first-child{border-top:0}
+.ab .about-overline{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#6b6b70;margin-bottom:10px}
+.ab .about-overline b{color:#c8202a}.ab .about-overline i{width:1px;height:14px;background:#cfcac4}
+.ab h2{font-family:'Arial Narrow','Helvetica Neue',sans-serif;font-stretch:condensed;font-size:clamp(30px,9.2vw,40px);line-height:1.08;font-weight:800;margin:0 0 18px;letter-spacing:-.025em;color:#1d1d20}
+.ab h2 em{font-style:normal;color:#c8202a}
+.ab figure{margin:20px 0;background:#eeece9}
+.ab figure img{display:block;width:76%;margin:0 auto;aspect-ratio:4/3;object-fit:cover;max-width:100%}
+.ab figcaption{padding:10px 12px;font-size:12px;color:#77767a;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.ab figcaption b{color:#c8202a;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.ab p{font-size:16px;line-height:1.85;color:#38383c;margin:0 0 20px}

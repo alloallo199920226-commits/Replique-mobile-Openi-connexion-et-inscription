@@ -14,3 +14,9 @@ The user reiterated: “Je ne veux plus voir les écrits ou notifications de dé
 **Why:** Technical explanations and disabled-feature notices had replaced the referenced client pages, even after a real backend existed.
 
 **How to apply:** Keep setup instructions and implementation details in administration/documentation, not in client-page banners or fake notifications. Client feedback must describe actual operations and errors. Never replace the removed notices with false success, invented balances, or financial promises unsupported by the backend.
+
+The authentication title and form must stay together as a vertically centered group, not at the top of the screen, with a compact gap between them.
+
+**Why:** The user clarified: “ça doit être centré au centre pas en haut” after the earlier spacing correction moved the whole group upward.
+
+**How to apply:** Preserve that alignment when restyling login and registration; allow natural scrolling when a small viewport, keyboard or validation errors make the group taller than the available space.

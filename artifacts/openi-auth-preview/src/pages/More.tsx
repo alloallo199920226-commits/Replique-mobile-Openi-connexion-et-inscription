@@ -1,11 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getGetAccountQueryKey, useRedeemGift, useGetTeam, useChangePassword, useCreateWallet, useDeleteWallet, useGetProducts, useGetWallets, getGetWalletsQueryKey, type Activity } from '@workspace/api-client-react';
+import { getGetAccountQueryKey, getGetProductsQueryKey, useRedeemGift, useGetTeam, useChangePassword, useCreateWallet, useDeleteWallet, useGetProducts, useGetWallets, getGetWalletsQueryKey, type Activity } from '@workspace/api-client-react';
 import { Send, ChevronRight } from 'lucide-react';
 import { ErrorBox, Loading, Page, photo } from '../lib/ui';
 import { apiGet, dt, errMsg, fcfa, str } from '../lib/api';
-import { useAccount, useConfig, useSession } from '../lib/session';
+import { useAccount, useConfig } from '../lib/session';
 
 const useSite = () => useConfig().data?.site ?? {};
 const lines = (t?: string) => (t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
@@ -180,32 +180,49 @@ export function Gift() {
       <div style={{ padding: '16px 40px 0' }}><button className="btn full" disabled={mut.isPending} style={{ fontSize: 20, minHeight: 46 }} data-testid="button-confirm">{mut.isPending ? 'Envoi…' : 'Confirmer'}</button></div>
     </form></Page>);
 }
+type Sec = { n: string; label: string; a: string; b: string; img: string; pos: string; cap: [string, string]; before: string[]; after: string[] };
+const SECTIONS: Sec[] = [
+  { n: '01', label: "L'esprit du grand départ", a: 'Un son fait pour écouter', b: 'plus loin.', img: 'sport.png', pos: '50% 25%', cap: ['Horizon', "L'oreille reste ouverte, l'élan continue."],
+    before: ["Il y a des casques qu'on oublie et d'autres qui donnent envie de sortir. Shokz s'inscrit dans cette énergie : une technologie audio à oreilles libres (open-ear), pensée pour accompagner chaque séance sans couper du monde."],
+    after: ["Écouter sa musique tout en gardant l'oreille sur ce qui se passe autour de soi : c'est l'idée simple qui guide l'univers Openi, entre sport, mouvement et envie de progresser, un jour après l'autre."] },
+  { n: '02', label: 'Un confort qui se fait oublier', a: 'Un casque léger,', b: 'sans détour.', img: 'product.jpg', pos: '50% 50%', cap: ['Présence', 'Une ligne reconnaissable, un port discret.'],
+    before: [],
+    after: ["L'audio à oreilles libres ne se loge pas dans le conduit auditif. Le son est diffusé près de l'oreille, ce qui laisse passer les bruits de l'environnement et rend le port plus naturel pendant l'effort.", "Cette discrétion change la façon d'écouter : on enchaîne les kilomètres, les morceaux et les séances sans y penser, avec la sensation d'un équipement qui suit le rythme au lieu de le ralentir."] },
+  { n: '03', label: 'Le sentier en grand', a: "L'élan des longues sorties,", b: 'pas à pas.', img: 'trail.jpg', pos: '50% 50%', cap: ['Distance', 'Chaque horizon appelle le suivant.'],
+    before: ["Les longues sorties ont leur propre langage : les kilomètres qui défilent, les paysages qui changent et le cap que l'on garde en tête. Sur un sentier, entendre le vent, les pas et les autres usagers fait partie de l'expérience."],
+    after: ["On aime cette image de mouvement franche et généreuse : une musique qui accompagne sans isoler, et un souffle qui reste en lien avec le terrain. Tout commence par un départ ; la régularité, elle, se construit au fil du trajet."] },
+  { n: '04', label: 'Au cœur du quotidien', a: "La force de l'", b: 'habitude.', img: 'cycling.jpg', pos: '50% 50%', cap: ['Engagement', "Concret, de l'énergie, du mouvement."],
+    before: [],
+    after: ["À vélo, en ville ou en salle, les journées ne se ressemblent pas. Rester attentif à la circulation tout en profitant de ses morceaux fait partie de ce que l'audio open-ear met en avant.", "Openi réunit votre compte, vos produits et votre équipe au même endroit, avec un règlement et un service client à portée de main. Consultez-les à tout moment pour avancer en confiance."] },
+];
 export function About() {
   const t = lines(useSite().about_text);
-  return (<Page title="À propos de nous"><div className="sec"><img src={photo('woman.png')} alt="" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', objectPosition: '50% 30%', borderRadius: 14 }} />
-    <div style={{ marginTop: 12 }} data-testid="text-about">{t.length ? t.map((l, i) => <p key={i}>{l}</p>) : <p>Shokz est une marque mondiale d'électronique grand public spécialisée dans la technologie audio à oreilles libres (open-ear).</p>}</div></div></Page>);
+  return (<Page title="À propos de nous"><div className="ab" data-testid="text-about">
+    {t.length > 0 ? <div style={{ paddingTop: 12 }}>{t.map((l, i) => <p key={i}>{l}</p>)}</div>
+      : SECTIONS.map((s) => <section key={s.n}>
+        <div className="about-overline">{s.n === '01' ? <b>OPENI</b> : <span>{s.n}</span>}<i /><span>{s.label}</span></div>
+        <h2>{s.a} <em>{s.b}</em></h2>
+        {s.before.map((x, i) => <p key={i}>{x}</p>)}
+        <figure><img src={photo(s.img)} alt="" style={{ objectPosition: s.pos }} /><figcaption><b>{s.n} / {s.cap[0]}</b><span>{s.cap[1]}</span></figcaption></figure>
+        {s.after.map((x, i) => <p key={i}>{x}</p>)}</section>)}
+  </div></Page>);
 }
 export function Download() {
   const u = https(useSite().app_url);
   return (<Page title="Télécharger l'app"><div className="sec card">{u ? <a href={u} target="_blank" rel="noopener noreferrer" className="btn full" data-testid="link-app">Télécharger</a> : <p data-testid="text-no-apk">Le téléchargement n'est pas disponible pour le moment.</p>}<Link href="/home" className="btn full wh" style={{ marginTop: 10 }}>Retour à l'accueil</Link></div></Page>);
 }
 export function Products() {
-  const q = useGetProducts();
-  const acct = useSession().account;
-  const vip = acct?.vip || [];
+  const q = useGetProducts({ query: { staleTime: 30_000, refetchOnMount: 'always', queryKey: getGetProductsQueryKey() } });
   return (<Page title="Produit" nav back="/home">
     <div className="sec" style={{ display: 'grid', gap: 10 }}>
       <Link href="/products/active" className="btn full" data-testid="link-active-products">Mes produits achetés</Link>
-      <h3 style={{ margin: 0 }}>Mon VIP gratuit</h3>
-      {vip.length === 0 ? <p style={{ margin: 0, color: '#666', fontSize: 14 }} data-testid="text-no-vip">Aucun VIP gratuit attribué.</p>
-        : vip.map((v, i) => { const sn = (v.snapshot || v.product || v) as Record<string, unknown>; return <div key={i} className="card" data-testid={`vip-${i}`}><b>{str(sn.name) || 'VIP'}</b><div style={{ fontSize: 13, color: '#666' }}>{v.expires_at ? `Expire le ${dt(String(v.expires_at))}` : ''}</div></div>; })}
       <h3 style={{ margin: '8px 0 0' }}>Produits</h3>
       {q.isLoading && <Loading />}
       {q.isError && <ErrorBox text={`Produits indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
       {q.isSuccess && q.data.filter((p) => p.active).length === 0 && <p style={{ color: '#666', fontSize: 14 }} data-testid="text-no-products">Aucun produit n'est configuré pour le moment.</p>}
-      {q.data?.filter((p) => p.active).map((p) => <div key={p.id} className="card" style={{ display: 'flex', gap: 12, alignItems: 'center' }} data-testid={`product-${p.id}`}>
+      {q.data?.filter((p) => p.active).sort((x, y) => Number(x.data.price) - Number(y.data.price)).map((p) => <div key={p.id} className="card" style={{ display: 'flex', gap: 12, alignItems: 'center' }} data-testid={`product-${p.id}`}>
         <img src={photo('product.jpg')} alt="" style={{ width: 76, height: 76, objectFit: 'cover', borderRadius: 10 }} />
-        <div style={{ flex: 1, fontSize: 13 }}><b style={{ fontSize: 15 }}>{str(p.data.name)}</b><div>{fcfa(Number(p.data.price))}</div><div style={{ color: '#6b7280' }}>{str(p.data.duration_days)} jours</div></div>
+        <div style={{ flex: 1, minWidth: 0, fontSize: 13, overflowWrap: 'anywhere' }}><b style={{ fontSize: 15 }}>{str(p.data.name)}</b><div>{fcfa(Number(p.data.price))}</div><div style={{ color: '#6b7280' }}>{str(p.data.duration_days)} jours</div></div>
         <button className="btn" style={{ minHeight: 36, padding: '0 14px', fontSize: 14 }} disabled data-testid={`button-detail-${p.id}`}>Acheter</button></div>)}
     </div></Page>);
 }

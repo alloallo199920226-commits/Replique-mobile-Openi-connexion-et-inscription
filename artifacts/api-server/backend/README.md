@@ -27,7 +27,7 @@ commune), `sonarapay.py` (transport et suivi durable), `admin.py` (console),
 | Dépôts manuels Togo/Côte d'Ivoire | Code actif, accès admin configuré et confirmation des fonds requis |
 | SonaraPay Bénin | Préparé et testé avec transport simulé ; **non actif sans clé et contrat officiel** |
 | Console indépendante | Construite ; **inaccessible sans secret administratif valide** |
-| Produits, canaux, annonces, cadeaux | Configuration administrative active, aucune donnée fictive préchargée |
+| Produits, canaux, annonces, cadeaux | Configuration administrative active ; trois produits VIP ajoutés à la demande du propriétaire, aucun achat fictif |
 | VIP gratuit, instantané, expiration, révocation | Actif en administration, aucun achat/dépôt/revenu |
 | Portefeuilles TOGOCEL togolais | Ajout/liste/suppression actifs ; aucun paiement sortant |
 | Retraits, achats clients, revenus VIP | Non activés |
@@ -322,7 +322,12 @@ et l'enregistrement du suivi avec annulation atomique.
 2. Adaptateur SDK SonaraPay volontairement bloqué jusqu'au guide officiel et à
    la clé. Aucun paiement réel confirmé dans ce projet pendant le développement.
 3. Console à activer par secret ; aucun mot de passe par défaut.
-4. Pas de produits/canaux/annonces/cadeaux arbitrairement préchargés.
+4. Pas de canaux/annonces/cadeaux arbitrairement préchargés. Le catalogue de
+   développement contient les produits demandés VIP3, VIP4 et VIP5 : prix
+   respectifs de 15 000, 30 000 et 65 000 FCFA, durée de 150 jours issue de la
+   référence. Ils restent modifiables dans la console ; aucun revenu automatique
+   ni achat n'est activé par leur présence. Cet ajout de données en développement
+   ne remplit pas automatiquement un catalogue de production distinct.
 5. Modification du mot de passe active ; aucune récupération de mot de passe.
 6. Les pages clientes ne montrent plus de textes pédagogiques de démonstration.
    Aucune fonction non raccordée ne doit néanmoins simuler une écriture ou un succès.
