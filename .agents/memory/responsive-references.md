@@ -26,3 +26,9 @@ Show the notification on every arrival at the home page, including after success
 **Why:** The user explicitly requested this repeated display with the blue-neon SHOKZ reference, superseding the previous home-without-popup presentation.
 
 **How to apply:** Do not restore a once-per-session or once-per-account dismissal. Closing the dialog must dismiss it for the current visit, not cause an immediate reopening.
+
+The notification must be compact, with smaller width and text, and show all content without scrolling; its three bottom buttons must remain stationary.
+
+**Why:** The user rejected the large scrolling notification and expressly requested that all content fit without scrolling.
+
+**How to apply:** Preserve this compact presentation when updating the notification. Keep the contact and acceptance controls separate from the height-fitted content, and do not reintroduce a scrollable modal.

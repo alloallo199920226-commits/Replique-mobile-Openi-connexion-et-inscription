@@ -1,4 +1,5 @@
 import { Link } from 'wouter';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Bell, CircleCheck, Gift, X } from 'lucide-react';
 import { FaWhatsapp, FaTelegramPlane } from 'react-icons/fa';
 import { useGetAnnouncements } from '@workspace/api-client-react';
@@ -23,16 +24,46 @@ function Cta({ href, cls, icon, label, id }: { href: string; cls: string; icon: 
 }
 
 export default function HomeNotification({ onClose }: { onClose: () => void }) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ scale: 1, height: undefined as number | undefined });
   const { data: cfg } = useConfig();
   const site = (cfg?.site || {}) as Record<string, unknown>;
   const wa = https(site.whatsapp_url);
   const tg = https(site.telegram_channel_url) || https(site.telegram_group_url);
   const ann = useGetAnnouncements();
   const list = (ann.data || []).map((x) => ({ id: String(x.id), title: String(x.data?.title ?? '').trim(), body: String(x.data?.body ?? '').trim() })).filter((x) => x.title || x.body);
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    const footer = footerRef.current;
+    if (!content || !footer) return;
+    const measure = () => {
+      const overlay = content.closest('.shokz-notification');
+      const style = overlay ? getComputedStyle(overlay) : null;
+      const margins = style ? parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) : 32;
+      const height = Math.ceil(content.scrollHeight);
+      const available = Math.max(1, (window.visualViewport?.height ?? window.innerHeight) - margins - footer.offsetHeight - 4);
+      const scale = height ? Math.min(1, available / height) : 1;
+      const fittedHeight = height * scale;
+      setFit((old) => Math.abs(old.scale - scale) < 0.001 && old.height === fittedHeight ? old : { scale, height: fittedHeight });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(content);
+    observer.observe(footer);
+    window.visualViewport?.addEventListener('resize', measure);
+    window.addEventListener('resize', measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      window.visualViewport?.removeEventListener('resize', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
   return (
     <Modal className="shokz-notification" label="Notifications SHOKZ" onClose={onClose}>
       <button type="button" className="sn-x" onClick={onClose} aria-label="Fermer" data-testid="button-close-notification"><X size={18} /></button>
-      <div className="sn-scroll">
+      <div className="sn-fit-viewport" style={{ height: fit.height }}>
+        <div ref={contentRef} className="sn-fit-content" style={{ transform: `scale(${fit.scale})` }}>
         <header className="sn-head">
           <div className="sn-medal"><Bell size={34} fill="currentColor" aria-hidden /></div>
           <h2 className="sn-title">NOTIFY</h2>
@@ -51,12 +82,15 @@ export default function HomeNotification({ onClose }: { onClose: () => void }) {
               <p>{a.title && <b>{a.title}</b>}{a.title && a.body ? ' ' : ''}{a.body}</p>
             </section>
           ))}
+        </div>
+        </div>
+      </div>
+      <div className="sn-footer" ref={footerRef}>
           <div className="sn-row">
             <Cta href={wa} cls="wa" icon={<FaWhatsapp size={34} aria-hidden />} label="WhatsApp" id="link-whatsapp" />
             <Cta href={tg} cls="tg" icon={<FaTelegramPlane size={32} aria-hidden />} label="Telegram" id="link-telegram" />
           </div>
           <button type="button" className="sn-ok" onClick={onClose} data-testid="button-accept-notification"><CircleCheck size={26} aria-hidden />D’accord !</button>
-        </div>
       </div>
     </Modal>
   );
