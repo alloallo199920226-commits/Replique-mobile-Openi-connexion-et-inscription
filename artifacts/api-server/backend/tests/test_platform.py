@@ -201,12 +201,15 @@ class PlatformTests(TestCase):
             self.assertEqual(balance(conn, account["id"]), 2300)
 
     def test_settings_publish_and_url_validation(self):
-        body = {"active": True, "data": {"about_text": "Notre entreprise", "support_url": "https://example.com/support"}}
+        body = {"active": True, "data": {"about_text": "Notre entreprise", "support_url": "https://example.com/support", "whatsapp_url": "https://wa.me/22800000000"}}
         self.assertEqual(self.req("POST", "/admin/resources/settings", body).status_code, 401)
         admin = self.admin()
         resource = self.req("POST", "/admin/resources/settings", body, client=admin)
         self.assertEqual(resource.status_code, 201, resource.json)
         self.assertEqual(self.req("GET", "/config").json["site"]["about_text"], "Notre entreprise")
+        self.assertEqual(self.req("GET", "/config").json["site"]["whatsapp_url"], body["data"]["whatsapp_url"])
+        invalid_whatsapp = {"active": True, "data": {"whatsapp_url": "javascript:alert(1)"}}
+        self.assertEqual(self.req("PATCH", f"/admin/resources/settings/{resource.json['id']}", invalid_whatsapp, client=admin).status_code, 400)
         bad = {"active": True, "data": {"support_url": "javascript:alert(1)"}}
         self.assertEqual(self.req("PATCH", f"/admin/resources/settings/{resource.json['id']}", bad, client=admin).status_code, 400)
         body["active"] = False

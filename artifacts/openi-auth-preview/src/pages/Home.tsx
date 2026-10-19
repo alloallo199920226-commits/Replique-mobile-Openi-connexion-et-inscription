@@ -1,43 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import './home.css';
-import { Send } from 'lucide-react';
-import { useGetAnnouncements, useGetProducts, getGetProductsQueryKey } from '@workspace/api-client-react';
+import { useGetProducts, getGetProductsQueryKey } from '@workspace/api-client-react';
 import { Link, useLocation } from 'wouter';
 import { Wallet, Banknote, Headset, CalendarCheck, Search, ArrowRight, Leaf, Ear, ShieldCheck, BatteryCharging, House, LayoutGrid, Users, User, X } from 'lucide-react';
-import { Modal, photo, useTitle } from '../lib/ui';
-import { errMsg, str } from '../lib/api';
-import { useConfig } from '../lib/session';
-import { defaultRules } from './More';
+import { photo, useTitle } from '../lib/ui';
+import { str } from '../lib/api';
+import HomeNotification from '../components/HomeNotification';
 
-const https = (u?: string) => (u && /^https:\/\//.test(u) ? u : '');
-function NotifyModal({ onClose }: { onClose: () => void }) {
-  const q = useGetAnnouncements();
-  const cfg = useConfig().data;
-  const tg = https(cfg?.site?.telegram_channel_url);
-  const list = (q.data || []).filter((x) => x.data.title || x.data.body);
-  const rules = defaultRules(cfg?.bonus ?? 2300, cfg?.rates ?? [40, 2, 1]);
-  return (
-    <Modal onClose={onClose} label="Notifications">
-      <div className="notify-top" aria-hidden><span>NOTIFY</span></div>
-      <div className="notify-medal" aria-hidden><b>SHOKZ</b></div>
-      <div className="body" tabIndex={0} aria-label="Annonces" style={{ paddingTop: 34 }} data-testid="notify-body">
-        {q.isError && <p className="err" role="alert" style={{ margin: 0 }}>Annonces indisponibles : {errMsg(q.error)}</p>}
-        {list.map((x) => <div key={x.id} style={{ marginBottom: 14 }} data-testid={`announcement-${x.id}`}><b>{str(x.data.title)}</b>{str(x.data.body).split(/\n+/).map((l, i) => <p key={i} style={{ margin: '4px 0 0' }}>{l}</p>)}</div>)}
-        <p style={{ margin: '0 0 10px' }} data-testid="text-rules-intro">Rechargez, achetez un produit puis retirez vos gains (minimum 2 200 FCFA, frais de 22 %).</p>
-        {rules.map((l, i) => <p key={i} style={{ margin: '0 0 10px' }}>{l}</p>)}
-      </div>
-      {tg && <a href={tg} target="_blank" rel="noopener noreferrer" className="notify-tg" data-testid="link-notify-telegram"><Send size={22} /><span>Cliquez pour rejoindre le canal Telegram officiel &gt;</span></a>}
-      <div style={{ padding: '8px 16px 16px', display: 'grid', placeItems: 'center' }}><button className="btn" style={{ minWidth: 160 }} onClick={onClose} autoFocus data-testid="button-ok">OK</button></div>
-    </Modal>
-  );
-}
-function HomeNav() {
+function HomeNav({ onHome }: { onHome: () => void }) {
   const [loc] = useLocation();
   const items = [['/home', 'Accueil', House], ['/products', 'Produit', LayoutGrid], ['/team', 'Équipe', Users], ['/my', 'Moi', User]] as const;
   return (
     <nav className="ss-nav" aria-label="Navigation principale">
       {items.map(([h, l, I]) => { const on = h === '/home' ? (loc === '/' || loc === '/home') : loc.startsWith(h);
-        return <Link key={h} href={h} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} data-testid={`nav-${l}`}><I size={24} strokeWidth={1.6} /><span>{l}</span></Link>; })}
+        return <Link key={h} href={h} onClick={h === '/home' ? onHome : undefined} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} data-testid={`nav-${l}`}><I size={24} strokeWidth={1.6} /><span>{l}</span></Link>; })}
     </nav>
   );
 }
@@ -72,16 +48,16 @@ function Search_() {
 }
 export default function Home({ notif = false }: { notif?: boolean }) {
   useTitle(notif ? 'Notifications' : 'Accueil');
-  const [, navigate] = useLocation();
-  const [open, setOpen] = useState(notif);
-  useEffect(() => { if (notif) setOpen(true); }, [notif]);
-  const close = () => { setOpen(false); if (notif) navigate('/home'); };
+  const [location] = useLocation();
+  const [open, setOpen] = useState(true);
+  useEffect(() => { setOpen(true); }, [location, notif]);
+  const close = () => setOpen(false);
   const feats = [[Leaf, 'Légers', 'et confortables'], [Ear, 'Ouverture', "sur l'environnement"], [ShieldCheck, 'Maintien sûr', 'et stable'], [BatteryCharging, 'Autonomie', 'longue durée']] as const;
   return (
     <div className="page ss-home">
-      {open && <NotifyModal onClose={close} />}
+      {open && <HomeNotification onClose={close} />}
       <header className="ss-top">
-        <Link href="/home" className="ss-brand" data-testid="link-brand">
+        <Link href="/home" onClick={() => setOpen(true)} className="ss-brand" data-testid="link-brand">
           <svg width="46" height="40" viewBox="0 0 46 40" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 21h8l4-14 6 28 5-34 5 26 3-9 3 3h8" /></svg>
           <span><b>SportSound</b><small>Bougez. Écoutez. Vivez.</small></span>
         </Link>
@@ -107,7 +83,7 @@ export default function Home({ notif = false }: { notif?: boolean }) {
         <article className="b"><img src={photo('ss-man.jpg')} alt="" /><div><h3>Clip-On Open-Ear</h3><p>Confort | Sécurité | Performance</p><Link href="/products" className="ss-btn s" data-testid="link-discover">Découvrir</Link></div></article>
         <article className="c"><img src={photo('ss-product.jpg')} alt="" /><div><h3>Design moderne et élégant</h3><p>Une technologie avancée pour une expérience unique.</p><Link href="/about" className="ss-btn s" data-testid="link-about">En savoir plus</Link></div></article>
       </div>
-      <HomeNav />
+      <HomeNav onHome={() => setOpen(true)} />
     </div>
   );
 }

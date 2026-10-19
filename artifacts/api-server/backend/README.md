@@ -344,6 +344,6 @@ et l'enregistrement du suivi avec annulation atomique.
   verrouillé, référence financière unique par cadeau et compte, aucune commission.
 - `GET /api/announcements` : annonces actives et publiées seulement, session client requise.
 - Ressource administrative `settings` : liens HTTPS `support_url`,
-  `telegram_group_url`, `telegram_channel_url`, `app_url`, `service_image_url` ;
+  `whatsapp_url`, `telegram_group_url`, `telegram_channel_url`, `app_url`, `service_image_url` ;
   textes bruts `about_text`, `rules_text`, `support_hours`. Le dernier réglage
   actif alimente le champ `site` de `/api/config`, sans rendu HTML arbitraire.

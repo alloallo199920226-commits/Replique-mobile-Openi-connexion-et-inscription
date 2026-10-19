@@ -20,3 +20,9 @@ The authentication title and form must stay together as a vertically centered gr
 **Why:** The user clarified: “ça doit être centré au centre pas en haut” after the earlier spacing correction moved the whole group upward.
 
 **How to apply:** Preserve that alignment when restyling login and registration; allow natural scrolling when a small viewport, keyboard or validation errors make the group taller than the available space.
+
+Show the notification on every arrival at the home page, including after successful registration and login.
+
+**Why:** The user explicitly requested this repeated display with the blue-neon SHOKZ reference, superseding the previous home-without-popup presentation.
+
+**How to apply:** Do not restore a once-per-session or once-per-account dismissal. Closing the dialog must dismiss it for the current visit, not cause an immediate reopening.

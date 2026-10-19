@@ -45,7 +45,7 @@ export function BottomNav() {
 }
 export const BellBtn = ({ onClick }: { onClick: () => void }) => <button className="ib" onClick={onClick} aria-label="Notifications" data-testid="button-bell"><Bell size={22} /></button>;
 
-export function Modal({ onClose, label, children }: { onClose: () => void; label: string; children: ReactNode }) {
+export function Modal({ onClose, label, children, className = '' }: { onClose: () => void; label: string; children: ReactNode; className?: string }) {
   const dialog = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -67,7 +67,7 @@ export function Modal({ onClose, label, children }: { onClose: () => void; label
     return () => { document.removeEventListener('keydown', k); document.body.style.overflow = previousOverflow; if (prev?.isConnected) prev.focus(); };
   }, []);
   return (
-    <div className="ov" onClick={onClose} data-testid="overlay">
+    <div className={`ov ${className}`} onClick={onClose} data-testid="overlay">
       <div ref={dialog} tabIndex={-1} className="dlg" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>{children}</div>
     </div>
   );

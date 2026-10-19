@@ -130,7 +130,7 @@ def resource_data(kind, data):
     require(isinstance(data, dict), "Données de ressource invalides.")
     if kind == "settings":
         result = {}
-        for name in ("support_url", "telegram_group_url", "telegram_channel_url", "app_url", "service_image_url"):
+        for name in ("support_url", "whatsapp_url", "telegram_group_url", "telegram_channel_url", "app_url", "service_image_url"):
             value = data.get(name, "")
             require(isinstance(value, str) and (not value or re.fullmatch(r"https://[^\s]{1,500}", value)),
                     "Lien HTTPS requis.")
