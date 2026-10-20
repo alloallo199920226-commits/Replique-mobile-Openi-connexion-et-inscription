@@ -2,14 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import './home.css';
 import { useGetProducts, getGetProductsQueryKey } from '@workspace/api-client-react';
 import { Link, useLocation } from 'wouter';
-import { Wallet, Banknote, Headset, CalendarCheck, Search, ArrowRight, Leaf, Ear, ShieldCheck, BatteryCharging, House, LayoutGrid, Users, User, X } from 'lucide-react';
+import { Wallet, Banknote, Headset, CalendarCheck, Search, ArrowRight, Leaf, Ear, ShieldCheck, BatteryCharging, House, ShoppingCart, Users, User, X } from 'lucide-react';
 import { photo, useTitle } from '../lib/ui';
 import { str } from '../lib/api';
 import HomeNotification from '../components/HomeNotification';
 
 function HomeNav({ onHome }: { onHome: () => void }) {
   const [loc] = useLocation();
-  const items = [['/home', 'Accueil', House], ['/products', 'Produit', LayoutGrid], ['/team', 'Équipe', Users], ['/my', 'Moi', User]] as const;
+  const items = [['/home', 'Accueil', House], ['/products', 'Produit', ShoppingCart], ['/team', 'Équipe', Users], ['/my', 'Moi', User]] as const;
   return (
     <nav className="ss-nav" aria-label="Navigation principale">
       {items.map(([h, l, I]) => { const on = h === '/home' ? (loc === '/' || loc === '/home') : loc.startsWith(h);

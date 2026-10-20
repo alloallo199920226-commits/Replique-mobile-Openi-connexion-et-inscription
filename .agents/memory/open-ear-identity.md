@@ -38,3 +38,9 @@ Browser page titles must use the spelling **Openi Ear**, with a hyphen separator
 **Why:** The user explicitly supplied this spelling and format for page titles after the general Open-Ear naming decision.
 
 **How to apply:** Apply this to every page title, including administration. This title-specific request does not itself rename the visible platform or payment branding throughout the interface.
+
+The home-page rebrand exclusion does not exclude explicitly requested navigation changes.
+
+**Why:** The user pointed out that the requested product/cart icon had been changed elsewhere but missed on home.
+
+**How to apply:** Include the home navigation when the user asks for navigation-wide icon changes, while preserving unrelated home artwork and layout.
