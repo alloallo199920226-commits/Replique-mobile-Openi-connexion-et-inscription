@@ -598,9 +598,9 @@ class PlatformTests(TestCase):
         self.register(client=other)
         self.assertEqual(self.req("GET", "/attendance", client=other).json["total"], 0)
 
-    def test_task_referral_and_team_volume_unique_not_signup_or_deposit(self):
+    def test_task_referral_claim_unique_not_signup_or_deposit(self):
         sponsor = self.register()
-        product = self.product_fixture(price=100000, name="Reference investment", daily=0)
+        product = self.product_fixture(price=100000, name="VIP1 Openi Ear", daily=0)
         children = []
         for _ in range(3):
             c = app.test_client()
@@ -613,9 +613,13 @@ class PlatformTests(TestCase):
                 admin_adjust(conn, "isolated-test", child["id"], 100000, "credit", uid())
             self.assertEqual(self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()}, client=c).status_code, 200)
         tasks = self.req("GET", "/tasks").json
-        self.assertEqual(tasks["total"], 1200)  # 3 investors=800, team300000=400, each once.
-        self.assertEqual(self.req("GET", "/tasks").json["total"], 1200)
-        self.assertEqual(self.req("GET", "/me").json["balance"], 3500)
+        self.assertEqual(tasks["total"], 0)  # Eligible, but no automatic credit.
+        self.assertEqual(tasks["items"][0]["current"], 3)
+        self.assertFalse(any(t["id"].startswith("team-") for t in tasks["items"]))
+        self.assertEqual(self.req("POST", "/tasks/investors-3/claim").json["total"], 1000)
+        self.assertEqual(self.req("POST", "/tasks/investors-3/claim").json["total"], 1000)
+        self.assertEqual(self.req("POST", "/tasks/investors-10/claim").status_code, 409)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 3300)
         self.assertEqual(self.req("GET", "/team").json["commissions"], 0)
 
     def test_product_task_once_despite_multiple_purchases(self):
@@ -623,8 +627,68 @@ class PlatformTests(TestCase):
         product = self.product_fixture(price=500, name="VIP4 Shokz OpenRun 4", daily=0)
         for _ in range(3):
             self.assertEqual(self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()}).status_code, 200)
-        self.assertEqual(self.req("GET", "/tasks").json["total"], 300)
-        self.assertEqual(self.req("GET", "/me").json["balance"], 1100)
+        self.assertEqual(self.req("GET", "/tasks").json["total"], 0)
+        self.assertEqual(self.req("POST", "/tasks/vip-4/claim").json["total"], 500)
+        self.assertEqual(self.req("POST", "/tasks/vip-4/claim").json["total"], 500)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 1300)
+
+    def test_mission_contract_all_vip_rewards_and_concurrent_claim(self):
+        from backend.rewards import claim_task
+        account = self.register()
+        self.assertEqual(self.req("POST", "/tasks/vip-4/claim").status_code, 409)
+        self.assertEqual(self.req("POST", "/tasks/not-a-mission/claim").status_code, 404)
+        initial = self.req("GET", "/tasks").json["items"]
+        self.assertEqual([(t["target"], t["reward"]) for t in initial[:3]],
+                         [(3, 1000), (10, 3000), (30, 10000)])
+        self.assertEqual([t["reward"] for t in initial[3:]], [500, 1000, 2500, 5000, 10000, 20000])
+        with transaction() as conn:
+            admin_adjust(conn, "isolated-test", account["id"], 10000, "credit", uid())
+        for tier in range(4, 10):
+            product = self.product_fixture(price=500, name=f"VIP{tier} Openi Ear", daily=0)
+            self.assertEqual(self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()}).status_code, 200)
+        self.assertEqual(self.req("GET", "/tasks").json["total"], 0)
+        def claim():
+            with transaction() as conn:
+                return claim_task(conn, account["id"], "vip-9")["total"]
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            self.assertEqual(list(pool.map(lambda _: claim(), range(4))), [20000] * 4)
+        for tier in range(4, 9):
+            self.assertEqual(self.req("POST", f"/tasks/vip-{tier}/claim").status_code, 200)
+        self.assertEqual(self.req("GET", "/tasks").json["total"], 39000)
+        other = app.test_client()
+        self.register(client=other)
+        self.assertEqual(self.req("POST", "/tasks/vip-9/claim", client=other).status_code, 409)
+        self.assertEqual(self.req("GET", "/tasks", client=other).json["total"], 0)
+
+    def test_mission_historical_credit_preserved_and_purchase_snapshot(self):
+        from backend.db import ledger
+        account = self.register()
+        product = self.product_fixture(price=500, name="VIP4 Openi Ear", daily=0)
+        self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()})
+        with transaction() as conn:
+            # Already paid under the former automatic policy; do not top up or repay.
+            ledger(conn, account["id"], "task", 300, f"task:{account['id']}:vip-4", "Ancien palier", {"task_id": "vip-4"})
+            conn.execute("UPDATE op_resources SET data=jsonb_set(data,'{name}','\"Renamed\"') WHERE id=%s", (product,))
+        result = self.req("POST", "/tasks/vip-4/claim")
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json["total"], 300)
+        vip = next(t for t in result.json["items"] if t["id"] == "vip-4")
+        self.assertTrue(vip["completed"])
+        self.assertEqual(vip["current"], 1)
+
+    def test_mission_only_direct_real_vip_purchases_count(self):
+        sponsor = self.register()
+        child_client, grandchild_client = app.test_client(), app.test_client()
+        child = self.register(sponsor=sponsor, client=child_client)
+        self.register(sponsor=child, client=grandchild_client)
+        ordinary = self.product_fixture(price=500, name="Clip-On standard", daily=0)
+        vip = self.product_fixture(price=500, name="VIP1 Openi Ear", daily=0)
+        self.req("POST", "/purchases", {"product_id": ordinary, "client_request_id": uid()}, client=child_client)
+        self.req("POST", "/purchases", {"product_id": vip, "client_request_id": uid()}, client=grandchild_client)
+        self.assertEqual(self.req("GET", "/tasks").json["items"][0]["current"], 0)
+        for _ in range(2):
+            self.req("POST", "/purchases", {"product_id": vip, "client_request_id": uid()}, client=child_client)
+        self.assertEqual(self.req("GET", "/tasks").json["items"][0]["current"], 1)
 
     def test_manual_deposit_pending_owner_channel_idempotency_and_approval(self):
         sponsor = self.register()

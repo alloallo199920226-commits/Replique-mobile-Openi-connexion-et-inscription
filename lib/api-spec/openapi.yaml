@@ -101,10 +101,25 @@ paths:
       operationId: getTasks
       responses:
         '200':
-          description: Paliers et récompenses uniques, calculés et crédités côté serveur
+          description: Progression serveur et récompenses déjà réclamées, sans versement automatique
           content:
             application/json:
               schema: {$ref: '#/components/schemas/TaskStatus'}
+  /tasks/{taskId}/claim:
+    post:
+      operationId: claimTask
+      parameters:
+        - {in: path, name: taskId, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Récompense créditée une seule fois, ou réclamation déjà traitée
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaskStatus'}
+        '409':
+          description: Objectif non atteint
+        '404':
+          description: Mission inconnue
   /manual-deposits:
     get:
       operationId: getManualDeposits

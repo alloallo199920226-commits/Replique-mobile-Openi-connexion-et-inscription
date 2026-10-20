@@ -95,6 +95,24 @@ export const GetTasksResponse = zod.object({
 })
 
 
+export const ClaimTaskParams = zod.object({
+  "taskId": zod.coerce.string()
+})
+
+export const ClaimTaskResponse = zod.object({
+  "total": zod.number().int(),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "current": zod.number().int(),
+  "target": zod.number().int(),
+  "reward": zod.number().int(),
+  "completed": zod.boolean(),
+  "unit": zod.string()
+}))
+})
+
+
 export const GetManualDepositsResponseItem = zod.object({
   "id": zod.string(),
   "user_id": zod.string(),

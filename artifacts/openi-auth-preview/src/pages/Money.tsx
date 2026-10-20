@@ -3,8 +3,8 @@ import { Link, useLocation } from 'wouter';
 import { Info } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  getGetOwnedProductsQueryKey, getGetProductsQueryKey, getGetTasksQueryKey, getGetWalletsQueryKey,
-  useCreateWallet, useDeleteWallet, useGetCountries, useGetOwnedProducts, useGetProducts, useGetTasks, useGetWallets,
+  getGetOwnedProductsQueryKey, getGetProductsQueryKey, getGetWalletsQueryKey,
+  useCreateWallet, useDeleteWallet, useGetCountries, useGetOwnedProducts, useGetProducts, useGetWallets,
   usePurchaseProduct, useRequestWithdrawal,
 } from '@workspace/api-client-react';
 import type { Resource } from '@workspace/api-client-react';
@@ -17,30 +17,7 @@ import { dialCode, useChannels } from '../lib/channels';
 const https = (u?: unknown) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '');
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
-/* ---------- Tasks ---------- */
-export function Tasks() {
-  const q = useGetTasks({ query: { queryKey: getGetTasksQueryKey(), staleTime: 0, refetchOnMount: 'always' } });
-  const money = (u: string, v: number) => (u.toLowerCase() === 'fcfa' ? fcfa(v) : v.toLocaleString('en-US'));
-  return (<Page title="Centre des tâches" theme="dark" back="/my">
-    <div style={{ position: 'relative', height: 'clamp(150px,45vw,210px)', overflow: 'hidden' }}>
-      <img src={photo('oe-dark.jpg')} alt="Écouteurs open-ear à clip noirs" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 60%' }} />
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(#0000 30%,#000b)', display: 'grid', alignContent: 'end', justifyItems: 'center', paddingBottom: 14 }}><b style={{ fontSize: 30, fontWeight: 500 }} data-testid="text-total">{q.data ? fcfa(q.data.total) : '-'}</b><span style={{ fontSize: 12, opacity: .85 }}>Récompenses totales accumulées</span></div></div>
-    <div style={{ height: 18 }} />
-    {q.isLoading && <Loading />}
-    {q.isError && <ErrorBox text={`Tâches indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
-    {q.data?.items.map((t) => {
-      const pct = t.target > 0 ? Math.min(100, Math.floor((t.current / t.target) * 100)) : 0;
-      const label = t.label.replace(/un salaire quotidien/gi, 'une récompense unique').replace(/salaire quotidien/gi, 'récompense unique');
-      const cash = t.unit.toLowerCase() === 'fcfa';
-      return <div className="tk" key={t.id} data-testid={`task-${t.id}`}>
-        <div>{label}</div>
-        <div className="m"><div><b data-testid={`current-${t.id}`}>{cash ? money(t.unit, t.current) : t.current}</b><span>Actuel</span></div><div><b>{cash ? money(t.unit, t.target) : t.target}</b><span>Objectif</span></div><div><b>{cash ? `${pct}%` : `${t.current}/${t.target}`}</b><span>Progression</span></div></div>
-        <div className="en" style={{ display: 'grid', placeItems: 'center', background: t.completed ? '#2f7d4f' : '#b3b3b6', color: t.completed ? '#fff' : '#555' }} data-testid={`state-${t.id}`}>{t.completed ? `Récompense reçue : ${fcfa(t.reward)}` : 'En cours'}</div>
-      </div>;
-    })}
-    {q.isSuccess && <p style={{ margin: '0 16px', fontSize: 12.5, color: '#9a9aa4' }}>Chaque récompense est créditée automatiquement une seule fois, dès que l'objectif est atteint.</p>}
-  </Page>);
-}
+export { Tasks } from './Tasks';
 
 /* ---------- Products ---------- */
 export function Products() {

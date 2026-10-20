@@ -32,7 +32,7 @@ commune), `sonarapay.py` (transport et suivi durable), `admin.py` (console),
 | Portefeuilles de retrait | Pays du compte et canaux actifs administrés, aucun opérateur fictif |
 | Retraits | Réservation atomique, minimum 2 200 FCFA, frais 22 %, virement manuel confirmé ou remboursement sur rejet |
 | Achats clients, revenus des produits | Achats multiples idempotents, solde suffisant, instantané immuable, crédits toutes les 24 h |
-| Présence/missions récompensées | 50 FCFA/jour UTC ; paliers versés une fois chacun, règles confirmées par le propriétaire |
+| Présence/missions récompensées | 50 FCFA/jour UTC ; missions réclamées explicitement une fois par palier |
 | Échange client de cadeaux | Actif : code administrateur, expiration, quota global, une fois par compte, crédit atomique |
 | Blog/récompenses, demandes de support | Non activés |
 | Annonces publiées | Visibles côté client ; brouillons, annonces retirées et inactives exclus |
@@ -192,6 +192,15 @@ possédée, 405 méthode, 409 conflit/référence/débit impossible, 413 corps >
   Un jour par défaut ; sept jours si `remember:true`.
 - `POST /api/auth/logout`, `GET /api/me`.
 - `GET /api/team` : effectifs/commissions par niveau et membres masqués.
+- `GET /api/tasks` : progression des invitations directes et achats VIP, sans crédit automatique.
+- `POST /api/tasks/{taskId}/claim` : réclamer une fois un palier atteint, sous verrou du compte. Invitations 3/10/30 : 1 000/3 000/10 000 FCFA ; achats VIP4–VIP9 : 500/1 000/2 500/5 000/10 000/20 000 FCFA.
+
+Les missions identifient le niveau VIP dans le nom du **snapshot d'achat** (`VIP4`, `VIP5`, etc.).
+Configurer ces noms dans l'administration lors de la création des produits ; aucun produit
+n'est créé par les missions. Un filleul direct compte une seule fois après un achat VIP
+effectif ; les dépôts seuls, les inscriptions, les petits-filleuls et les VIP offerts
+administrativement ne comptent pas. Les anciens crédits de mission restent acquis et
+un palier déjà payé ne peut pas être payé une seconde fois ; aucun complément rétroactif.
   Chaque membre inclut `deposit_amount`, somme de ses seuls dépôts confirmés,
   sans bonus ni ajustements administratifs.
 - `GET /api/activity?page=1&kind=withdrawal` : `{items,total,page}` ; `kind`

@@ -703,6 +703,74 @@ export function useGetTasks<TData = Awaited<ReturnType<typeof getTasks>>, TError
 
 
 
+export const getClaimTaskUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/tasks/${taskId}/claim`
+}
+
+export const claimTask = async (taskId: string, options?: Parameters<typeof customFetch>[1]): Promise<TaskStatus> => {
+
+  return customFetch<TaskStatus>(getClaimTaskUrl(taskId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getClaimTaskMutationKey = () => ['claimTask'] as const;
+
+export const getClaimTaskMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimTask>>, TError,ClaimTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof claimTask>>, TError,ClaimTaskMutationVariables, TContext> => {
+
+const mutationKey = getClaimTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof claimTask>>, ClaimTaskMutationVariables> = (props) => {
+          const {taskId} = props ?? {};
+
+          return  claimTask(taskId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClaimTaskMutationResult = NonNullable<Awaited<ReturnType<typeof claimTask>>>
+
+    export type ClaimTaskMutationError = ErrorType<void>
+    export type ClaimTaskMutationVariables = {taskId: string}
+
+    export const useClaimTask = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimTask>>, TError,ClaimTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof claimTask>>,
+        TError,
+        ClaimTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getClaimTaskMutationOptions(options));
+    }
+
 export const getGetManualDepositsUrl = () => {
 
 

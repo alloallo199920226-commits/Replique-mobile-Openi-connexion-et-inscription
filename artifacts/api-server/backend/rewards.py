@@ -4,6 +4,7 @@ import threading
 import time
 from datetime import datetime, timezone
 from .db import transaction, row, rows, lock, ledger
+from .errors import require
 
 
 def team_members(conn, user_id):
@@ -15,27 +16,28 @@ def team_members(conn, user_id):
 
 
 def tasks_for(conn, user_id):
-    members = team_members(conn, user_id)
-    ids = [m["id"] for m in members]
-    direct = [m["id"] for m in members if m["level"] == 1]
-    investors = row(conn, "SELECT count(DISTINCT user_id) AS n FROM op_purchases WHERE user_id=ANY(%s::uuid[])", (direct,))["n"]
-    volume = int(row(conn, "SELECT coalesce(sum(amount),0) AS n FROM op_purchases WHERE user_id=ANY(%s::uuid[])", (ids,))["n"])
-    purchases = rows(conn, "SELECT snapshot FROM op_purchases WHERE user_id=%s", (user_id,))
-    tiers = set()
-    for p in purchases:
-        match = re.search(r"\bVIP\s*([0-9]+)\b", p["snapshot"].get("name", ""), re.I)
-        if match:
+    # Immutable purchase snapshots survive later catalogue edits/deletions.
+    # Administrative VIP grants, registrations and deposits are not VIP purchases.
+    purchases = rows(conn, """SELECT p.user_id,p.snapshot FROM op_purchases p
+        JOIN op_users u ON u.id=p.user_id
+        WHERE (p.user_id=%s OR u.sponsor_id=%s) AND p.client_request_id IS NOT NULL""",
+        (user_id, user_id))
+    investors, tiers = set(), set()
+    for purchase in purchases:
+        match = re.search(r"\bVIP\s*([1-9][0-9]*)\b", purchase["snapshot"].get("name", ""), re.I)
+        if not match:
+            continue
+        if str(purchase["user_id"]) == str(user_id):
             tiers.add(int(match[1]))
+        else:
+            investors.add(str(purchase["user_id"]))
     result = []
-    for target, reward in ((3, 800), (10, 2000), (30, 4000)):
-        result.append({"id": f"investors-{target}", "label": f"Invitez {target} investisseurs de niveau 1 pour obtenir : FCFA {reward:,}",
-                       "current": investors, "target": target, "reward": reward, "unit": "investors"})
-    for tier, reward in ((4, 300), (5, 650), (6, 1500), (7, 3500)):
-        result.append({"id": f"vip-{tier}", "label": f"Achetez le produit [VIP{tier} Shokz OpenRun {tier}] pour obtenir : FCFA {reward:,}",
+    for target, reward in ((3, 1000), (10, 3000), (30, 10000)):
+        result.append({"id": f"investors-{target}", "label": f"Invitez {target} investisseurs de niveau 1",
+                       "current": len(investors), "target": target, "reward": reward, "unit": "investors"})
+    for tier, reward in ((4, 500), (5, 1000), (6, 2500), (7, 5000), (8, 10000), (9, 20000)):
+        result.append({"id": f"vip-{tier}", "label": f"Achetez le produit VIP{tier}",
                        "current": int(tier in tiers), "target": 1, "reward": reward, "unit": "purchase"})
-    for target, reward in ((300000, 400), (700000, 800), (1500000, 2000), (4000000, 5000)):
-        result.append({"id": f"team-{target}", "label": f"Investissement de l’équipe de {target:,} pour obtenir : FCFA {reward:,} (versement unique)",
-                       "current": volume, "target": target, "reward": reward, "unit": "FCFA"})
     return result
 
 
@@ -56,11 +58,21 @@ def settle_rewards(conn, user_id, now=None):
                    f"product-income:{p['id']}:{due}", f"Revenus {data['name']}",
                    {"purchase_id": str(p["id"]), "from_day": p["income_days"] + 1, "through_day": due})
             conn.execute("UPDATE op_purchases SET income_days=%s WHERE id=%s", (due, p["id"]))
-    for task in tasks_for(conn, user_id):
-        if task["current"] >= task["target"]:
-            reference = f"task:{user_id}:{task['id']}"
-            if not row(conn, "SELECT id FROM op_ledger WHERE reference=%s", (reference,)):
-                ledger(conn, user_id, "task", task["reward"], reference, task["label"], {"task_id": task["id"]})
+
+
+def claim_task(conn, user_id, task_id):
+    """Explicit once-only claim, serialized with every other account writer."""
+    lock(conn, f"account:{user_id}")
+    user = row(conn, "SELECT blocked,banned FROM op_users WHERE id=%s FOR UPDATE", (user_id,))
+    require(user and not user["blocked"] and not user["banned"], "Compte bloqué ou banni.", 403)
+    task = next((t for t in tasks_for(conn, user_id) if t["id"] == task_id), None)
+    require(task, "Mission introuvable.", 404)
+    reference = f"task:{user_id}:{task_id}"
+    # Old automatic credits count as claimed. Never reprice or repay them.
+    if not row(conn, "SELECT id FROM op_ledger WHERE reference=%s", (reference,)):
+        require(task["current"] >= task["target"], "L’objectif de cette mission n’est pas encore atteint.", 409, "mission_incomplete")
+        ledger(conn, user_id, "task", task["reward"], reference, task["label"], {"task_id": task_id})
+    return task_status(conn, user_id)
 
 
 def task_status(conn, user_id):

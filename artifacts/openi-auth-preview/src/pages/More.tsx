@@ -64,7 +64,7 @@ const RULES_LIST = (bonus: number, rates: number[]) => [
   "2. Bonus de présence quotidienne : 50 FCFA, une fois par jour (jour UTC).",
   "3. Vous pouvez acheter plusieurs produits. Le premier revenu est versé 24 heures après l'achat, puis toutes les 24 heures pendant la durée du produit (150 jours pour les produits de référence). Seuls les produits réellement achetés génèrent un revenu.",
   "4. Retrait : minimum 2 300 FCFA, frais de 20 % (arrondis à l'entier inférieur). Un produit acheté encore valide ou un VIP administratif actif est nécessaire. Horaires normaux : 10 h–18 h, heure de Casablanca, sauf dérogation administrative. Le montant demandé est retenu, puis le versement est effectué manuellement après vérification. En cas de rejet, les fonds sont restitués.",
-  "5. Tâches : parrainage de 3, 10 et 30 investisseurs directs (800, 2 000 et 4 000 FCFA), achat des produits VIP4 à VIP7 (300, 650, 1 500 et 3 500 FCFA) et volume d'achats cumulé de l'équipe sur 3 niveaux (300 000, 700 000, 1 500 000 et 4 000 000 FCFA pour 400, 800, 2 000 et 5 000 FCFA). Chaque récompense est unique et créditée automatiquement.",
+  "5. Centre de missions : invitez 3, 10 ou 30 investisseurs directs ayant effectué un achat VIP pour réclamer respectivement 1 000, 3 000 ou 10 000 FCFA. Achetez les produits VIP4, VIP5, VIP6, VIP7, VIP8 ou VIP9 pour réclamer respectivement 500, 1 000, 2 500, 5 000, 10 000 ou 20 000 FCFA. Chaque palier se réclame une seule fois depuis le centre de missions ; les récompenses déjà versées restent acquises.",
 ];
 export const defaultRules = (bonus: number, rates: number[]) => RULES_LIST(bonus, rates);
 const RULES_TXT = ["Open-Ear est une plateforme dédiée aux écouteurs à clip à oreilles libres (open-ear)."];

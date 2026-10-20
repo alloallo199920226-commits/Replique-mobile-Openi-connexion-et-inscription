@@ -2,3 +2,4 @@
 - [Screenshot fidelity and responsiveness](responsive-references.md) — use screenshots only as references, never as page backgrounds; real responsive elements and separate web photos.
 - [Open-Ear identity](open-ear-identity.md) — Open-Ear platform / Open-Ear Pay, premium clip-on imagery; home and notification excluded from rebrand.
 - [Imported administration](imported-administration.md) — owner approved ZIP rules with non-destructive migration; backend policy overrides conflicting frontend labels.
+- [Mission policy changes](mission-policy.md) — explicit claims replace automatic milestones; preserve earlier payouts without top-ups or a second payment.

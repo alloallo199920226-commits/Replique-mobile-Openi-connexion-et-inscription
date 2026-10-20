@@ -6,7 +6,7 @@ from .db import transaction, uid, row, rows, lock, ledger, balance
 from .errors import require, identifier, money, text
 from .security import require_user, require_admin, normalize
 from .accounting import approve_deposit, audit
-from .rewards import settle_rewards, settle_related, task_status
+from .rewards import settle_rewards, settle_related, task_status, claim_task
 from .policy import MIN_WITHDRAWAL, WITHDRAWAL_FEE_PERCENT, withdrawal_window_open
 
 api = Blueprint("finance", __name__)
@@ -88,6 +88,13 @@ def tasks():
     user = require_user()
     with transaction() as conn:
         return jsonify(task_status(conn, user["id"]))
+
+
+@api.post("/tasks/<task_id>/claim")
+def claim_mission(task_id):
+    user = require_user()
+    with transaction() as conn:
+        return jsonify(claim_task(conn, user["id"], task_id))
 
 
 @api.route("/manual-deposits", methods=["GET", "POST"])
