@@ -63,7 +63,7 @@ const RULES_LIST = (bonus: number, rates: number[]) => [
   `1. Bonus de ${bonus.toLocaleString('en-US')} FCFA et commissions d'équipe de ${rates[0] ?? 40} % (niveau 1), ${rates[1] ?? 2} % (niveau 2) et ${rates[2] ?? 1} % (niveau 3) : uniquement sur le premier dépôt approuvé de chaque membre. Les achats de produits ne génèrent aucune commission.`,
   "2. Bonus de présence quotidienne : 50 FCFA, une fois par jour (jour UTC).",
   "3. Vous pouvez acheter plusieurs produits. Le premier revenu est versé 24 heures après l'achat, puis toutes les 24 heures pendant la durée du produit (150 jours pour les produits de référence). Seuls les produits réellement achetés génèrent un revenu.",
-  "4. Retrait : minimum 2 200 FCFA, frais de 22 %. Le montant demandé est retenu, puis le versement est effectué manuellement après vérification. En cas de rejet, les fonds sont restitués. Un achat de produit est nécessaire avant tout retrait.",
+  "4. Retrait : minimum 2 300 FCFA, frais de 20 % (arrondis à l'entier inférieur). Un produit acheté encore valide ou un VIP administratif actif est nécessaire. Horaires normaux : 10 h–18 h, heure de Casablanca, sauf dérogation administrative. Le montant demandé est retenu, puis le versement est effectué manuellement après vérification. En cas de rejet, les fonds sont restitués.",
   "5. Tâches : parrainage de 3, 10 et 30 investisseurs directs (800, 2 000 et 4 000 FCFA), achat des produits VIP4 à VIP7 (300, 650, 1 500 et 3 500 FCFA) et volume d'achats cumulé de l'équipe sur 3 niveaux (300 000, 700 000, 1 500 000 et 4 000 000 FCFA pour 400, 800, 2 000 et 5 000 FCFA). Chaque récompense est unique et créditée automatiquement.",
 ];
 export const defaultRules = (bonus: number, rates: number[]) => RULES_LIST(bonus, rates);

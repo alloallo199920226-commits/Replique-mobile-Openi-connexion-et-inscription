@@ -135,7 +135,7 @@ export function Bank() {
 }
 
 /* ---------- Withdraw ---------- */
-const MIN = 2200; const netOf = (g: number) => Math.floor((g * 78) / 100);
+const MIN = 2300; const netOf = (g: number) => g - Math.floor((g * 20) / 100);
 export function Withdraw() {
   const a = useAccount(); const qc = useQueryClient();
   const wq = useGetWallets(); const owned = useGetOwnedProducts({ query: { queryKey: getGetOwnedProductsQueryKey(), staleTime: 0, refetchOnMount: 'always' } });
@@ -143,13 +143,14 @@ export function Withdraw() {
   const [wid, setWid] = useState(''); const [amt, setAmt] = useState(''); const [err, setErr] = useState(''); const [done, setDone] = useState<{ amount: number; net: number } | null>(null);
   useEffect(() => { if (!wid && wq.data?.length === 1) setWid(wq.data[0].id); }, [wq.data, wid]);
   const g = Number(amt) || 0; const net = netOf(g);
-  const hasProduct = (owned.data?.quantity ?? 0) > 0;
+  const hasProduct = owned.data?.items.some((p) => new Date(p.created_at).getTime() + Number(p.snapshot.duration_days) * 86400000 > Date.now())
+    || a.vip?.some((v) => !v.revoked_at && new Date(String(v.expires_at)).getTime() > Date.now());
   const blocked = a.blocked || a.banned || a.withdrawals_blocked;
   const msgs: string[] = [];
   if (!wid) msgs.push('Sélectionnez un compte de retrait.');
   if (g < MIN) msgs.push(`Le montant minimum est de ${fcfa(MIN)}.`);
   else if (g > a.balance) msgs.push('Solde insuffisant.');
-  if (owned.isSuccess && !hasProduct) msgs.push('Un achat de produit est nécessaire avant de retirer.');
+  if (owned.isSuccess && !hasProduct) msgs.push('Un produit acheté encore valide ou un VIP administratif actif est nécessaire.');
   const can = msgs.length === 0 && !blocked && !mut.isPending && owned.isSuccess;
   const submit = (e: FormEvent) => {
     e.preventDefault(); setErr('');
@@ -176,13 +177,13 @@ export function Withdraw() {
         {wq.data?.map((w) => <option key={w.id} value={w.id}>{w.operator} - {w.phone} - {w.holder}</option>)}</select>
       {wq.isError && <ErrorBox text={`Comptes indisponibles : ${errMsg(wq.error)}`} onRetry={() => wq.refetch()} />}
       {wq.isSuccess && wq.data.length === 0 && <p style={{ fontSize: 13, color: '#555' }} data-testid="text-no-wallet">Aucun compte lié. <Link href="/bank" style={{ textDecoration: 'underline' }} data-testid="link-bank">Lier un compte</Link></p>}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 22 }}><h3 style={{ margin: 0, fontSize: 17 }}>Montant du retrait</h3><b style={{ fontSize: 13 }}>Frais : 22 %</b></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 22 }}><h3 style={{ margin: 0, fontSize: 17 }}>Montant du retrait</h3><b style={{ fontSize: 13 }}>Frais : 20 %</b></div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 4px', borderBottom: '1px solid #cfd2d8' }}><span>FCFA</span>
         <label htmlFor="wamt" className="sr-only">Montant</label>
         <input id="wamt" inputMode="numeric" autoComplete="off" value={amt} onChange={(e) => setAmt(e.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="Veuillez choisir le montant du retrait" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 15, outline: 'none' }} data-testid="input-amount" /></div>
       <div style={{ fontSize: 13, marginTop: 14 }} data-testid="text-net">Montant reçu : FCFA {net.toLocaleString('en-US')}.00</div>
       {g > 0 && <div style={{ fontSize: 12.5, color: '#666' }}>Frais retenus : {fcfa(g - net)}</div>}
-      <div style={{ textAlign: 'right', color: '#c77d3a', fontSize: 13 }}>( Minimum FCFA 2,200 )</div>
+      <div style={{ textAlign: 'right', color: '#c77d3a', fontSize: 13 }}>( Minimum FCFA 2,300 )</div>
       {blocked && <p className="err" role="alert" style={{ margin: '8px 0' }} data-testid="status-blocked">Les retraits sont indisponibles pour ce compte.</p>}
       {(amt || wid) && msgs.length > 0 && <ul style={{ margin: '8px 0', paddingLeft: 18, fontSize: 13, color: '#a12a1c' }} data-testid="list-hints">{msgs.map((m) => <li key={m}>{m}</li>)}</ul>}
       {err && <p className="err" role="alert" style={{ margin: '8px 0' }} data-testid="status-withdraw-error">{err}</p>}
@@ -190,11 +191,12 @@ export function Withdraw() {
       <Link href="/withdraw/history" className="btn full wh" style={{ marginTop: 10 }} data-testid="link-withdraw-history">Historique des retraits</Link>
       <h3 style={{ margin: '26px 0 8px', fontSize: 17, display: 'flex', alignItems: 'center', gap: 6 }}><Info size={16} />Instructions de retrait</h3>
       <ol style={{ paddingLeft: 18, fontSize: 13.5, lineHeight: 1.6, color: '#333', margin: 0 }}>
-        <li>Le montant minimum de retrait est de 2 200 FCFA.</li>
-        <li>Des frais de 22 % sont retenus : vous recevez 78 % du montant demandé (arrondi à l'entier inférieur).</li>
+        <li>Le montant minimum de retrait est de 2 300 FCFA.</li>
+        <li>Des frais de 20 % sont retenus, arrondis à l'entier inférieur. Le montant reçu correspond au montant demandé moins ces frais.</li>
         <li>Le montant demandé est retenu immédiatement sur votre solde ; le versement est effectué manuellement après vérification par un administrateur.</li>
         <li>Si la demande est rejetée, la totalité des fonds est restituée à votre solde.</li>
-        <li>Au moins un produit acheté est nécessaire avant tout retrait.</li></ol>
+        <li>Un produit acheté encore valide ou un VIP administratif actif est nécessaire avant tout retrait.</li>
+        <li>Horaires normaux : de 10 h à 18 h, heure de Casablanca (Africa/Casablanca), sauf ouverture ou fermeture exceptionnelle par l’administration.</li></ol>
     </form>
   </Page>);
 }

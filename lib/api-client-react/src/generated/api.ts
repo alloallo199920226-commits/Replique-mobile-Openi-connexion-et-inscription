@@ -91,6 +91,326 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getGetImportedAdministrationUrl = (route: string,) => {
+
+
+
+
+  return `/api/archive-admin/${route}`
+}
+
+export const getImportedAdministration = async (route: string, options?: Parameters<typeof customFetch>[1]): Promise<Result> => {
+
+  return customFetch<Result>(getGetImportedAdministrationUrl(route),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetImportedAdministrationQueryKey = (route: string,) => {
+    return [
+    `/api/archive-admin/${route}`
+    ] as const;
+    }
+
+
+export const getGetImportedAdministrationQueryOptions = <TData = Awaited<ReturnType<typeof getImportedAdministration>>, TError = ErrorType<unknown>>(route: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getImportedAdministration>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetImportedAdministrationQueryKey(route);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getImportedAdministration>>> = ({ signal }) => getImportedAdministration(route, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: route !== null && route !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getImportedAdministration>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetImportedAdministrationQueryResult = NonNullable<Awaited<ReturnType<typeof getImportedAdministration>>>
+export type GetImportedAdministrationQueryError = ErrorType<unknown>
+
+
+
+export function useGetImportedAdministration<TData = Awaited<ReturnType<typeof getImportedAdministration>>, TError = ErrorType<unknown>>(
+ route: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getImportedAdministration>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetImportedAdministrationQueryOptions(route,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPostImportedAdministrationUrl = (route: string,) => {
+
+
+
+
+  return `/api/archive-admin/${route}`
+}
+
+export const postImportedAdministration = async (route: string,
+    result: Result, options?: Parameters<typeof customFetch>[1]): Promise<Result> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Result>(getPostImportedAdministrationUrl(route),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(result)
+  }
+);}
+
+
+
+
+
+export const getPostImportedAdministrationMutationKey = () => ['postImportedAdministration'] as const;
+
+export const getPostImportedAdministrationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postImportedAdministration>>, TError,PostImportedAdministrationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof postImportedAdministration>>, TError,PostImportedAdministrationMutationVariables, TContext> => {
+
+const mutationKey = getPostImportedAdministrationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postImportedAdministration>>, PostImportedAdministrationMutationVariables> = (props) => {
+          const {route,data} = props ?? {};
+
+          return  postImportedAdministration(route,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostImportedAdministrationMutationResult = NonNullable<Awaited<ReturnType<typeof postImportedAdministration>>>
+    export type PostImportedAdministrationMutationBody = BodyType<Result>
+    export type PostImportedAdministrationMutationError = ErrorType<unknown>
+    export type PostImportedAdministrationMutationVariables = {route: string;data: BodyType<Result>}
+
+    export const usePostImportedAdministration = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postImportedAdministration>>, TError,PostImportedAdministrationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof postImportedAdministration>>,
+        TError,
+        PostImportedAdministrationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPostImportedAdministrationMutationOptions(options));
+    }
+
+export const getPatchImportedAdministrationUrl = (route: string,) => {
+
+
+
+
+  return `/api/archive-admin/${route}`
+}
+
+export const patchImportedAdministration = async (route: string,
+    result: Result, options?: Parameters<typeof customFetch>[1]): Promise<Result> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Result>(getPatchImportedAdministrationUrl(route),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(result)
+  }
+);}
+
+
+
+
+
+export const getPatchImportedAdministrationMutationKey = () => ['patchImportedAdministration'] as const;
+
+export const getPatchImportedAdministrationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchImportedAdministration>>, TError,PatchImportedAdministrationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof patchImportedAdministration>>, TError,PatchImportedAdministrationMutationVariables, TContext> => {
+
+const mutationKey = getPatchImportedAdministrationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof patchImportedAdministration>>, PatchImportedAdministrationMutationVariables> = (props) => {
+          const {route,data} = props ?? {};
+
+          return  patchImportedAdministration(route,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PatchImportedAdministrationMutationResult = NonNullable<Awaited<ReturnType<typeof patchImportedAdministration>>>
+    export type PatchImportedAdministrationMutationBody = BodyType<Result>
+    export type PatchImportedAdministrationMutationError = ErrorType<unknown>
+    export type PatchImportedAdministrationMutationVariables = {route: string;data: BodyType<Result>}
+
+    export const usePatchImportedAdministration = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchImportedAdministration>>, TError,PatchImportedAdministrationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof patchImportedAdministration>>,
+        TError,
+        PatchImportedAdministrationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPatchImportedAdministrationMutationOptions(options));
+    }
+
+export const getDeleteImportedAdministrationUrl = (route: string,) => {
+
+
+
+
+  return `/api/archive-admin/${route}`
+}
+
+export const deleteImportedAdministration = async (route: string,
+    result: Result, options?: Parameters<typeof customFetch>[1]): Promise<Result> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Result>(getDeleteImportedAdministrationUrl(route),
+  {
+    ...options,
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(result)
+  }
+);}
+
+
+
+
+
+export const getDeleteImportedAdministrationMutationKey = () => ['deleteImportedAdministration'] as const;
+
+export const getDeleteImportedAdministrationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteImportedAdministration>>, TError,DeleteImportedAdministrationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteImportedAdministration>>, TError,DeleteImportedAdministrationMutationVariables, TContext> => {
+
+const mutationKey = getDeleteImportedAdministrationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteImportedAdministration>>, DeleteImportedAdministrationMutationVariables> = (props) => {
+          const {route,data} = props ?? {};
+
+          return  deleteImportedAdministration(route,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteImportedAdministrationMutationResult = NonNullable<Awaited<ReturnType<typeof deleteImportedAdministration>>>
+    export type DeleteImportedAdministrationMutationBody = BodyType<Result>
+    export type DeleteImportedAdministrationMutationError = ErrorType<unknown>
+    export type DeleteImportedAdministrationMutationVariables = {route: string;data: BodyType<Result>}
+
+    export const useDeleteImportedAdministration = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteImportedAdministration>>, TError,DeleteImportedAdministrationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteImportedAdministration>>,
+        TError,
+        DeleteImportedAdministrationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteImportedAdministrationMutationOptions(options));
+    }
+
 export const getPurchaseProductUrl = () => {
 
 

@@ -8,6 +8,40 @@
 import * as zod from 'zod';
 
 
+export const GetImportedAdministrationParams = zod.object({
+  "route": zod.coerce.string().describe('Administration ZIP compatibility route, including nested path segments. Same administrator session and CSRF requirements as the native console.')
+})
+
+export const GetImportedAdministrationResponse = zod.record(zod.string(), zod.unknown())
+
+
+export const PostImportedAdministrationParams = zod.object({
+  "route": zod.coerce.string().describe('Administration ZIP compatibility route, including nested path segments. Same administrator session and CSRF requirements as the native console.')
+})
+
+export const PostImportedAdministrationBody = zod.record(zod.string(), zod.unknown())
+
+export const PostImportedAdministrationResponse = zod.record(zod.string(), zod.unknown())
+
+
+export const PatchImportedAdministrationParams = zod.object({
+  "route": zod.coerce.string().describe('Administration ZIP compatibility route, including nested path segments. Same administrator session and CSRF requirements as the native console.')
+})
+
+export const PatchImportedAdministrationBody = zod.record(zod.string(), zod.unknown())
+
+export const PatchImportedAdministrationResponse = zod.record(zod.string(), zod.unknown())
+
+
+export const DeleteImportedAdministrationParams = zod.object({
+  "route": zod.coerce.string().describe('Administration ZIP compatibility route, including nested path segments. Same administrator session and CSRF requirements as the native console.')
+})
+
+export const DeleteImportedAdministrationBody = zod.record(zod.string(), zod.unknown())
+
+export const DeleteImportedAdministrationResponse = zod.record(zod.string(), zod.unknown())
+
+
 
 
 
@@ -108,7 +142,7 @@ export const CreateManualDepositResponse = zod.object({
 })
 
 
-export const requestWithdrawalBodyAmountMin = 2200;
+export const requestWithdrawalBodyAmountMin = 2300;
 export const requestWithdrawalBodyAmountMax = 500000000;
 
 

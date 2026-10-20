@@ -11,6 +11,7 @@ from psycopg import Error as DatabaseError
 from psycopg.errors import UniqueViolation, ForeignKeyViolation
 from .accounts import api as account_routes
 from .admin import api as admin_routes
+from .archive_admin import api as archive_admin_routes
 from .finance import api as finance_routes
 from .rewards import start_reward_reconciler
 from .sonarapay import api as payment_routes, configured, start_reconciler
@@ -88,6 +89,7 @@ app.register_blueprint(payment_routes, url_prefix="/api")
 app.register_blueprint(finance_routes, url_prefix="/api")
 # Blueprint's own prefix must be supplied explicitly when registering.
 app.register_blueprint(admin_routes, url_prefix="/api/admin")
+app.register_blueprint(archive_admin_routes, url_prefix="/api/archive-admin")
 
 
 @app.errorhandler(ApiError)

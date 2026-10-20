@@ -7,6 +7,7 @@ from .errors import require, identifier, money, text
 from .security import require_user, require_admin, normalize
 from .accounting import approve_deposit, audit
 from .rewards import settle_rewards, settle_related, task_status
+from .policy import MIN_WITHDRAWAL, WITHDRAWAL_FEE_PERCENT, withdrawal_window_open
 
 api = Blueprint("finance", __name__)
 
@@ -127,29 +128,34 @@ def withdrawal():
     user, data = require_user(), request.get_json()
     key, wallet_id = identifier(data.get("client_request_id")), identifier(data.get("wallet_id"))
     amount = money(data.get("amount"))
-    require(amount >= 2200, "Le retrait minimum est de 2 200 FCFA.")
     with transaction() as conn:
         user = locked_user(conn, user["id"])
         old = row(conn, "SELECT * FROM op_withdrawals WHERE user_id=%s AND client_request_id=%s", (user["id"], key))
         if old:
             require(str(old["wallet_id"]) == wallet_id and old["amount"] == amount, "Référence de retrait déjà utilisée.", 409)
             return jsonify(old)
+        require(amount >= MIN_WITHDRAWAL, "Le retrait minimum est de 2 300 FCFA.")
         require(not user["withdrawals_blocked"], "Les retraits sont bloqués pour ce compte.", 403)
-        require(row(conn, "SELECT id FROM op_purchases WHERE user_id=%s LIMIT 1", (user["id"],)),
-                "Vous devez acheter un produit avant de pouvoir effectuer un retrait.", 409)
+        require(withdrawal_window_open(conn), "Les retraits sont ouverts de 10 h à 18 h (Africa/Casablanca).", 409, "withdrawal_window_closed")
+        eligible = row(conn, """SELECT
+            EXISTS(SELECT 1 FROM op_purchases WHERE user_id=%s
+                AND created_at+make_interval(days=>(snapshot->>'duration_days')::int)>now())
+            OR EXISTS(SELECT 1 FROM op_vip WHERE user_id=%s AND revoked_at IS NULL AND expires_at>now()) AS ok""", (user["id"], user["id"]))["ok"]
+        require(eligible, "Un produit acheté encore valide ou un VIP administratif actif est nécessaire avant de retirer.", 409)
         wallet = row(conn, "SELECT * FROM op_wallets WHERE id=%s AND user_id=%s FOR SHARE", (wallet_id, user["id"]))
         require(wallet, "Portefeuille introuvable.", 404)
         require(wallet["channel_id"], "Veuillez ajouter un portefeuille associé à un canal disponible.", 409)
         channel = active_channel(conn, wallet["channel_id"], user["country"])
         settle_rewards(conn, user["id"])
         require(balance(conn, user["id"]) >= amount, "Solde insuffisant.", 409, "insufficient_funds")
-        received = amount * 78 // 100
+        fee = amount * WITHDRAWAL_FEE_PERCENT // 100
+        received = amount - fee
         request_id = uid()
         snapshot = {"wallet": {k: wallet[k] for k in ("operator", "phone", "holder")}, "channel": channel["data"]}
         result = row(conn, """INSERT INTO op_withdrawals
             (id,user_id,client_request_id,wallet_id,amount,received_amount,fee,snapshot)
             VALUES(%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
-            (request_id, user["id"], key, wallet_id, amount, received, amount-received, Jsonb(snapshot)))
+            (request_id, user["id"], key, wallet_id, amount, received, fee, Jsonb(snapshot)))
         ledger(conn, user["id"], "withdrawal", -amount, f"withdrawal:{request_id}", "Retrait en attente",
                {"status": "pending", "channel": wallet["operator"], "withdrawal_id": request_id})
         return jsonify(result)
@@ -171,8 +177,8 @@ def admin_finance():
         return jsonify(result)
 
 
-def decision():
-    data = request.get_json()
+def decision(data=None):
+    data = request.get_json() if data is None else data
     require(data.get("decision") in ("approve", "reject"), "Décision invalide.")
     note = data.get("note", "")
     require(isinstance(note, str) and len(note) <= 500, "Note invalide.")
@@ -182,9 +188,9 @@ def decision():
 
 
 @api.post("/admin/manual-deposits/<request_id>")
-def review_deposit(request_id):
+def review_deposit(request_id, data=None):
     admin, request_id = require_admin(), identifier(request_id)
-    data, note = decision()
+    data, note = decision(data)
     target = "successful" if data["decision"] == "approve" else "rejected"
     with transaction() as conn:
         # Request first, then shared deposit/account lock order (same as direct approvals).
@@ -206,9 +212,9 @@ def review_deposit(request_id):
 
 
 @api.post("/admin/withdrawals/<request_id>")
-def review_withdrawal(request_id):
+def review_withdrawal(request_id, data=None):
     admin, request_id = require_admin(), identifier(request_id)
-    data, note = decision()
+    data, note = decision(data)
     target = "successful" if data["decision"] == "approve" else "rejected"
     reference = None
     if target == "successful":

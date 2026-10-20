@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Auth from './pages/Auth';
 import Home from './pages/Home';
 import AdminApp from './admin/AdminApp';
+import ImportedAdmin from './admin/ImportedAdmin';
 import { Loading, RouteScrollReset } from './lib/ui';
 import { RequireAuth, useConfig } from './lib/session';
 import { Team, My, Recharge, Attendance } from './pages/Main';
@@ -24,7 +25,8 @@ function Shell() {
   const [loc] = useLocation();
   const cfg = useConfig();
   const adminPath = (cfg.data?.admin_path || '/console').replace(/\/$/, '') || '/console';
-  if (loc === adminPath || loc.startsWith(adminPath + '/')) return <AdminApp />;
+  if (loc === adminPath + '/native' || loc.startsWith(adminPath + '/native/')) return <AdminApp />;
+  if (loc === adminPath || loc.startsWith(adminPath + '/')) return <ImportedAdmin nativePath={adminPath + '/native'} />;
   const known = ['/', '/login', '/register', '/home', '/notifications', '/team', '/my', '/recharge', '/attendance', '/tasks', '/history', '/support', '/rules', '/bank', '/gift', '/products', '/withdraw', '/about', '/password', '/download', '/recharge/history', '/withdraw/history', '/products/active', '/team/details', '/choisir-operateur', '/confirmation-depot'];
   if (cfg.isLoading && !known.includes(loc)) return <div className="shell"><Loading /></div>;
   return (

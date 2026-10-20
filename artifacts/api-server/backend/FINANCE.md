@@ -30,9 +30,12 @@
   remplacé les « salaires quotidiens » des captures par un versement unique.
 - Dépôt : 500 à 500 000 000 FCFA, instructions provenant d'un canal actif du pays
   du compte. Aucune donnée bancaire fictive préchargée.
-- Retrait : achat préalable obligatoire, minimum 2 200 FCFA, frais de 22 %,
-  net entier = `montant * 78 // 100`, frais = montant - net. Le montant brut
-  est réservé dès la demande. Pas de limite horaire ou de rendement additionnel.
+- Retrait (règles du ZIP adoptées par le propriétaire) : produit acheté encore
+  valide ou VIP administratif actif obligatoire, minimum 2 300 FCFA, frais de 20 %.
+  Frais = montant × 20 // 100 ; net = montant − frais. Horaires normaux :
+  10 h–18 h, Africa/Casablanca, sauf dérogation administrative auditée.
+  Les demandes déjà enregistrées conservent leur net et leurs frais initiaux.
+  Le montant brut est réservé dès la demande. Pas de rendement additionnel.
   Le compteur « Retiré » n'inclut que les retraits effectivement confirmés,
   jamais une simple réservation en attente.
 - SonaraPay reste **explicitement désactivé** même si ses secrets sont configurés.

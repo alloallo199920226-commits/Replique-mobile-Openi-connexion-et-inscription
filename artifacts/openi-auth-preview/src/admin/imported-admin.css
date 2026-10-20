@@ -1,0 +1,5 @@
+.ia-shell{position:fixed;inset:0;display:flex;flex-direction:column;background:#f4f8ed;z-index:50}
+.ia-bar{display:flex;gap:18px;align-items:center;padding:8px 16px;background:#063e2c;color:#f4ffdf;font:600 12px/1.2 system-ui,sans-serif}
+.ia-bar span{margin-right:auto;font-size:14px}
+.ia-bar a{color:#d6edbf;text-decoration:underline}
+.ia-frame{flex:1;width:100%;border:0;min-height:0}

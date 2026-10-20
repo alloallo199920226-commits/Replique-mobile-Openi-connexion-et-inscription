@@ -13,7 +13,7 @@ const CARDS: { title: string; body: string }[] = [
   { title: 'Bonus de 2,300 FCFA et commissions d’équipe de 40 % (niveau 1), 2 % (niveau 2) et 1 % (niveau 3) :', body: 'uniquement sur le premier dépôt approuvé de chaque membre. Les achats de produits ne génèrent aucune commission.' },
   { title: 'Bonus de présence quotidienne :', body: '50 FCFA, une fois par jour (jour UTC).' },
   { title: 'Vous pouvez acheter plusieurs produits.', body: 'Le premier revenu est versé 24 heures après l’achat, puis toutes les 24 heures pendant la durée du produit (150 jours pour les produits de référence). Seuls les produits réellement achetés génèrent un revenu.' },
-  { title: 'Retrait : minimum 2 200 FCFA, frais de 22 %.', body: 'Le montant demandé est retenu, puis le versement est effectué manuellement après vérification. En cas de problème, contactez le service client.' },
+  { title: 'Retrait : minimum 2 300 FCFA, frais de 20 %.', body: 'Horaires normaux : 10 h–18 h, heure de Casablanca. Le montant est retenu, puis versé manuellement après vérification. Contactez le service client en cas de problème.' },
 ];
 
 function Cta({ href, cls, icon, label, id }: { href: string; cls: string; icon: React.ReactNode; label: string; id: string }) {
@@ -70,7 +70,7 @@ export default function HomeNotification({ onClose }: { onClose: () => void }) {
           <span className="sn-badge">SHOKZ</span>
         </header>
         <div className="sn-body">
-          <p className="sn-intro"><Gift size={30} aria-hidden /><span><b>Rechargez, achetez un produit puis retirez vos gains</b><br /><small>(minimum 2 200 FCFA, frais de 22 %)</small></span></p>
+          <p className="sn-intro"><Gift size={30} aria-hidden /><span><b>Rechargez, achetez un produit puis retirez vos gains</b><br /><small>(minimum 2 300 FCFA, frais de 20 %)</small></span></p>
           {CARDS.map((c, i) => (
             <section className="sn-card" key={i} data-testid={`card-rule-${i + 1}`}>
               <span className="sn-num" aria-hidden>{i + 1}</span>

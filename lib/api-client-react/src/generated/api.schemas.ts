@@ -339,7 +339,7 @@ export interface WithdrawalInput {
   client_request_id: string;
   wallet_id: string;
   /**
-     * @minimum 2200
+     * @minimum 2300
      * @maximum 500000000
      */
   amount: number;

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr" data-platform-theme="silver">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Administration Open-Ear</title>
+  <link rel="stylesheet" href="/imported-admin/styles/admin.css">
+  <link rel="stylesheet" href="/imported-admin/styles/runtime.css">
+  <link rel="stylesheet" href="/imported-admin/styles/admin-credit.css">
+  <link rel="stylesheet" href="/imported-admin/styles/history.css?v=156">
+  <link rel="stylesheet" href="/imported-admin/styles/open-ear-admin.css?v=157">
+  <link rel="stylesheet" href="/imported-admin/styles/admin-import-compat.css">
+  <script src="/imported-admin/bridge.js"></script>
+</head>
+<body>
+  <main id="admin-root">
+    <section class="admin-login-page" id="login-view">
+      <div class="admin-login-atmosphere" aria-hidden="true">
+        <span class="admin-orbit admin-orbit-one"></span>
+        <span class="admin-orbit admin-orbit-two"></span>
+        <span class="admin-gridline"></span>
+      </div>
+      <form class="admin-login-card" id="admin-login">
+        <div class="admin-login-topline"><span class="admin-kicker">PORTAIL OPÉRATEUR</span><span class="admin-status-dot">Session protégée</span></div>
+        <div class="admin-login-brand">
+          <span class="admin-login-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#063e2c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/></svg></span>
+          <span class="admin-brand-word">Open-Ear</span>
+        </div>
+        <div class="admin-login-heading">
+          <p class="admin-eyebrow">Finance operations / 01</p>
+          <h1>Le contrôle<br><em>commence ici.</em></h1>
+          <p>Accès strictement réservé aux opérateurs autorisés.</p>
+        </div>
+        <label for="admin-password">Mot de passe
+          <span class="admin-password-field">
+            <input id="admin-password" type="password" autocomplete="current-password" required minlength="8" aria-describedby="login-help">
+            <button class="admin-password-toggle" type="button" aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button>
+          </span>
+        </label>
+        <small class="admin-login-help" id="login-help">Vos identifiants restent confidentiels et ne sont jamais enregistrés dans cette interface.</small>
+        <div class="admin-error" id="login-error" role="alert" hidden></div>
+        <button class="admin-primary-button admin-login-submit" type="submit"><span>Ouvrir la console</span><span class="admin-button-arrow" aria-hidden="true">↗</span></button>
+        <div class="admin-login-footer"><span><i></i> Chiffrement actif</span><span>v. opérateur</span></div>
+      </form>
+      <p class="admin-login-caption">Un espace de décision pour les flux qui comptent.</p>
+    </section>
+
+    <section class="admin-page" id="dashboard-view" hidden>
+      <header class="admin-header">
+          <div><strong>Administration Open-Ear</strong><small>Comptes et opérations financières</small></div>
+        <div class="admin-header-actions">
+          <button id="refresh" type="button" title="Actualiser" aria-label="Actualiser"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5M18 9a7 7 0 0 0-12-2l-2 4m2 4a7 7 0 0 0 12 2l2-4"/></svg></button>
+          <button id="logout" type="button" title="Déconnexion" aria-label="Déconnexion"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg></button>
+        </div>
+      </header>
+      <nav class="admin-runtime-nav" id="general-admin-nav" aria-label="Sections administratives">
+        <button class="active" data-tab="overview">Synthèse</button>
+        <button data-tab="transactions">Transactions</button>
+        <button data-tab="normalWithdrawals">Retraits normaux</button>
+        <button data-tab="history">Historique complet</button>
+        <button data-tab="adminCredits">Admin crédit</button>
+        <button data-tab="users">Utilisateurs</button>
+        <button data-tab="products">Produits</button>
+        <button data-tab="codes">Codes cadeaux</button>
+        <button data-tab="channels">Canaux</button>
+        <button data-tab="announcements">Annonces</button>
+        <button data-tab="settings">Paramètres</button>
+         <button data-tab="cameroon">Cameroun</button>
+         <button data-tab="social">Blogue</button>
+         <button data-tab="support">Service client</button>
+      </nav>
+      <div class="admin-content">
+        <p class="admin-notice" data-unsupported-note>Blogue et boîte de réception du support : non connectés dans l’archive fournie.</p>
+        <div class="admin-notice" id="admin-notice" hidden></div>
+        <div class="admin-error" id="admin-error" hidden></div>
+        <section id="admin-content" aria-live="polite"></section>
+      </div>
+    </section>
+  </main>
+  <script src="/imported-admin/transaction-history.js?v=161"></script>
+  <script src="/imported-admin/user-maintenance.js?v=156"></script>
+  <script src="/imported-admin/user-search.js?v=159"></script>
+  <script src="/imported-admin/support-inbox.js?v=1"></script>
+  <script src="/imported-admin/admin.js"></script>
+</body>

@@ -11,6 +11,60 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /archive-admin/{route}:
+    parameters:
+      - in: path
+        name: route
+        required: true
+        description: Administration ZIP compatibility route, including nested path segments. Same administrator session and CSRF requirements as the native console.
+        schema: { type: string }
+    get:
+      operationId: getImportedAdministration
+      responses:
+        "200":
+          description: Original ZIP response contract mapped to existing Open-Ear data.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+    post:
+      operationId: postImportedAdministration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Result" }
+      responses:
+        "200":
+          description: Authenticated action applied atomically using the existing ledger and services.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+    patch:
+      operationId: patchImportedAdministration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Result" }
+      responses:
+        "200":
+          description: Updated resource or verified manual-payment review.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
+    delete:
+      operationId: deleteImportedAdministration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Result" }
+      responses:
+        "200":
+          description: Deactivated resource or safely removed unused product.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Result" }
   /purchases:
     post:
       operationId: purchaseProduct
@@ -905,7 +959,7 @@ components:
       properties:
         client_request_id: {type: string, format: uuid}
         wallet_id: {type: string, format: uuid}
-        amount: {type: integer, minimum: 2200, maximum: 500000000}
+        amount: {type: integer, minimum: 2300, maximum: 500000000}
     Withdrawal:
       type: object
       required: [id, user_id, amount, received_amount, fee, snapshot, status, created_at]

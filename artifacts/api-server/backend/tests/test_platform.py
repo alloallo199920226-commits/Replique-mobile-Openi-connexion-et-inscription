@@ -71,8 +71,12 @@ class PlatformTests(TestCase):
             conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(cls.schema)))
 
     def setUp(self):
+        # Most finance tests are about holds/accounting, not wall-clock schedules.
+        clock = patch("backend.finance.withdrawal_window_open", return_value=True)
+        clock.start()
+        self.addCleanup(clock.stop)
         with transaction() as conn:
-            conn.execute("""TRUNCATE op_audit,op_admin_operations,op_purchases,op_vip,op_resources,
+            conn.execute("""TRUNCATE op_console_state,op_audit,op_admin_operations,op_purchases,op_vip,op_resources,
                 op_wallets,op_payment_requests,op_first_deposits,op_deposits,op_ledger,op_sessions,
                 op_attempts,op_users RESTART IDENTITY CASCADE""")
         self.client = app.test_client()
@@ -671,7 +675,7 @@ class PlatformTests(TestCase):
         self.assertEqual(wallet.status_code, 201, wallet.json)
         with transaction() as conn:
             admin_adjust(conn, "isolated-test", account["id"], 10000, "credit", uid())
-        body = {"amount": 2201, "wallet_id": wallet.json["id"], "client_request_id": uid()}
+        body = {"amount": 2301, "wallet_id": wallet.json["id"], "client_request_id": uid()}
         return account, body
 
     def test_withdrawal_purchase_prerequisite_hold_rejection_and_idempotency(self):
@@ -681,9 +685,9 @@ class PlatformTests(TestCase):
         self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()})
         response = self.req("POST", "/withdrawals", body)
         self.assertEqual(response.status_code, 200, response.json)
-        self.assertEqual((response.json["received_amount"], response.json["fee"]), (1716, 485))
+        self.assertEqual((response.json["received_amount"], response.json["fee"]), (1841, 460))
         self.assertEqual(self.req("POST", "/withdrawals", body).json["id"], response.json["id"])
-        self.assertEqual(self.req("GET", "/me").json["balance"], 9599)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 9499)
         self.assertEqual(self.req("GET", "/me").json["withdrawn"], 0)
         history = self.req("GET", "/transaction-history?kind=withdrawal").json["items"][0]
         self.assertEqual(history["status"], "pending")
@@ -717,8 +721,113 @@ class PlatformTests(TestCase):
         self.assertEqual(self.req("GET", "/me").json["balance"], 4800)
         self.assertEqual(self.req("GET", "/me").json["withdrawn"], 7000)
         history = self.req("GET", "/transaction-history?kind=withdrawal").json["items"][0]
-        self.assertEqual((history["status"], history["received_amount"]), ("successful", 5460))
+        self.assertEqual((history["status"], history["received_amount"]), ("successful", 5600))
         self.assertEqual(self.req("POST", path, {"decision": "reject", "note": "no"}, client=admin).status_code, 409)
+
+    def test_archive_admin_auth_overview_and_real_account_search(self):
+        self.assertEqual(self.req("GET", "/archive-admin/overview").status_code, 401)
+        self.assertEqual(self.req("POST", "/archive-admin/login", {"password": ADMIN_PASSWORD}, headers={}).status_code, 403)
+        account = self.register()
+        operator = app.test_client()
+        self.assertEqual(self.req("POST", "/archive-admin/login", {"password": ADMIN_PASSWORD}, client=operator).status_code, 200)
+        overview = self.req("GET", "/archive-admin/overview?summary=true", client=operator)
+        self.assertEqual(overview.status_code, 200, overview.json)
+        self.assertEqual(overview.json["stats"]["users"], 1)
+        found = self.req("GET", "/archive-admin/users/search?search=" + account["referral_code"], client=operator).json
+        self.assertEqual(found["users"][0]["id"], account["id"])
+        self.assertEqual(found["users"][0]["balance"], 2300)
+        self.assertEqual(self.req("POST", "/archive-admin/logout", client=operator).status_code, 200)
+        self.assertEqual(self.req("GET", "/archive-admin/overview", client=operator).status_code, 401)
+
+    def test_archive_resources_map_to_existing_customer_resources(self):
+        self.register()
+        operator = self.admin()
+        product = {"name": "Imported VIP", "price": 500, "dailyIncome": 20, "durationDays": 30, "totalIncome": 600}
+        response = self.req("POST", "/archive-admin/products", product, client=operator)
+        self.assertEqual(response.status_code, 200, response.json)
+        product_id = response.json["resource"]["id"]
+        self.assertTrue(any(p["id"] == product_id for p in self.req("GET", "/products").json))
+        self.assertEqual(self.req("POST", "/archive-admin/products", {**product, "totalIncome": 999}, client=operator).status_code, 400)
+        channel = {"country": "Togo", "countryCode": "+228", "operatorName": "TEST ONLY",
+            "receiverNumber": "12345678", "receiverName": "TEST MERCHANT", "ussdTemplate": "*123*{account}*{amount}#",
+            "logoUrl": "", "logoColor": "#123456", "logoText": "TEST"}
+        response = self.req("POST", "/archive-admin/payment-channels", channel, client=operator)
+        self.assertEqual(response.status_code, 200, response.json)
+        self.assertEqual(self.req("GET", "/payment-channels/me").json[0]["data"]["merchant_account"], "12345678")
+        gift = self.req("POST", "/archive-admin/gift-codes", {"code": "TESTGIFT123456789", "amount": 100, "maxRedemptions": 2, "expiresInDays": 2}, client=operator)
+        self.assertEqual(gift.status_code, 200, gift.json)
+        self.assertEqual(self.req("GET", "/archive-admin/gift-codes", client=operator).json["codes"][0]["maxRedemptions"], 2)
+        announcement = self.req("POST", "/archive-admin/announcements", {"title": "TEST", "content": "Test announcement"}, client=operator)
+        self.assertEqual(announcement.status_code, 200, announcement.json)
+        aid = announcement.json["resource"]["id"]
+        self.assertEqual(self.req("GET", "/announcements").json, [])
+        self.assertEqual(self.req("POST", f"/archive-admin/announcements/{aid}/publish", client=operator).status_code, 200)
+        self.assertEqual(self.req("GET", "/announcements").json[0]["data"]["state"], "published")
+
+    def test_archive_credit_vip_and_withdrawal_proof_are_real_and_idempotent(self):
+        account, body = self.withdrawal_fixture()
+        operator = self.admin()
+        product = self.product_fixture(price=500)
+        base = f"/archive-admin/users/{account['id']}"
+        credit = {"amount": 1000, "requestId": uid()}
+        for _ in range(2):
+            self.assertEqual(self.req("POST", base + "/credit", credit, client=operator).status_code, 200)
+        grant = {"productId": product, "requestId": uid()}
+        for _ in range(2):
+            result = self.req("POST", base + "/grant-vip", grant, client=operator)
+            self.assertEqual(result.status_code, 200, result.json)
+        result = self.req("POST", "/withdrawals", body)
+        self.assertEqual(result.status_code, 200, result.json)
+        wid = result.json["id"]
+        review = f"/archive-admin/withdrawals/{wid}"
+        self.assertEqual(self.req("PATCH", review, {"status": "completed", "proofReference": "TEST-PROOF"}, client=operator).status_code, 400)
+        proof = {"status": "completed", "proofReference": "TEST-PROOF", "payoutSent": True}
+        self.assertEqual(self.req("PATCH", review, proof, client=operator).status_code, 200)
+        self.assertEqual(self.req("PATCH", review, proof, client=operator).status_code, 200)
+        history = self.req("GET", "/archive-admin/transaction-history?type=withdrawal", client=operator)
+        self.assertEqual(history.status_code, 200, history.json)
+        self.assertEqual(history.json["transactions"][0]["netAmount"], 1841)
+        self.assertEqual(self.req("GET", base, client=operator).json["wallet"]["totalAdminCredits"], 11000)
+
+    def test_archive_manual_deposit_approval_requires_explicit_receipt(self):
+        self.register()
+        channel = self.channel_fixture()
+        item = self.req("POST", "/manual-deposits", {"amount": 1000, "channel_id": channel,
+            "client_request_id": uid(), "payer_phone": "12345678", "receipt_reference": "IMPORT-TEST-RECEIPT"}).json
+        operator = self.admin()
+        path = f"/archive-admin/deposits/{item['id']}"
+        self.assertEqual(self.req("PATCH", path, {"status": "approved"}, client=operator).status_code, 400)
+        approved = {"status": "approved", "fundsReceived": True}
+        for _ in range(2):
+            self.assertEqual(self.req("PATCH", path, approved, client=operator).status_code, 200)
+        history = self.req("GET", "/archive-admin/transaction-history?type=deposit", client=operator).json
+        self.assertEqual(history["total"], 1)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 3300)
+
+    def test_archive_schedule_and_old_pending_fees_preserved(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from backend.policy import withdrawal_window_open
+        operator = self.admin()
+        with transaction() as conn:
+            zone = ZoneInfo("Africa/Casablanca")
+            for hour, expected in ((9, False), (10, True), (17, True), (18, False)):
+                self.assertEqual(withdrawal_window_open(conn, datetime(2026, 10, 20, hour, tzinfo=zone)), expected)
+        self.assertEqual(self.req("PATCH", "/archive-admin/withdraw-override", {"mode": "closed"}, client=operator).status_code, 200)
+        with transaction() as conn:
+            self.assertFalse(withdrawal_window_open(conn))
+        self.assertEqual(self.req("PATCH", "/archive-admin/withdraw-override", {"mode": "scheduled"}, client=operator).status_code, 200)
+        account, body = self.withdrawal_fixture()
+        product = self.product_fixture(price=500)
+        self.req("POST", "/purchases", {"product_id": product, "client_request_id": uid()})
+        item = self.req("POST", "/withdrawals", body).json
+        with transaction() as conn:
+            conn.execute("UPDATE op_withdrawals SET amount=2201,received_amount=1716,fee=485 WHERE id=%s", (item["id"],))
+        body["amount"] = 2201
+        with patch("backend.finance.withdrawal_window_open", return_value=False):
+            repeated = self.req("POST", "/withdrawals", body)
+        self.assertEqual(repeated.status_code, 200, repeated.json)
+        self.assertEqual((repeated.json["received_amount"], repeated.json["fee"]), (1716, 485))
 
     def test_sonar_explicitly_disabled_even_if_credentials_configured(self):
         account = self.register("+229")
@@ -794,13 +903,13 @@ class PlatformTests(TestCase):
                 self.assertEqual(self.req("POST", path, proof, client=admin).status_code, 200)
                 self.assertEqual(self.req("POST", path, {"decision": "reject", "note": "Must not refund paid funds"}, client=admin).status_code, 409)
                 with transaction() as conn:
-                    self.assertEqual(balance(conn, account["id"]), 9599)
+                    self.assertEqual(balance(conn, account["id"]), 9499)
                     self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_ledger WHERE user_id=%s AND kind='withdrawal_refund'", (account["id"],))["n"], 0)
                     entry = row(conn, "SELECT * FROM op_audit WHERE target=%s AND action='withdrawal_successful'", (created.json["id"],))
                     self.assertTrue(entry["detail"]["account_flags"][flag])
                     self.assertTrue(entry["detail"]["external_payment_confirmed"])
                 detail = self.req("GET", f"/admin/users/{account['id']}", client=admin).json
-                self.assertEqual(detail["user"]["withdrawn"], 2201)
+                self.assertEqual(detail["user"]["withdrawn"], 2301)
 
     def test_products_vip_snapshot_no_money_and_delete_protection(self):
         account, admin = self.register(), self.admin()

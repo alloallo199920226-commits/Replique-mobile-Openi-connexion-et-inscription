@@ -97,8 +97,8 @@ def user_detail(user_id):
 
 
 @api.post("/adjustments")
-def adjustment():
-    admin, data = require_admin(), request.get_json()
+def adjustment(data=None):
+    admin, data = require_admin(), request.get_json() if data is None else data
     with transaction() as conn:
         result = admin_adjust(conn, admin, identifier(data.get("user_id")), money(data.get("amount")),
                               data.get("direction"), identifier(data.get("operation_id")))
@@ -214,8 +214,8 @@ def resources(kind, resource_id=None):
 
 
 @api.post("/vip")
-def grant_vip():
-    admin, data = require_admin(), request.get_json()
+def grant_vip(data=None):
+    admin, data = require_admin(), request.get_json() if data is None else data
     user_id, product_id, operation_id = (identifier(data.get(k)) for k in ("user_id", "product_id", "operation_id"))
     with transaction() as conn:
         lock(conn, f"vip-operation:{operation_id}")

@@ -135,11 +135,22 @@ def change_password():
 
 @api.get("/announcements")
 def announcements():
-    require_user()
+    user = require_user()
     with transaction() as conn:
-        return jsonify(rows(conn, """SELECT id,data,created_at,updated_at FROM op_resources
+        published = rows(conn, """SELECT id,data,created_at,updated_at FROM op_resources
             WHERE kind='announcements' AND active AND data->>'state'='published'
-            ORDER BY updated_at DESC LIMIT 50"""))
+            ORDER BY updated_at DESC LIMIT 50""")
+        snapshots = rows(conn, """SELECT snapshot FROM op_purchases WHERE user_id=%s
+                AND created_at+make_interval(days=>(snapshot->>'duration_days')::int)>now()
+            UNION ALL SELECT snapshot FROM op_vip WHERE user_id=%s AND revoked_at IS NULL AND expires_at>now()""", (user["id"], user["id"]))
+        import re
+        levels = set()
+        for snapshot in snapshots:
+            match = re.match(r"VIP\s*(1[0-2]|[1-9])(?:\D|$)", snapshot["snapshot"].get("name", ""), re.I)
+            if match:
+                levels.add(match[1])
+        return jsonify([p for p in published if p["data"].get("audience", "all") == "all"
+                        or p["data"].get("audience_level") in levels])
 
 
 @api.post("/gifts/redeem")
