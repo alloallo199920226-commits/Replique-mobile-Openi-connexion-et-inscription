@@ -32,3 +32,9 @@ Both payment steps must be compact in width and height and fit without scrolling
 **Why:** The user explicitly requested compact, non-scrolling payment steps and a functional English/French translation button.
 
 **How to apply:** Keep all payment controls and instructions reachable when fitting the viewport, including after validation and keyboard changes. Preserve entered form values when switching language; carry the choice between the two steps without changing other pages.
+
+Browser page titles must use the spelling **Openi Ear**, with a hyphen separator, for example **Accueil - Openi Ear**.
+
+**Why:** The user explicitly supplied this spelling and format for page titles after the general Open-Ear naming decision.
+
+**How to apply:** Apply this to every page title, including administration. This title-specific request does not itself rename the visible platform or payment branding throughout the interface.

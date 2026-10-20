@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetAdminSessionQueryKey, useGetAdminSession, useLoginAdmin, useLogoutAdmin } from '@workspace/api-client-react';
 import { errStatus } from '../lib/api';
+import { useTitle } from '../lib/ui';
 import { FlashMsg, flashErr, type Flash } from './shared';
 import { Overview } from './Overview';
 import { Users } from './Users';
@@ -12,6 +13,7 @@ import { Finance } from './Finance';
 
 const TABS = ['Résumé', 'Utilisateurs', 'Produits', 'Canaux', 'Annonces', 'Cadeaux', 'Contenus', 'Finance', 'Dépôt manuel', 'Audit'] as const;
 export default function AdminApp() {
+  useTitle('Administration');
   const qc = useQueryClient();
   const s = useGetAdminSession({ query: { retry: false, refetchOnWindowFocus: false, queryKey: getGetAdminSessionQueryKey() } });
   const login = useLoginAdmin(); const logout = useLogoutAdmin();

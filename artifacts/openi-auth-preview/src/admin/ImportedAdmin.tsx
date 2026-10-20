@@ -1,6 +1,8 @@
 import './imported-admin.css';
+import { useTitle } from '../lib/ui';
 
 export default function ImportedAdmin({ nativePath }: { nativePath: string }) {
+  useTitle('Administration');
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   return (
     <div className="ia-shell">

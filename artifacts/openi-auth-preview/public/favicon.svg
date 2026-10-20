@@ -1,3 +1,8 @@
-<svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="180" height="180" rx="36" fill="#FF3C00"/>
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- Headphones glyph from Lucide / Feather. License: favicon-license.txt. -->
+<defs><linearGradient id="background" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop stop-color="#132B4B"/><stop offset="1" stop-color="#050E1C"/></linearGradient></defs>
+<rect width="64" height="64" rx="15" fill="url(#background)"/>
+<g transform="translate(9 8) scale(1.9)" stroke="#67E8F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>
+</g>
 </svg>

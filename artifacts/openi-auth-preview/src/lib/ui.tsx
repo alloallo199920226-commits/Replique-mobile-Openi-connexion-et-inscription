@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
-import { ArrowLeft, Bell, House, LayoutGrid, Users, User } from 'lucide-react';
+import { ArrowLeft, Bell, House, ShoppingCart, Users, User } from 'lucide-react';
 
 export const BASE = import.meta.env.BASE_URL;
 export const photo = (n: string) => `${BASE}photos/${n}`;
@@ -10,9 +10,17 @@ export function RouteScrollReset() {
   return null;
 }
 export function useTitle(t: string) {
-  useEffect(() => { const b = (t === 'Accueil' || t === 'Notifications') ? 'Openi' : 'Open-Ear'; document.title = `${t} — ${b}`;
+  useEffect(() => { const b = 'Openi Ear'; document.title = `${t} - ${b}`;
     let m = document.querySelector('meta[name=description]'); if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'description'); document.head.appendChild(m); }
-    m.setAttribute('content', `${t} : portail de compte ${b}.`); }, [t]);
+    const description = `${t} : portail de compte ${b}.`;
+    m.setAttribute('content', description);
+    for (const [selector, content] of [
+      ['meta[property="og:title"]', document.title],
+      ['meta[name="twitter:title"]', document.title],
+      ['meta[property="og:description"]', description],
+      ['meta[name="twitter:description"]', description],
+    ]) document.querySelector(selector)?.setAttribute('content', content);
+  }, [t]);
 }
 export function Demo({ text }: { text: string }) {
   return <p className="demo" data-testid="text-demo">{text}</p>;
@@ -33,7 +41,7 @@ export function Page({ title, theme = '', back = '/my', nav = false, right, chil
 }
 export function BottomNav() {
   const [loc] = useLocation();
-  const items = [['/home', 'Accueil', House], ['/products', 'Produit', LayoutGrid], ['/team', 'Équipe', Users], ['/my', 'Moi', User]] as const;
+  const items = [['/home', 'Accueil', House], ['/products', 'Produit', ShoppingCart], ['/team', 'Équipe', Users], ['/my', 'Moi', User]] as const;
   return (
     <nav className="nav" aria-label="Navigation principale">
       {items.map(([h, l, I]) => {
