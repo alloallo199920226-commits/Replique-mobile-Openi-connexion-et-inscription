@@ -20,7 +20,9 @@ DISABLED = [
 
 
 def admin_path():
-    value = os.getenv("ADMIN_PATH", "/console")
+    value = os.getenv("admin", os.getenv("ADMIN_PATH", "/console")).strip()
+    if value and not value.startswith("/"):
+        value = "/" + value
     # A configurable UI address, never an authentication factor.
     import re
     return value if re.fullmatch(r"/[a-zA-Z0-9_-]{3,80}", value) and value not in ("/login", "/register", "/home", "/api") else "/console"

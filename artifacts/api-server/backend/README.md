@@ -82,8 +82,9 @@ Secrets à saisir uniquement dans le gestionnaire sécurisé :
 
 Variables non secrètes :
 
-- `ADMIN_PATH` : chemin de console, par défaut `/console`, un segment de 3 à
-  80 caractères (lettres, chiffres, tiret, underscore).
+- `admin` : chemin de console, avec ou sans `/` initial, un segment de 3 à
+  80 caractères (lettres, chiffres, tiret, underscore). Prioritaire sur
+  l'ancien alias `ADMIN_PATH`. Par défaut : `/console`.
 - `SONARAPAY_CONTRACT` : objet JSON correspondant **exactement au guide SDK
   officiel**, requis avant toute initiation.
 

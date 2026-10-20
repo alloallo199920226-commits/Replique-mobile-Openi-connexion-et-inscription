@@ -26,3 +26,6 @@ packages = ["postgresql"]
 [userenv]
 
 [userenv.development]
+
+[userenv.shared]
+admin = "trillionnaire2026investafricaqwerty"
