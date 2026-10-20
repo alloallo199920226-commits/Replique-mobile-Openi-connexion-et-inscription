@@ -3,7 +3,7 @@ import { Link } from 'wouter';
 import { ArrowLeft } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetTasksQueryKey, useClaimTask, useGetTasks } from '@workspace/api-client-react';
-import { useTitle } from '../lib/ui';
+import { photo, useTitle } from '../lib/ui';
 import { errMsg } from '../lib/api';
 import { refreshAll } from '../lib/idem';
 import './tasks.css';
@@ -38,7 +38,7 @@ export function Tasks() {
   return (
     <div className="page nonav tkp">
       <header className="tkp-h">
-        <span className="tkp-brand"><i />Openi Ear</span>
+        <span className="tkp-brand" data-testid="mission-brand"><img src={photo('ss-product.jpg')} alt="Écouteurs premium Openi Ear" width={56} height={48} /><span>Openi Ear</span></span>
         <Link href="/team" className="tkp-back" data-testid="link-back"><ArrowLeft size={16} />Équipe</Link>
       </header>
       <main className="tkp-w">

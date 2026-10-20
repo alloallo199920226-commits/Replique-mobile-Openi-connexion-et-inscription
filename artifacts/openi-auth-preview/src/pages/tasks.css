@@ -1,7 +1,7 @@
 .page.tkp{background:#fff;color:#0b1f3a;min-height:100dvh}
 .tkp-h{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#fff;border-bottom:1px solid #e3eaf2;position:sticky;top:0;z-index:5}
-.tkp-brand{display:flex;align-items:center;gap:8px;color:#0b1f3a;font-weight:800;font-size:17px}
-.tkp-brand i{width:12px;height:12px;border-radius:50%;background:#22d3ee;box-shadow:0 0 0 3px #0b1f3a}
+.tkp-brand{display:flex;align-items:center;gap:10px;min-width:0;color:#0b1f3a;font-weight:800;font-size:18px;letter-spacing:-.035em}
+.tkp-brand img{display:block;flex:none;width:56px;height:48px;object-fit:cover;object-position:75% 55%;border-radius:10px;border:1px solid #dce5eb;box-shadow:0 3px 10px #0b1f3a0a}
 .tkp-back{display:flex;align-items:center;gap:6px;color:#51627a;font-size:14px;text-decoration:none;padding:8px 0;transition:color .2s}
 .tkp-back svg{color:#0891b2;transition:transform .2s}.tkp-back:hover svg{transform:translateX(-3px)}
 .tkp-w{padding:20px 16px 28px;max-width:480px;margin:0 auto}
