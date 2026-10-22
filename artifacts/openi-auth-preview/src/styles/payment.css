@@ -129,13 +129,16 @@
 @media (prefers-reduced-motion: reduce) { .oep *, .oep *::before { animation: none !important; transition: none !important; } }
 
 /* Compact fitted frame */
-.oep-frame { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
+.oep-frame { height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
 .oep-langbar { flex: none; width: min(100%, 372px); display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 6px 10px; }
 .oep-langbar-label { margin-right: auto; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
 .oep-lang { min-width: 40px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(10,26,66,.6); color: var(--ink); font: 700 12px 'Outfit', sans-serif; letter-spacing: .06em; cursor: pointer; }
 .oep-lang[aria-pressed="true"] { border-color: var(--cyan); background: linear-gradient(135deg, var(--blue), var(--blue-d)); box-shadow: 0 0 12px rgba(47,123,255,.5); }
-.oep-fit-viewport { width: min(100%, 372px); flex: none; max-height: 100%; overflow: hidden; }
-.oep-fit-content { width: 100%; transform-origin: top center; }
+.oep-fit-viewport { width: min(100%, 372px); flex: 0 1 auto; min-height: 0; max-height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; scroll-padding-block: 12px; scrollbar-width: none; }
+.oep-fit-viewport::-webkit-scrollbar { width: 0; height: 0; }
+.oep-fit-canvas { position: relative; width: 100%; }
+.oep-fit-content { position: absolute; inset: 0 0 auto; width: 100%; transform-origin: top center; }
+.oep.oep-frame input, .oep.oep-frame textarea, .oep.oep-frame select { font-size: 16px; scroll-margin-block: 12px; }
 .oep-frame .oep-page { width: 100%; min-height: 0; margin: 0; padding: 8px 10px 10px; gap: 8px; border-radius: 20px; }
 .oep-frame .oep-back { position: absolute; z-index: 2; top: 10px; left: 10px; width: 30px; height: 30px; }
 .oep-frame .oep-back svg { width: 18px; height: 18px; }

@@ -32,3 +32,9 @@ The notification must be compact, with smaller width and text, and show all cont
 **Why:** The user rejected the large scrolling notification and expressly requested that all content fit without scrolling.
 
 **How to apply:** Preserve this compact presentation when updating the notification. Keep the contact and acceptance controls separate from the height-fitted content, and do not reintroduce a scrollable modal.
+
+Payment forms must keep their size while the mobile keyboard is open; allow scrolling to reach inputs and actions during entry.
+
+**Why:** Fitting the entire card to the keyboard-reduced viewport made the payment page shrink and its text unreadable on iPhone. The owner requested correcting all payment steps.
+
+**How to apply:** Keep compact fitting for the resting screen, but never interpret a keyboard opening as a reason to scale the whole form down. Check both keyboard resize and closing transitions.
