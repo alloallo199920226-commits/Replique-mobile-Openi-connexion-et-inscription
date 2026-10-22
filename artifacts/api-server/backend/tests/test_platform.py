@@ -233,7 +233,8 @@ class PlatformTests(PlatformTestCase):
         self.assertEqual(self.req("PATCH", f"/admin/resources/settings/{resource.json['id']}", bad, client=admin).status_code, 400)
         body["active"] = False
         self.assertEqual(self.req("PATCH", f"/admin/resources/settings/{resource.json['id']}", body, client=admin).status_code, 200)
-        self.assertEqual(self.req("GET", "/config").json["site"], {})
+        from backend.config import SITE_CONTACTS
+        self.assertEqual(self.req("GET", "/config").json["site"], SITE_CONTACTS)
 
     def test_only_published_active_announcements_visible(self):
         admin = self.admin()

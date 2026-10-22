@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { FaWhatsapp } from 'react-icons/fa';
 import { Link } from 'wouter';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getGetAccountQueryKey, getGetProductsQueryKey, useRedeemGift, useChangePassword, useGetProducts, type Activity } from '@workspace/api-client-react';
@@ -12,7 +13,8 @@ const lines = (t?: string) => (t || '').split(/\n+/).map((x) => x.trim()).filter
 const https = (u?: string) => (u && /^https:\/\//.test(u) ? u : '');
 function ContactRow({ url, label, id, bg = '#f6f6f7' }: { url?: string; label: string; id: string; bg?: string }) {
   const h = https(url);
-  const inner = <><span style={{ width: 36, height: 36, borderRadius: '50%', background: '#229ed9', display: 'grid', placeItems: 'center', flex: 'none' }}><Send size={18} color="#fff" /></span><span style={{ flex: 1, color: '#555', fontSize: 16 }}>{label}</span>{h && <ChevronRight size={20} color="#666" />}</>;
+  const whatsapp = /^https:\/\/(?:www\.)?(?:whatsapp\.com|wa\.me)\//.test(h);
+  const inner = <><span style={{ width: 36, height: 36, borderRadius: '50%', background: whatsapp ? '#16a56b' : '#229ed9', display: 'grid', placeItems: 'center', flex: 'none' }}>{whatsapp ? <FaWhatsapp size={21} color="#fff" /> : <Send size={18} color="#fff" />}</span><span style={{ flex: 1, color: '#555', fontSize: 16 }}>{label}</span>{h && <ChevronRight size={20} color="#666" />}</>;
   const st = { display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 10, background: bg, textDecoration: 'none', opacity: h ? 1 : .55 } as const;
   return h ? <a href={h} target="_blank" rel="noopener noreferrer" style={st} data-testid={id}>{inner}</a> : <div style={st} aria-disabled="true" data-testid={id}>{inner}</div>;
 }
@@ -43,13 +45,15 @@ export function HistoryPage() {
 export function Support() {
   const st = useSite();
   const hrs = st.support_hours;
+  const supportHandle = typeof st.support_url === 'string' ? st.support_url.match(/^https:\/\/t\.me\/([a-zA-Z0-9_]+)\/?$/)?.[1] : null;
   return (<Page title="Service client">
     <div className="sec">
       <h2 style={{ textAlign: 'center', fontWeight: 400, fontSize: 22, margin: '4px 0 16px' }}>Votre conseiller client dédié</h2>
       <div style={{ display: 'grid', gap: 12, padding: '0 8px' }}>
-        <ContactRow url={st.support_url} label="@Service Telegram" id="link-support-url" />
-        <ContactRow url={st.telegram_group_url} label="@Groupe Telegram officiel" id="link-telegram-group" />
-        <ContactRow url={st.telegram_channel_url} label="@Chaîne Telegram officielle" id="link-telegram-channel" /></div>
+        <ContactRow url={st.support_url} label={supportHandle ? `@${supportHandle}` : 'Service client Telegram'} id="link-support-url" />
+        <ContactRow url={st.whatsapp_url} label="Chaîne WhatsApp officielle" id="link-support-whatsapp" />
+        <ContactRow url={st.telegram_group_url} label="Communauté Telegram officielle" id="link-telegram-group" />
+        {st.telegram_channel_url && <ContactRow url={st.telegram_channel_url} label="Chaîne Telegram officielle" id="link-telegram-channel" />}</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', textAlign: 'center', margin: '28px 0 14px' }}>
         {[['Privé', '1 à 1'], ['Rapide', '<1 min'], ['Prioritaire', '24/7']].map(([x, y]) => <div key={x}><div style={{ fontSize: 12 }}>{x}</div><div style={{ fontSize: 18, marginTop: 8 }}>{y}</div></div>)}</div>
       <img src={https(st.service_image_url) || photo('oe-lifestyle.jpg')} alt="Sportive portant des écouteurs open-ear à clip" style={{ width: '100%', aspectRatio: '1/0.95', objectFit: 'cover', objectPosition: '50% 25%', borderRadius: 14 }} />

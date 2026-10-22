@@ -15,7 +15,7 @@ from .archive_admin import api as archive_admin_routes
 from .finance import api as finance_routes
 from .rewards import start_reward_reconciler
 from .sonarapay import api as payment_routes, configured, start_reconciler
-from .config import BONUS, MIN_DEPOSIT, MAX_DEPOSIT, RATES, DISABLED, admin_path
+from .config import BONUS, MIN_DEPOSIT, MAX_DEPOSIT, RATES, DISABLED, SITE_CONTACTS, admin_path
 from .errors import ApiError, require
 from .db import transaction, row
 
@@ -74,7 +74,7 @@ def config():
             ORDER BY updated_at DESC,id DESC LIMIT 1""")
     return jsonify({"bonus": BONUS, "min_deposit": MIN_DEPOSIT, "max_deposit": MAX_DEPOSIT,
                     "rates": RATES, "sonar_configured": configured(), "admin_path": admin_path(),
-                    "site": settings["data"] if settings else {}, "disabled": DISABLED})
+                    "site": {**SITE_CONTACTS, **(settings["data"] if settings else {})}, "disabled": DISABLED})
 
 
 @app.get("/api/openapi")

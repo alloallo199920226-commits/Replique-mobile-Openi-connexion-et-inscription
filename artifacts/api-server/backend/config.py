@@ -13,6 +13,11 @@ BONUS = 1500
 ATTENDANCE_BONUS = 200
 MIN_DEPOSIT = 3000
 MAX_DEPOSIT = 500_000_000
+SITE_CONTACTS = {
+    "whatsapp_url": "https://whatsapp.com/channel/0029Vb9NP8L3gvWjCvsAkK1o",
+    "telegram_group_url": "https://t.me/+XOacpQ_6H0c1OGQ0",
+    "support_url": "https://t.me/Oepniworld",
+}
 OPERATORS = ["mtn_bj", "moov_bj", "celtiis_bj"]
 SONARAPAY_ENABLED = True  # Owner selected SDK Payin; a server-side key is still required.
 DISABLED = [
