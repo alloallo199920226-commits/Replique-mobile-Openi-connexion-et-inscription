@@ -1048,6 +1048,29 @@ class PlatformTests(TestCase):
             with transaction() as conn:
                 self.assertEqual(balance(conn, account["id"]), 2300)
 
+    def test_payment_camel_case_identity_is_verified_before_credit(self):
+        account, payment_id, payload = self.payment_fixture()
+        payload["transaction"].update({"operatorId": "mtn_bj", "countryCode": "BJ",
+                                       "customerPhone": account["phone"]})
+        result = sonarapay.settle(payment_id, payload)
+        self.assertEqual(result["status"], "successful")
+        self.assertIsNotNone(result["credited_at"])
+        with transaction() as conn:
+            self.assertEqual(balance(conn, account["id"]), 3300)
+
+    def test_payment_camel_case_mismatches_never_credit(self):
+        for mismatch in ({"operatorId": "moov_bj"}, {"countryCode": "CI"},
+                         {"customerPhone": "+2290199999999"},
+                         {"operator_id": "mtn_bj", "operatorId": "moov_bj"}):
+            with self.subTest(mismatch=mismatch):
+                account, payment_id, payload = self.payment_fixture()
+                payload["transaction"].update(mismatch)
+                result = sonarapay.settle(payment_id, payload)
+                self.assertEqual(result["status"], "review")
+                self.assertIsNone(result["credited_at"])
+                with transaction() as conn:
+                    self.assertEqual(balance(conn, account["id"]), 2300)
+
     def test_team_masks_members_and_counts_real_levels(self):
         ancestor_client = app.test_client()
         ancestor = self.register(client=ancestor_client)

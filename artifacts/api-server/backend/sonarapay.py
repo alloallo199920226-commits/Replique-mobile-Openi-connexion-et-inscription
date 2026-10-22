@@ -96,8 +96,11 @@ def settle(payment_id, payload):
             except InvalidOperation:
                 mismatch = True
             mismatch |= tx.get("currency") != p["currency"]
+        # The live API also returns camelCase, unlike some SDK guide examples.
+        # Validate every spelling present, including conflicting duplicate aliases.
         for field, expected in (("operator_id", p["operator"]), ("customer_phone", p["payer_phone"]),
-                                ("country_code", p["country_code"]),
+                                ("country_code", p["country_code"]), ("operatorId", p["operator"]),
+                                ("customerPhone", p["payer_phone"]), ("countryCode", p["country_code"]),
                                 ("operator", p["operator"]), ("phone", p["payer_phone"]),
                                 ("description", f"Openi:{p['id']}"), ("country", p["country_code"])):
             if field in tx:

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, ArrowRight, Check, History, LockKeyhole, Smartphone, X } from 'lucide-react';
 import {
   getGetPaymentRequestQueryKey, getGetPaymentRequestsQueryKey, getGetSonaraOperatorsQueryKey,
   useCreatePaymentRequest, useGetCountries, useGetPaymentRequest, useGetPaymentRequests, useGetSonaraOperators, useRetryPaymentRequest,
@@ -8,11 +9,10 @@ import {
 } from '@workspace/api-client-react';
 import '../styles/payment.css';
 import { useTitle } from '../lib/ui';
-import { fcfa } from '../lib/api';
 import { useAccount } from '../lib/session';
 import { clearDraft, clearIdem, idemId, loadDraft, refreshAll, writeDraft } from '../lib/idem';
 import { dialCode } from '../lib/channels';
-import { PaymentFrame } from '../components/PaymentFrame';
+import { DirectPaymentShell, PaymentOperators, PaymentProvider } from '../components/DirectPaymentShell';
 import { usePayLang, type PayLang } from '../lib/payI18n';
 
 const KIND = 'sonara';
@@ -127,7 +127,8 @@ export function DirectPay({ onManual }: { onManual: () => void }) {
     e.preventDefault(); if (!draft || unresolved) return; setErr('');
     const digits = phone.replace(/\D/g, '');
     if (!chosen) return setErr(t.noOp);
-    if (!digits || (c?.length && digits.length !== c.length)) return setErr(t.phoneBad);
+    if (!digits || (c?.length && digits.length !== c.length) ||
+      (prefix === '+229' && (digits.length !== 10 || !digits.startsWith('01')))) return setErr(t.phoneBad);
     post({ amount: draft.amount, operator: chosen.id, payer_phone: `${prefix}${digits}` });
   };
   const doRetry = (withOtp: boolean) => {
@@ -140,53 +141,78 @@ export function DirectPay({ onManual }: { onManual: () => void }) {
   };
   const again = () => { if (req) clearIdem(a.id, KIND, sigOf(req)); setTracked(null); setErr(''); setOtp(''); };
 
-  const wrap = (children: React.ReactNode, step: string) => <PaymentFrame className="deposit-page deposit-page--operator oep-direct" step={step}><main className="oep-page"><section className="deposit-card"><div className="deposit-content"><div className="deposit-body">{children}</div></div></section></main></PaymentFrame>;
-  if (!draft) return wrap(<div className="deposit-missing" role="alert"><p>{loaded.error ? t.storage : t.missing}</p><Link href="/recharge">{t.back}</Link></div>, 'direct-missing');
-  if (opsQ.isLoading) return wrap(<div className="skel" style={{ height: 120 }} aria-label={t.loadingOps} />, 'direct-loading');
-  if (opsQ.isError) return wrap(<><p className="deposit-form-status" role="alert">{t.opsDown} <button type="button" onClick={() => opsQ.refetch()}>{t.retry}</button></p><button type="button" className="deposit-action" onClick={onManual}>{t.manual}</button></>, 'direct-error');
+  if (!draft) return <DirectPaymentShell><div role="alert"><p>{loaded.error ? t.storage : t.missing}</p>
+    <Link className="sp-return-link" href="/recharge"><ArrowLeft aria-hidden="true" />{t.back}</Link></div></DirectPaymentShell>;
+  if (opsQ.isLoading) return <DirectPaymentShell><div className="sp-status-panel" role="status" aria-label={t.loadingOps}>
+    <div className="sp-ring" aria-hidden="true"><span /></div><p>{t.loadingOps}</p></div></DirectPaymentShell>;
+  if (opsQ.isError) return <DirectPaymentShell><p role="alert">{t.opsDown}</p>
+    <button type="button" className="sp-primary" onClick={() => opsQ.refetch()}>{t.retry}</button>
+    <button type="button" className="sp-manual-link" onClick={onManual}>{t.manual}</button></DirectPaymentShell>;
 
   const stKey = req ? (isOk(req) ? 'st_ok' : req.status === 'successful' ? 'st_verify' : (`st_${req.status}` as keyof typeof t)) : null;
-  const head = <><header className="deposit-card-header"><h1 className="deposit-brand"><span>Open-Ear</span> <em>Pay</em><small>{t.sub}</small></h1><Link className="deposit-close" href="/recharge" aria-label="×">×</Link></header>
-    <div className="deposit-amount-bar"><span className="deposit-amount-label">{t.amount}</span><strong className="deposit-amount-value" data-testid="text-amount">{fcfa(req?.amount ?? draft.amount)}</strong></div></>;
+  const head = <PaymentProvider amount={req?.amount ?? draft.amount} close={req?.status === 'failed'} />;
 
-  if (req && isOk(req)) return wrap(<>{head}<p className="deposit-form-status" role="status" data-testid="status-direct-ok">{t.st_ok}. {t.okMsg}</p><Link className="deposit-result" href="/recharge/history">{t.history}</Link><Link href="/recharge" className="oep-allreq">{t.home}</Link></>, 'direct-success');
+  // The green state requires both an authoritative successful status and a
+  // committed server credit. A pending acknowledgement never reaches this UI.
+  if (req && isOk(req)) return <DirectPaymentShell state="success">
+    <div role="status" data-testid="status-direct-ok">
+      <div className="sp-success-mark" aria-hidden="true"><Check /></div>
+      <h2 className="sp-result-title">{t.st_ok} !</h2><p className="sp-result-copy">{t.okMsg}</p>
+    </div>
+    {head}
+    <p className="sp-reference">{t.ref} {req.reference}</p>
+    <Link className="sp-primary sp-history" href="/recharge/history"><History aria-hidden="true" /><span>{t.history}</span>
+      <span className="sp-round-arrow"><ArrowRight aria-hidden="true" /></span></Link>
+    <Link className="sp-return-link" href="/recharge"><ArrowLeft aria-hidden="true" />{t.home}</Link>
+  </DirectPaymentShell>;
 
   const unknownNoRef = !!req && !req.reference && req.status === 'unknown';
   const otpReq = !!req && req.status === 'otp_required';
-  return wrap(<>
+  const failed = req?.status === 'failed';
+  return <DirectPaymentShell state={failed ? 'failure' : req || tracked || uncertain ? 'processing' : 'form'}>
     {head}
-    {req && stKey && <div className="deposit-ussd-card" role="status" data-testid="status-direct">
-      <h2 className="deposit-ussd-heading">{t[stKey]}</h2>
-      {req.reference && <p className="deposit-ussd-note">{t.ref} {req.reference}</p>}
-      {req.ussd && (otpReq || !req.reference) && <><p className="deposit-ussd-instructions">{t.ussd}</p><div className="deposit-ussd-code">{req.ussd}</div></>}
-      {polling && !timedOut && <p className="deposit-ussd-note">{t.waitHint}</p>}
-      {polling && timedOut && <p className="deposit-ussd-note">{t.timeout}</p>}
-      {req.reference && OPEN.includes(req.status) && (timedOut || !polling) && <button type="button" className="deposit-action" disabled={one.isFetching} onClick={() => { setTimedOut(false); one.refetch(); }}>{one.isFetching ? t.checking : t.check}</button>}
-      {req.status === 'successful' && !req.credited_at && <button type="button" className="deposit-action" disabled={one.isFetching} onClick={() => { setTimedOut(false); one.refetch(); }}>{t.check}</button>}
-      {unknownNoRef && <><p className="deposit-ussd-note">{t.safeNote}</p><button type="button" className="deposit-result" disabled={retry.isPending} onClick={() => doRetry(false)}>{t.safeRetry}</button></>}
+    {req && stKey && <div className={`sp-status-panel ${failed ? 'sp-status-failure' : 'sp-status-processing'}`} role="status" data-testid="status-direct">
+      {failed ? <div className="sp-failure-icon" aria-hidden="true"><X /></div> :
+        <div className="sp-ring" aria-hidden="true"><span /></div>}
+      <div className={failed ? 'sp-failure-copy' : 'sp-status-copy'}>
+        <h2>{t[stKey] ?? t.st_unknown}</h2>
+        {req.reference && <p className="sp-reference">{t.ref} {req.reference}</p>}
+      </div>
+      {req.ussd && (otpReq || !req.reference) && <><p className="sp-notice">{t.ussd}</p><div className="sp-ussd">{req.ussd}</div></>}
+      {polling && !timedOut && <div className="sp-confirm-row"><span className="sp-confirm-icon"><Smartphone aria-hidden="true" /></span><p>{t.waitHint}</p></div>}
+      {polling && timedOut && <p className="sp-notice">{t.timeout}</p>}
+      {req.reference && OPEN.includes(req.status) && (timedOut || !polling) && <button type="button" className="sp-primary" disabled={one.isFetching} onClick={() => { setTimedOut(false); one.refetch(); }}>{one.isFetching ? t.checking : t.check}</button>}
+      {req.status === 'successful' && !req.credited_at && <button type="button" className="sp-primary" disabled={one.isFetching} onClick={() => { setTimedOut(false); one.refetch(); }}>{t.check}</button>}
+      {unknownNoRef && <><p className="sp-notice">{t.safeNote}</p><button type="button" className="sp-primary" disabled={retry.isPending} onClick={() => doRetry(false)}>{t.safeRetry}</button></>}
       {otpReq && <form onSubmit={(e) => { e.preventDefault(); if (otp.trim()) doRetry(true); }} autoComplete="off">
-        <label className="deposit-phone-label" htmlFor="direct-otp">{t.otpLabel}</label>
-        <div className="deposit-phone-wrap"><input className="deposit-phone-input" id="direct-otp" value={otp} onChange={(e) => setOtp(e.target.value.slice(0, 16))} maxLength={16} inputMode="numeric" autoComplete="off" data-testid="input-otp" /></div>
-        <p className="deposit-ussd-note">{t.otpNote}</p>
-        <button className="deposit-result" type="submit" disabled={!otp.trim() || retry.isPending}>{retry.isPending ? t.paying : t.otpSend}</button></form>}
-      {req.status === 'review' && <><p className="deposit-ussd-note">{t.reviewMsg}</p><Link className="deposit-action" href="/support">{t.support}</Link></>}
-      {req.status === 'failed' && <><p className="deposit-ussd-note">{t.failedMsg}</p><button type="button" className="deposit-result" onClick={again}>{t.again}</button></>}
+        <label className="sp-phone-label" htmlFor="direct-otp">{t.otpLabel}</label>
+        <div className="sp-phone"><input id="direct-otp" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 16))}
+          maxLength={16} inputMode="numeric" autoComplete="off" aria-describedby="otp-note" data-testid="input-otp" /></div>
+        <p className="sp-notice" id="otp-note">{t.otpNote}</p>
+        <button className="sp-primary" type="submit" disabled={!otp.trim() || retry.isPending}>{retry.isPending ? t.paying : t.otpSend}</button></form>}
+      {req.status === 'review' && <><p className="sp-notice">{t.reviewMsg}</p><Link className="sp-primary" href="/support">{t.support}</Link></>}
+      {failed && <p className="sp-failure-message">{t.failedMsg}</p>}
     </div>}
-    {tracked && !req && one.isError && <p className="deposit-form-status" role="alert">{t.loadErr} <button type="button" onClick={() => one.refetch()}>{t.retry}</button></p>}
-    {uncertain && !tracked && <div className="deposit-form-status" role="alert"><p>{t.uncertain}</p><button type="button" disabled={create.isPending} onClick={() => post(uncertain)}>{t.verifySame}</button></div>}
-    {!req && <form onSubmit={submit} noValidate>
-      <h2 className="deposit-section-title">{t.pick}</h2>
-      <div className="deposit-operator-set"><div className="deposit-operator-options" role="group" aria-label={t.group}>
-        {ops.map((o) => <div key={o.id} className="deposit-operator-choice"><button type="button" className="deposit-operator" disabled={unresolved} aria-pressed={chosen?.id === o.id} onClick={() => setSel(o.id)} data-testid={`operator-${o.id}`}><span className="deposit-operator-name">{o.name}</span><span className="deposit-check" aria-hidden="true">✓</span></button></div>)}
-      </div></div>
-      <label className="deposit-phone-label" htmlFor="direct-phone">{t.phone}</label>
-      <div className="deposit-phone-wrap"><span className="deposit-phone-prefix">{prefix}</span>
-        <input className="deposit-phone-input" id="direct-phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder={t.phonePh} maxLength={24} value={phone} disabled={unresolved} onChange={(e) => setPhone(e.target.value)} data-testid="input-payer-phone" /></div>
-      <button className="deposit-submit" type="submit" disabled={unresolved || !chosen} data-testid="button-submit"><span>{create.isPending ? t.paying : t.pay}</span> <span aria-hidden="true">→</span></button>
-      <p className="deposit-form-warning">{unresolved ? t.locked : t.explicit}</p>
+    {failed && <button type="button" className="sp-primary sp-again" onClick={again}><span>{t.again}</span><span className="sp-round-arrow"><ArrowRight aria-hidden="true" /></span></button>}
+    {tracked && !req && one.isError && <p className="sp-validation" role="alert">{t.loadErr} <button type="button" onClick={() => one.refetch()}>{t.retry}</button></p>}
+    {uncertain && !tracked && <div className="sp-notice" role="alert"><p>{t.uncertain}</p><button type="button" className="sp-primary" disabled={create.isPending} onClick={() => post(uncertain)}>{t.verifySame}</button></div>}
+    {!req && !tracked && !uncertain && <form className="sp-form" onSubmit={submit} noValidate>
+      <fieldset className="sp-operators"><legend>{t.pick}</legend>
+        <PaymentOperators operators={ops} selected={chosen?.id} disabled={unresolved} onSelect={setSel} label={t.group} />
+      </fieldset>
+      <label className="sp-phone-label" htmlFor="direct-phone">{t.phone}</label>
+      <div className="sp-phone"><span className="sp-prefix">{prefix}</span>
+        <input id="direct-phone" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder={t.phonePh}
+          maxLength={c?.length || 15} value={phone} disabled={unresolved} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+          aria-describedby="direct-error direct-payment-note" data-testid="input-payer-phone" /></div>
+      <button className="sp-primary" type="submit" disabled={unresolved || !chosen} data-testid="button-submit"><span>{create.isPending ? t.paying : t.pay}</span><ArrowRight aria-hidden="true" /></button>
+      <p className="sp-secure"><LockKeyhole aria-hidden="true" />{lang === 'fr' ? 'Paiement sécurisé · Validation sur votre téléphone' : 'Secure payment · Approval on your phone'}</p>
+      <p className="sp-notice" id="direct-payment-note">{unresolved ? t.locked : t.explicit}</p>
     </form>}
-    {listQ.isError && <p className="deposit-form-status" role="alert">{t.loadErr} <button type="button" onClick={() => listQ.refetch()}>{t.retry}</button></p>}
-    {err && <p className="deposit-form-status" role="alert" data-testid="status-error">{err}</p>}
-    {!unresolved && !(req && req.status === 'review') && <><button type="button" className="oep-allreq" onClick={onManual} data-testid="button-manual">{t.manual}</button>{a.country === '+225' && <p className="deposit-ussd-note">{t.waveManual}</p>}</>}
-  </>, `direct-${req?.status ?? 'form'}`);
+    {tracked && !req && !one.isError && <p className="sp-notice" role="status">{t.checking}</p>}
+    {listQ.isError && <p className="sp-validation" role="alert">{t.loadErr} <button type="button" onClick={() => listQ.refetch()}>{t.retry}</button></p>}
+    <p className="sp-validation" id="direct-error" role={err ? 'alert' : undefined} data-testid="status-error">{err}</p>
+    {!unresolved && req?.status !== 'review' && <><button type="button" className="sp-manual-link" onClick={onManual} data-testid="button-manual">{t.manual}</button>
+      {a.country === '+225' && <p className="sp-notice">{t.waveManual}</p>}</>}
+  </DirectPaymentShell>;
 }

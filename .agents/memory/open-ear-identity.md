@@ -33,6 +33,12 @@ Both payment steps must be compact in width and height and fit without scrolling
 
 **How to apply:** Keep all payment controls and instructions reachable when fitting the viewport, including after validation and keyboard changes. Preserve entered form values when switching language; carry the choice between the two steps without changing other pages.
 
+The direct Mobile Money payment states are a later visual exception: use the approved **SHOKZ INDUSTRIE eyewear** composition with the **Open-Ear Pay** payment block.
+
+**Why:** The user supplied four eyewear-based references, reviewed their canvas mockups, and requested integration into the real payment journey. This supersedes headphone/clip-on imagery for these direct-payment screens only.
+
+**How to apply:** Keep the rest of the platform's identity and manual-payment rules unchanged. Never copy prototype disclosures, fake references, simulated success, or cosmetic state controls into the real payment journey; only a confirmed server credit can show success.
+
 Browser page titles must use the spelling **Openi Ear**, with a hyphen separator, for example **Accueil - Openi Ear**.
 
 **Why:** The user explicitly supplied this spelling and format for page titles after the general Open-Ear naming decision.
