@@ -45,7 +45,6 @@ export function Team() {
       </div>
       {t.levels.map((l) => <div key={l.level} style={{ marginTop: 10 }}>
         <Link href={`/team/details?level=${l.level}`} className="lv" style={{ background: LV[(l.level - 1) % 3][0], color: LV[(l.level - 1) % 3][1], marginTop: 0, textDecoration: 'none' }} data-testid={`level-${l.level}`}><span className="b">Lv{l.level}</span><div><b>{l.rate}%</b>Commission</div><div><b>{l.count}</b>Utilisateurs</div><div><b style={{ fontSize: 15 }}>{fcfa(l.commission)}</b>Récompenses</div></Link>
-        {l.members.length > 0 && <div style={{ margin: '4px 16px 0', fontSize: 12.5, color: '#444' }}>{l.members.map((m, i) => <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 6px', borderBottom: '1px solid #eee' }} data-testid={`member-${l.level}-${i}`}><span>{String(m.phone)}</span><span>{new Date(String(m.created_at)).toLocaleDateString('fr-FR')} - {String(m.purchases)} achat(s)</span></div>)}</div>}
       </div>)}
       <p style={{ margin: '16px', fontSize: 14, lineHeight: 1.5 }}>Lorsqu'un membre que vous avez invité effectue son premier dépôt approuvé, vous recevez une commission{rates ? ` de ${rates[0]} % (niveau 1), ${rates[1]} % (niveau 2) et ${rates[2]} % (niveau 3)` : ''} sur ce premier dépôt uniquement. Aucun effet rétroactif.</p>
     </Page>
