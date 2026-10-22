@@ -92,7 +92,7 @@ export function Recharge() {
   const acct = useAccount(); const [, nav] = useLocation();
   const min = cfg.data?.min_deposit ?? 500; const max = cfg.data?.max_deposit ?? 500_000_000;
   const n = Number(amt); const valid = Number.isInteger(n) && n >= min && n <= max;
-  const goNext = () => { if (!valid) return; setDErr(''); try { writeDraft(acct.id, { amount: n, created_at: Date.now() }); } catch (e) { return setDErr((e as Error).message); } nav('/choisir-operateur'); };
+  const goNext = (manual = false) => { if (!valid) return; setDErr(''); try { writeDraft(acct.id, { amount: n, created_at: Date.now() }); } catch (e) { return setDErr((e as Error).message); } nav(manual ? '/choisir-operateur?mode=manual' : '/choisir-operateur'); };
   return (
     <Page title="Recharge" theme="lav" back="/home" right={<Link href="/recharge/history" className="ib" aria-label="Historique de recharge" data-testid="link-recharge-history"><History size={22} /></Link>}>
       <div style={{ position: 'relative', margin: '0 12px', borderRadius: 14, background: 'linear-gradient(135deg,#071538,#16397c 70%,#0a1a45)', color: '#fff', overflow: 'hidden' }}>
@@ -105,7 +105,8 @@ export function Recharge() {
       {amt && !valid && <p className="err" role="alert">Le montant doit être compris entre {min.toLocaleString('en-US')} et {max.toLocaleString('en-US')}.</p>}
       <p style={{ textAlign: 'center', fontSize: 12, color: '#888', margin: '16px 0 10px' }}>Sélection rapide du montant</p>
       <div className="grid4" style={{ background: '#fff', borderRadius: 14, padding: 12, margin: '0 12px', gap: 8 }}>{AMOUNTS.map((a) => <button key={a} className="chip" style={{ background: n === a ? '#9dbbe0' : '#eaeef6', color: n === a ? '#fff' : '#8a93a3', border: 0, fontWeight: 500, fontSize: 13 }} onClick={() => setAmt(String(a))} data-testid={`chip-${a}`}>{a.toLocaleString('en-US')}</button>)}</div>
-      <div style={{ padding: '18px 12px 0' }}><button type="button" className="btn full" disabled={!valid} onClick={goNext} data-testid="button-continue" style={{ background: '#16397c', minHeight: 48, fontSize: 17 }}>Choisir l'opérateur</button>
+      <div style={{ padding: '18px 12px 0' }}><button type="button" className="btn full" disabled={!valid} onClick={() => goNext()} data-testid="button-continue" style={{ background: '#16397c', minHeight: 48, fontSize: 17 }}>Choisir l'opérateur</button>
+        {acct.country === '+225' && <button type="button" className="btn full wh" disabled={!valid} onClick={() => goNext(true)} data-testid="button-wave-manual" style={{ marginTop: 8 }}>Wave Côte d’Ivoire</button>}
         {amt && !valid ? null : !amt && <p style={{ textAlign: 'center', fontSize: 12, color: '#888' }}>Saisissez ou sélectionnez un montant pour continuer.</p>}</div>
       {dErr && <p className="err" role="alert" data-testid="status-draft-error">{dErr}</p>}
       <h3 style={{ margin: '22px 12px 8px', fontSize: 14 }}>Mes demandes de recharge</h3>

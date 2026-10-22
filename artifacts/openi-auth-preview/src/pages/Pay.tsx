@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useLocation } from 'wouter';
+import { Link, useLocation, useSearch } from 'wouter';
 import { getGetSonaraOperatorsQueryKey, useCreateManualDeposit, useGetCountries, useGetSonaraOperators } from '@workspace/api-client-react';
 import type { Resource } from '@workspace/api-client-react';
 import '../styles/payment.css';
@@ -119,11 +119,13 @@ function ManualChooseOperator({ onDirect }: { onDirect?: () => void }) {
 export function ChooseOperator() {
   const cfg = useConfig();
   const ops = useGetSonaraOperators({ query: { queryKey: getGetSonaraOperatorsQueryKey(), staleTime: 30_000 } });
-  const [manual, setManual] = useState(false);
+  const search = useSearch();
+  const [, navigate] = useLocation();
+  const manual = new URLSearchParams(search).get('mode') === 'manual';
   const hasDirect = !!cfg.data?.sonar_configured && (ops.data?.length ?? 0) > 0;
   if (!manual && (cfg.isLoading || ops.isLoading)) return <PaymentFrame className="deposit-page" step="operator-loading"><main className="oep-page"><section className="deposit-card"><div className="skel" style={{ height: 160 }} /></section></main></PaymentFrame>;
-  if (hasDirect && !manual) return <DirectPay onManual={() => setManual(true)} />;
-  return <ManualChooseOperator onDirect={hasDirect ? () => setManual(false) : undefined} />;
+  if (hasDirect && !manual) return <DirectPay />;
+  return <ManualChooseOperator onDirect={hasDirect ? () => navigate('/choisir-operateur') : undefined} />;
 }
 
 export function DepositConfirmation() {

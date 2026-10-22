@@ -20,3 +20,9 @@ The owner reports that another API key on the same SonaraPay account successfull
 **Why:** This contradicts assuming a general merchant-account outage solely from this integration's failures.
 
 **How to apply:** Compare the working integration's endpoint, request formatting and per-key configuration before attributing failures to the entire account. Request sanitized code, never credentials in chat.
+
+User-facing automatic-payment references should be stable `TXN…` display aliases, shared by payment screens and recharge history. Do not show a manual-payment switch inside the automatic checkout.
+
+**Why:** The user explicitly requested frontend-only reference masking and removal of the manual option from automatic-payment screens.
+
+**How to apply:** Keep original references for API requests, reconciliation, credits and administration; display aliases are not security credentials. Preserve the dedicated manual routes for Niger and Wave Côte d’Ivoire rather than disabling those operators.

@@ -14,6 +14,7 @@ import { clearDraft, clearIdem, idemId, loadDraft, refreshAll, writeDraft } from
 import { dialCode } from '../lib/channels';
 import { DirectPaymentShell, PaymentOperators, PaymentProvider } from '../components/DirectPaymentShell';
 import { usePayLang, type PayLang } from '../lib/payI18n';
+import { paymentReference } from '../lib/paymentReference';
 
 const KIND = 'sonara';
 const POLL_MS = 5000; const POLL_MAX = 180_000;
@@ -60,7 +61,7 @@ const D = {
 const sigOf = (p: { amount: number; operator: string; payer_phone: string }) => JSON.stringify({ amount: p.amount, operator: p.operator, payer_phone: p.payer_phone });
 const isOk = (r?: PaymentRequest | null) => !!r && r.status === 'successful' && !!r.credited_at;
 
-export function DirectPay({ onManual }: { onManual: () => void }) {
+export function DirectPay() {
   const { lang } = usePayLang(); const t = D[lang]; useTitle(t.title);
   const a = useAccount(); const qc = useQueryClient();
   const loaded = useMemo(() => loadDraft(a.id), [a.id]); const draft = loaded.draft;
@@ -147,7 +148,7 @@ export function DirectPay({ onManual }: { onManual: () => void }) {
     <div className="sp-ring" aria-hidden="true"><span /></div><p>{t.loadingOps}</p></div></DirectPaymentShell>;
   if (opsQ.isError) return <DirectPaymentShell><p role="alert">{t.opsDown}</p>
     <button type="button" className="sp-primary" onClick={() => opsQ.refetch()}>{t.retry}</button>
-    <button type="button" className="sp-manual-link" onClick={onManual}>{t.manual}</button></DirectPaymentShell>;
+    <Link className="sp-return-link" href="/recharge">{t.back}</Link></DirectPaymentShell>;
 
   const stKey = req ? (isOk(req) ? 'st_ok' : req.status === 'successful' ? 'st_verify' : (`st_${req.status}` as keyof typeof t)) : null;
   const head = <PaymentProvider amount={req?.amount ?? draft.amount} close={req?.status === 'failed'} />;
@@ -160,7 +161,7 @@ export function DirectPay({ onManual }: { onManual: () => void }) {
       <h2 className="sp-result-title">{t.st_ok} !</h2><p className="sp-result-copy">{t.okMsg}</p>
     </div>
     {head}
-    <p className="sp-reference">{t.ref} {req.reference}</p>
+    <p className="sp-reference">{t.ref} {paymentReference(req.reference)}</p>
     <Link className="sp-primary sp-history" href="/recharge/history"><History aria-hidden="true" /><span>{t.history}</span>
       <span className="sp-round-arrow"><ArrowRight aria-hidden="true" /></span></Link>
     <Link className="sp-return-link" href="/recharge"><ArrowLeft aria-hidden="true" />{t.home}</Link>
@@ -176,7 +177,7 @@ export function DirectPay({ onManual }: { onManual: () => void }) {
         <div className="sp-ring" aria-hidden="true"><span /></div>}
       <div className={failed ? 'sp-failure-copy' : 'sp-status-copy'}>
         <h2>{t[stKey] ?? t.st_unknown}</h2>
-        {req.reference && <p className="sp-reference">{t.ref} {req.reference}</p>}
+        {req.reference && <p className="sp-reference">{t.ref} {paymentReference(req.reference)}</p>}
       </div>
       {req.ussd && (otpReq || !req.reference) && <><p className="sp-notice">{t.ussd}</p><div className="sp-ussd">{req.ussd}</div></>}
       {polling && !timedOut && <div className="sp-confirm-row"><span className="sp-confirm-icon"><Smartphone aria-hidden="true" /></span><p>{t.waitHint}</p></div>}
@@ -212,7 +213,5 @@ export function DirectPay({ onManual }: { onManual: () => void }) {
     {tracked && !req && !one.isError && <p className="sp-notice" role="status">{t.checking}</p>}
     {listQ.isError && <p className="sp-validation" role="alert">{t.loadErr} <button type="button" onClick={() => listQ.refetch()}>{t.retry}</button></p>}
     <p className="sp-validation" id="direct-error" role={err ? 'alert' : undefined} data-testid="status-error">{err}</p>
-    {!unresolved && req?.status !== 'review' && <><button type="button" className="sp-manual-link" onClick={onManual} data-testid="button-manual">{t.manual}</button>
-      {a.country === '+225' && <p className="sp-notice">{t.waveManual}</p>}</>}
   </DirectPaymentShell>;
 }
