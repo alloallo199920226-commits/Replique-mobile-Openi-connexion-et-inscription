@@ -1,0 +1,554 @@
+Guide complet pour encaisser des paiements Mobile Money dans 14 pays d’Afrique avec l’API SonaraPay : clés, endpoints, exemples réels de requêtes et réponses, statuts, OTP, frais, erreurs et liste de contrôle avant la mise en production.
+
+Version API : v1
+Base : https://sonarapay.app
+Format : JSON / HTTPS
+Payin uniquement
+Sommaire
+
+Vue d’ensemble
+Démarrage rapide
+Clés API et sécurité
+Authentification et formats
+SDK Payin — créer un paiement
+SDK Payin — suivre un paiement
+Gopay — paiement hébergé
+Push Mobile Money et OTP
+Cycle de vie des statuts
+Frais et montant net
+Idempotence et doublons
+Pays, devises et opérateurs
+Erreurs et reprise
+Exemples complets
+Webhooks marchands
+Mise en production
+Questions fréquentes
+Support
+1. Vue d’ensemble
+
+SonaraPay propose deux façons d’encaisser. Les deux créditent le même portefeuille marchand et suivent les mêmes statuts. Aucune clé ne permet de retirer ou d’envoyer de l’argent : les retraits se font uniquement depuis votre espace SonaraPay.
+
+SDK Payin (direct)	Gopay (hébergé)
+Parcours client	Le client reste sur votre site ou application ; vous collectez pays, opérateur et numéro.	Le client est redirigé vers la page de paiement sécurisée SonaraPay, puis revient chez vous.
+Clé requise	Clé API SDK	Clé API Gopay (avec URL de retour HTTPS)
+Endpoint principal	POST /api/public/v1/payments	POST /api/public/gopay/sessions
+Gestion de l’OTP	Par votre interface	Par la page Gopay
+Idéal pour	Applications mobiles, caisses, parcours sur mesure	Boutiques en ligne, intégration rapide sans formulaire
+Push Mobile Money
+Le client confirme sur son téléphone, sans partager son code PIN.
+Confirmation vérifiée
+Le crédit n’a lieu qu’après une notification signée de l’opérateur.
+Suivi en temps réel
+Interrogez le statut de chaque paiement depuis votre serveur.
+2. Démarrage rapide
+
+Vérifiez votre identité. Soumettez votre dossier KYC depuis le menu Vérification. Les clés ne peuvent pas être créées tant que le compte n’est pas validé.
+Demandez l’autorisation. Contactez le service client pour activer la Clé API SDK, la Clé API Gopay, ou les deux. Chaque type est autorisé séparément.
+Créez votre clé. Dans « Clé API SDK » ou « Clé API Gopay », donnez un nom à la clé. Pour Gopay, saisissez l’URL HTTPS vers laquelle le client revient après le paiement.
+Copiez la clé privée. Elle commence par sk_live_ suivie de 64 caractères. Le bouton « Afficher » permet de la consulter à nouveau ; seul le propriétaire du compte peut la voir.
+Stockez-la sur votre serveur dans une variable d’environnement (par exemple SONARAPAY_SDK_KEY).
+Faites un premier paiement réel d’un petit montant, puis vérifiez son statut avec l’endpoint de consultation.
+Premier appelBASH
+Copier
+curl -X POST https://sonarapay.app/api/public/v1/payments \
+  -H 'Api-Key: sk_live_VOTRE_CLE_PRIVEE' \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: commande-123' \
+  -d '{
+    "amount": 5000,
+    "currency": "XOF",
+    "countryCode": "BJ",
+    "operatorId": "mtn_bj",
+    "customerPhone": "+22997000000",
+    "customerName": "Awa Koné",
+    "customerEmail": "awa@example.com",
+    "description": "Commande 123"
+  }'
+3. Clés API et sécurité
+
+Une clé est liée à votre compte marchand et à un seul type de flux. Une Clé API SDK ne peut pas créer de session Gopay et une Clé API Gopay ne peut pas lancer de paiement direct : l’appel est refusé avec 403.
+
+Action	Effet
+Désactiver	Les nouveaux appels sont refusés immédiatement. La clé peut être réactivée.
+Révoquer	Définitif. Les appels et les sessions Gopay encore ouvertes sont bloqués. Les paiements passés restent consultables dans votre historique.
+Archiver	Retire une clé révoquée de vos listes sans effacer les références des transactions.
+Retrait de l’autorisation	Si le service client retire l’autorisation SDK ou Gopay, toutes les clés de ce type cessent de fonctionner.
+Ne jamais exposer la clé privée
+N’intégrez pas la clé dans du code JavaScript exécuté par le navigateur, une application mobile, une URL, une capture d’écran ou un dépôt Git. Si une clé a fuité, révoquez-la tout de suite et créez-en une nouvelle.
+4. Authentification et formats
+
+En-tête	Obligatoire	Description
+Api-Key	Oui	Votre clé privée sk_live_… (SDK ou Gopay selon l’endpoint).
+Content-Type	POST	application/json
+Idempotency-Key	Recommandé (SDK)	Identifiant unique et stable de votre commande. Une répétition renvoie le paiement déjà créé.
+Toutes les requêtes passent en HTTPS sur https://sonarapay.app. Les appels HTTP non chiffrés ne sont pas pris en charge.
+Les champs d’entrée sont en camelCase (countryCode, customerPhone…). L’objet transaction renvoyé utilise les noms de colonnes en snake_case (net_amount, created_at…).
+Les montants sont des nombres dans l’unité de la devise (5000 = 5 000 FCFA). Les dates sont au format ISO 8601 en UTC.
+En cas d’erreur, la réponse contient toujours { "success": false, "error": "message" } avec le code HTTP correspondant.
+Corps de requête limité à 16 Ko pour Gopay. Temps de réponse habituel : 2 à 10 secondes pour la création, selon l’opérateur.
+5. SDK Payin — créer un paiement
+
+POST
+/api/public/v1/payments
+Clé API SDK
+Lance une demande de paiement Mobile Money sur le téléphone du client. Le client confirme avec son opérateur ; le paiement passe ensuite à successful ou failed.
+
+Champ	Type	Obligatoire	Description
+amount	number	Oui	Montant positif dans la devise du pays. Plafond : limite de la plateforme et du réseau.
+currency	string	Non	Doit correspondre à la devise du pays (XOF, XAF, CDF, GNF). Déduite du pays si absente.
+countryCode	string	Oui	Code pays ISO à 2 lettres, par exemple BJ, CI, SN.
+operatorId	string	Oui	Identifiant exact de l’opérateur, par exemple mtn_bj, orange_ci, moov_bj (voir section 12).
+customerPhone	string	Oui	Numéro Mobile Money du client. Format international recommandé (+229…). Un numéro local reçoit l’indicatif du pays.
+description	string	Non	Libellé visible dans votre historique, par exemple le numéro de commande.
+otp	string	Selon réseau	Code OTP obtenu par le client, obligatoire pour Orange dans certains pays (section 8).
+customerName	string	Non	Nom du client pour votre suivi.
+customerEmail	string	Non	E-mail du client pour votre suivi.
+idempotencyKey	string	Non	Alternative à l’en-tête Idempotency-Key.
+RequêteBASH
+Copier
+curl -X POST https://sonarapay.app/api/public/v1/payments \
+  -H 'Api-Key: sk_live_VOTRE_CLE_PRIVEE' \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: commande-123' \
+  -d '{
+    "amount": 5000,
+    "currency": "XOF",
+    "countryCode": "BJ",
+    "operatorId": "mtn_bj",
+    "customerPhone": "+22997000000",
+    "customerName": "Awa Koné",
+    "customerEmail": "awa@example.com",
+    "description": "Commande 123"
+  }'
+Réponse — demande transmiseJSON
+Copier
+HTTP/1.1 200 OK
+{
+  "success": true,
+  "transactionId": "9b1f3c2e-…",
+  "reference": "PAY-4c8e1a90-…",
+  "status": "processing",
+  "message": "Demande envoyée sur le téléphone du client",
+  "transaction": {
+    "id": "9b1f3c2e-…",
+    "reference": "PAY-4c8e1a90-…",
+    "merchant_id": "MCH-1A2B3C4D",
+    "amount": 5000,
+    "fee": 325,
+    "net_amount": 4675,
+    "currency": "XOF",
+    "country_code": "BJ",
+    "operator_id": "mtn_bj",
+    "customer_phone": "+22997000000",
+    "description": "Commande 123",
+    "status": "processing",
+    "idempotency_key": "commande-123",
+    "created_at": "2026-10-18T12:00:00.000Z"
+  }
+}
+Réponse — OTP nécessaire (aucun paiement créé)JSON
+Copier
+HTTP/1.1 200 OK
+{
+  "requiresOtp": true,
+  "status": "otp_required",
+  "ussdCode": "#144*82#",
+  "errorMessage": "Composez le code USSD pour obtenir votre code OTP, puis saisissez-le."
+}
+Une réponse 200 n’est pas un paiement confirmé
+status: "processing" signifie que la demande a été envoyée à l’opérateur. Livrez la commande uniquement quand la consultation renvoie successful.
+6. SDK Payin — suivre un paiement
+
+GET
+/api/public/v1/payments/{reference}
+Clé API SDK
+Renvoie un paiement créé avec cette clé. Vous pouvez utiliser la reference (PAY-…) ou l’identifiant transactionId. Un paiement créé avec une autre clé renvoie 404.
+
+RequêteBASH
+Copier
+curl https://sonarapay.app/api/public/v1/payments/PAY-4c8e1a90-… \
+  -H 'Api-Key: sk_live_VOTRE_CLE_PRIVEE'
+RéponseJSON
+Copier
+HTTP/1.1 200 OK
+{
+  "success": true,
+  "reference": "PAY-4c8e1a90-…",
+  "status": "successful",
+  "amount": 5000,
+  "fee": 325,
+  "net_amount": 4675,
+  "currency": "XOF",
+  "transaction": { "…": "même objet que ci-dessus" }
+}
+GET
+/api/public/v1/payments
+Clé API SDK
+Liste les 200 derniers paiements créés avec cette clé, du plus récent au plus ancien. Utile pour un rapprochement quotidien.
+
+Rythme conseillé : toutes les 5 secondes pendant 3 minutes après la création, puis toutes les quelques minutes. Arrêtez dès un statut final.
+7. Gopay — paiement hébergé
+
+Votre serveur crée une session avec la Clé API Gopay.
+Vous enregistrez sessionId sur la commande et redirigez le client vers paymentUrl.
+Sur la page Gopay, le client choisit son pays, son opérateur, saisit son numéro (et l’OTP si demandé), puis confirme.
+Après la réponse de l’opérateur, le bouton « Retour au marchand » ramène le client vers l’URL HTTPS enregistrée sur la clé.
+Votre serveur consulte la session et livre uniquement si le statut est successful.
+POST
+/api/public/gopay/sessions
+Clé API Gopay
+Champ	Type	Obligatoire	Description
+amount	number	Oui	Montant positif (maximum 1 000 000 000).
+currency	string	Oui	3 lettres majuscules (XOF, XAF, CDF, GNF). Doit être disponible dans un pays Gopay activé.
+description	string	Non	300 caractères maximum, affichée au client sur la page de paiement.
+Créer une sessionBASH
+Copier
+curl -X POST https://sonarapay.app/api/public/gopay/sessions \
+  -H 'Api-Key: sk_live_VOTRE_CLE_GOPAY' \
+  -H 'Content-Type: application/json' \
+  -d '{ "amount": 5000, "currency": "XOF", "countryCode": "BJ", "description": "Commande 123" }'
+
+# countryCode (facultatif) : le pays choisi par votre client dans votre application.
+# La page n'affiche alors que les réseaux de ce pays activés pour Gopay.
+
+# Réponse 200
+{
+  "success": true,
+  "sessionId": "2f0c6a1e-5b7d-4f6a-9d3e-…",
+  "paymentUrl": "https://sonarapay.app/gopay/checkout/8f3a…(64 caractères)",
+  "expiresIn": 1800
+}
+GET
+/api/public/gopay/sessions/{sessionId}
+Clé API Gopay
+Consulter une sessionBASH
+Copier
+curl https://sonarapay.app/api/public/gopay/sessions/2f0c6a1e-5b7d-4f6a-9d3e-… \
+  -H 'Api-Key: sk_live_VOTRE_CLE_GOPAY'
+
+# Réponse 200
+{
+  "success": true,
+  "sessionId": "2f0c6a1e-…",
+  "status": "successful",
+  "transaction": { "reference": "PAY-…", "status": "successful", "amount": 5000, "currency": "XOF" }
+}
+GET
+/api/public/gopay/payments/{reference}
+Clé API Gopay
+Consulte directement un paiement Gopay par sa référence PAY-… : renvoie id, reference, status, amount, currency et created_at.
+
+Statut de session	Signification
+open	Session créée, le client n’a pas encore confirmé.
+processing	Le client a confirmé ; attente de l’opérateur.
+successful	Paiement confirmé. Livrez la commande.
+failed	Paiement refusé par l’opérateur ou le client.
+expired	Plus de 30 minutes sans paiement confirmé. Créez une nouvelle session si nécessaire.
+Règles Gopay
+La session expire après 1 800 secondes (30 minutes). L’URL de retour est celle de la clé : le client ne peut pas la modifier. Une session ne peut lancer qu’un seul paiement ; un double clic renvoie 409. Le retour sur votre site n’est jamais une preuve de paiement.
+8. Push Mobile Money et OTP
+
+Pour la plupart des réseaux (MTN, Moov, Wave, Airtel…), la création du paiement déclenche une demande de confirmation sur le téléphone du client. Il valide avec son code PIN directement auprès de son opérateur. SonaraPay ne demande et ne stocke jamais ce code PIN.
+
+Orange Money exige un code OTP généré par le client dans ces pays :
+
+Pays	Opérateur	Comment obtenir l’OTP
+Côte d’Ivoire (CI)	Orange Money	Composer #144*82# puis suivre les instructions pour générer le code.
+Burkina Faso (BF)	Orange Money	Composer *144*4*6*MONTANT# puis suivre les instructions pour générer le code.
+Sénégal (SN)	Orange Money	Composer #144#391# puis suivre les instructions pour générer le code.
+Mali (ML)	Orange Money	Composer #144#77# puis suivre les instructions pour générer le code.
+Guinée (GN)	Orange Money	Composer #144# puis option 4, ensuite option 2 puis suivre les instructions pour générer le code.
+Envoyez le paiement sans otp. La réponse contient requiresOtp: true, le ussdCode et les instructions dans errorMessage.
+Affichez le code USSD au client. Il le compose sur son téléphone et reçoit un code temporaire.
+Renvoyez exactement la même requête en ajoutant "otp": "123456".
+OTP
+Ne générez jamais un OTP à la place du client, ne l’enregistrez pas dans vos journaux et ne le réutilisez pas : il est valable pour un seul paiement et expire rapidement.
+9. Cycle de vie des statuts
+
+otp_required ──(otp)──▶ pending ──▶ processing ──┬──▶ successful
+                                                 └──▶ failed
+Statut	Final	Action recommandée
+otp_required	Non	Demandez l’OTP au client. Aucun paiement n’existe encore.
+pending	Non	Paiement enregistré, envoi à l’opérateur en cours.
+processing	Non	Attente de la confirmation du client sur son téléphone. Ne livrez pas.
+successful	Oui	Comparez montant et devise avec votre commande, puis livrez une seule fois.
+failed	Oui	Refus, solde insuffisant du client, annulation ou délai dépassé. Proposez de réessayer avec une nouvelle commande ou une nouvelle clé d’idempotence.
+Le portefeuille marchand est crédité du montant net uniquement après une notification de l’opérateur vérifiée par signature HMAC-SHA256. Un HTTP 200, un success: true, une redirection ou une capture d’écran ne prouvent pas un paiement.
+10. Frais et montant net
+
+Les frais d’encaissement sont calculés par SonaraPay selon le pays et l’opérateur : fee = montant × pourcentage + frais fixes, arrondi au centime. Le client paie amount ; votre portefeuille reçoit net_amount = amount − fee.
+
+Exemple : 10 000 FCFA avec 6,5 % de frais → fee = 650, net_amount = 9 350. Un montant inférieur ou égal aux frais est refusé (400 Amount below fee).
+
+Les taux indiqués dans la section 12 sont les taux par défaut ; des règles actives peuvent les remplacer. Utilisez toujours fee et net_amount renvoyés par l’API pour votre comptabilité, et le simulateur de frais de votre espace pour une estimation.
+11. Idempotence et doublons
+
+Envoyez un Idempotency-Key stable et unique par commande (par exemple order-123). Si la même clé est renvoyée — après un délai réseau ou un double clic — l’API renvoie le paiement existant au lieu d’en créer un second.
+
+Ne réutilisez jamais une valeur pour une autre commande ou un autre montant.
+Après un échec définitif, utilisez une nouvelle valeur (par exemple order-123-2) pour retenter.
+En cas de délai réseau, consultez d’abord le statut avec la référence ou relancez avec la même clé : ne créez jamais un nouveau paiement à l’aveugle.
+Côté Gopay, chaque session ne peut porter qu’un seul paiement ; ne créez pas une nouvelle session à chaque clic.
+Dans votre base, imposez l’unicité de la référence SonaraPay pour éviter une double livraison.
+12. Pays, devises et opérateurs
+
+Catalogue complet de la plateforme. La disponibilité réelle dépend de l’opérateur, des maintenances et, pour Gopay, des pays activés par l’administration. Catalogue JSON : GET https://sonarapay.app/api/countries (sans clé).
+
+Pays	Devise	Indicatif	Opérateurs (operatorId — frais par défaut)
+🇧🇯 Bénin (BJ)	XOF	+229	
+mtn_bj — 6.5 %
+moov_bj — 6.5 %
+celtiis_bj — 6.5 %
+🇧🇫 Burkina Faso (BF)	XOF	+226	
+orange_bf — 6.5 %
+moov_bf — 6.5 %
+telecel_bf — 6.5 %
+🇨🇲 Cameroun (CM)	XAF	+237	
+mtn_cm — 6.5 %
+orange_cm — 7 %
+🇨🇫 Centrafrique (CF)	XAF	+236	
+orange_cf — 7 %
+telecel_cf — 6.5 %
+🇨🇬 Congo (CG)	XAF	+242	
+mtn_cg — 7 %
+airtel_cg — 7 %
+🇨🇮 Côte d’Ivoire (CI)	XOF	+225	
+orange_ci — 6.5 %
+mtn_ci — 6.5 %
+moov_ci — 6.5 %
+wave_ci — 6.5 %
+🇬🇦 Gabon (GA)	XAF	+241	
+airtel_ga — 6.5 %
+moov_ga — 6.5 %
+🇬🇳 Guinée (GN)	GNF	+224	
+orange_gn — 15 %
+mtn_gn — 6.5 %
+🇲🇱 Mali (ML)	XOF	+223	
+orange_ml — 6.5 %
+moov_ml — 6.5 %
+🇳🇪 Niger (NE)	XOF	+227	
+airtel_ne — 6.5 %
+moov_ne — 6.5 %
+alizza_ne — 6.5 %
+🇨🇩 RD Congo (CD)	CDF	+243	
+mpesa_cd — 7 %
+airtel_cd — 7 %
+orange_cd — 7 %
+🇸🇳 Sénégal (SN)	XOF	+221	
+orange_sn — 6.5 %
+wave_sn — 6.5 %
+free_sn — 6.5 %
+🇹🇩 Tchad (TD)	XAF	+235	
+airtel_td — 6.5 %
+moov_td — 6.5 %
+🇹🇬 Togo (TG)	XOF	+228	
+tmoney_tg — 6.5 %
+moov_tg — 6.5 %
+13. Erreurs et reprise
+
+Code	Exemple de message	Que faire
+400	Invalid country, operator or currency	Vérifiez countryCode, operatorId et currency avec le catalogue.
+400	Numéro de téléphone invalide	Envoyez un numéro de 8 à 15 chiffres, idéalement au format +indicatif.
+400	Amount below fee / Montant supérieur à la limite autorisée.	Ajustez le montant.
+400	Opérateur non disponible pour ce pays	Choisissez un opérateur listé pour ce pays.
+400	Paiement refusé par l’opérateur	Le client peut réessayer ; utilisez une nouvelle clé d’idempotence.
+401	Clé API invalide.	En-tête Api-Key manquant, mal copié ou au mauvais format.
+403	Cette clé ne permet pas cette opération Payin.	Mauvais type de clé, clé désactivée ou révoquée.
+403	Contactez le service client pour obtenir l’autorisation…	L’autorisation SDK ou Gopay n’est pas active sur le compte.
+403	Compte indisponible.	Compte marchand suspendu : contactez le support.
+404	Payment not found / Session introuvable.	Référence inconnue ou créée avec une autre clé.
+409	Paiement déjà en cours.	La session Gopay a déjà un paiement : consultez son statut.
+410	Session expirée.	Vérifiez qu’aucun paiement n’a abouti, puis créez une nouvelle session.
+413	Request too large	Réduisez la taille du corps de la requête.
+503	Ce réseau est temporairement indisponible.	Maintenance opérateur ou pays : réessayez plus tard ou proposez un autre réseau.
+500	Internal server error	Consultez le statut avant toute nouvelle tentative, puis réessayez avec la même clé d’idempotence.
+Pour les erreurs 5xx et les délais réseau, utilisez un délai croissant entre les tentatives (2 s, 5 s, 15 s…). Ne journalisez jamais la clé privée ni l’OTP.
+14. Exemples complets
+
+SDK PayinNODE.JS
+Copier
+// Node.js 18+ — sur votre serveur uniquement.
+// La clé vient d'une variable d'environnement, jamais du navigateur.
+const BASE = 'https://sonarapay.app';
+const KEY = process.env.SONARAPAY_SDK_KEY;
+
+export async function createPayin(order, phone, operatorId, countryCode, otp) {
+  const response = await fetch(BASE + '/api/public/v1/payments', {
+    method: 'POST',
+    headers: {
+      'Api-Key': KEY,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': 'order-' + order.id, // stable pour cette commande
+    },
+    body: JSON.stringify({
+      amount: order.amount,
+      currency: order.currency,
+      countryCode,
+      operatorId,
+      customerPhone: phone,
+      description: 'Commande ' + order.id,
+      ...(otp ? { otp } : {}),
+    }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Paiement refusé');
+  if (result.requiresOtp) return { needOtp: true, ussdCode: result.ussdCode, help: result.errorMessage };
+  await saveReference(order.id, result.reference); // votre base de données
+  return result;
+}
+
+export async function waitForFinalStatus(reference, { timeoutMs = 180000 } = {}) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    const r = await fetch(BASE + '/api/public/v1/payments/' + encodeURIComponent(reference), {
+      headers: { 'Api-Key': KEY },
+    });
+    const data = await r.json();
+    if (r.ok && ['successful', 'failed'].includes(data.status)) return data;
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
+  return { status: 'pending' }; // revérifiez plus tard, ne relancez pas un paiement
+}
+SDK PayinPHP
+Copier
+<?php
+// PHP 8 — côté serveur. Clé stockée dans une variable d'environnement.
+function sonarapay(string $method, string $path, ?array $body = null, array $extra = []): array {
+    $ch = curl_init('https://sonarapay.app' . $path);
+    $headers = array_merge(['Api-Key: ' . getenv('SONARAPAY_SDK_KEY'), 'Content-Type: application/json'], $extra);
+    curl_setopt_array($ch, [
+        CURLOPT_CUSTOMREQUEST => $method,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_TIMEOUT => 30,
+    ]);
+    if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
+    $raw = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    $data = json_decode($raw ?: '{}', true) ?? [];
+    if ($code >= 400) throw new RuntimeException($data['error'] ?? 'Erreur SonaraPay');
+    return $data;
+}
+
+$payment = sonarapay('POST', '/api/public/v1/payments', [
+    'amount' => 5000, 'currency' => 'XOF', 'countryCode' => 'BJ',
+    'operatorId' => 'mtn_bj', 'customerPhone' => '+22997000000',
+    'description' => 'Commande 123',
+], ['Idempotency-Key: commande-123']);
+
+// Plus tard (tâche planifiée ou page de suivi) :
+$status = sonarapay('GET', '/api/public/v1/payments/' . urlencode($payment['reference']));
+if ($status['status'] === 'successful') { /* livrer une seule fois */ }
+SDK PayinPYTHON
+Copier
+# Python 3 — côté serveur (pip install requests)
+import os, time, requests
+
+BASE = "https://sonarapay.app"
+HEADERS = {"Api-Key": os.environ["SONARAPAY_SDK_KEY"]}
+
+def create_payin(order_id, amount, phone):
+    r = requests.post(
+        f"{BASE}/api/public/v1/payments",
+        headers={**HEADERS, "Idempotency-Key": f"order-{order_id}"},
+        json={"amount": amount, "currency": "XOF", "countryCode": "CI",
+              "operatorId": "mtn_ci", "customerPhone": phone,
+              "description": f"Commande {order_id}"},
+        timeout=30,
+    )
+    data = r.json()
+    if r.status_code >= 400:
+        raise RuntimeError(data.get("error"))
+    return data
+
+def final_status(reference, timeout=180):
+    end = time.time() + timeout
+    while time.time() < end:
+        r = requests.get(f"{BASE}/api/public/v1/payments/{reference}", headers=HEADERS, timeout=15)
+        data = r.json()
+        if data.get("status") in ("successful", "failed"):
+            return data["status"]
+        time.sleep(5)
+    return "pending"
+Gopay de bout en boutNODE.JS / EXPRESS
+Copier
+// Express.js — exemple complet Gopay
+import express from 'express';
+const app = express();
+const KEY = process.env.SONARAPAY_GOPAY_KEY;
+
+// 1) Le client clique sur « Payer » : votre serveur crée la session.
+app.post('/checkout/:orderId', async (req, res) => {
+  const order = await db.orders.find(req.params.orderId);
+  if (order.gopaySessionId) return res.redirect(order.gopayUrl); // évite le double clic
+  const r = await fetch('https://sonarapay.app/api/public/gopay/sessions', {
+    method: 'POST',
+    headers: { 'Api-Key': KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ amount: order.amount, currency: 'XOF', countryCode: order.countryCode, description: 'Commande ' + order.id }),
+  });
+  const session = await r.json();
+  if (!r.ok) return res.status(400).send(session.error);
+  await db.orders.update(order.id, { gopaySessionId: session.sessionId, gopayUrl: session.paymentUrl });
+  res.redirect(session.paymentUrl);
+});
+
+// 2) Le client revient sur l'URL de retour enregistrée sur la clé.
+app.get('/paiement/retour', async (req, res) => {
+  const order = await db.orders.findBySession(req.session.lastOrder);
+  const r = await fetch('https://sonarapay.app/api/public/gopay/sessions/' + order.gopaySessionId, {
+    headers: { 'Api-Key': KEY },
+  });
+  const s = await r.json();
+  if (r.ok && s.status === 'successful' && s.transaction?.amount === order.amount) {
+    await db.orders.markPaidOnce(order.id, s.transaction.reference);
+    return res.render('merci');
+  }
+  res.render('en-attente', { status: s.status });
+});
+15. Webhooks marchands
+
+Envoi temporairement suspendu
+L’envoi des notifications vers votre serveur est suspendu le temps de mettre en place une protection réseau supplémentaire. Utilisez la consultation des statuts (sections 6 et 7) comme source de vérité. Le bouton « Tester le webhook » indique cet état et ne déclenche aucun paiement.
+Vous pouvez déjà enregistrer une URL publique HTTPS (port 443, domaine public) lors de la création de la clé. Les événements prévus sont payment.successful et payment.failed, avec les en-têtes :
+
+En-tête	Contenu
+X-SonaraPay-Signature	HMAC-SHA256 hexadécimal du corps brut, signé avec votre clé privée SDK ou Gopay.
+X-SonaraPay-Event-ID	Identifiant unique de l’événement, à dédupliquer.
+Vérifier la signatureNODE.JS
+Copier
+// Vérification de signature (Node.js) — à appliquer dès que l'envoi sera réactivé.
+import crypto from 'node:crypto';
+
+export function verifySonaraPay(rawBody, signatureHeader, secretKey) {
+  const expected = crypto.createHmac('sha256', secretKey).update(rawBody).digest('hex');
+  const a = Buffer.from(expected, 'hex');
+  const b = Buffer.from(String(signatureHeader || ''), 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+Même avec un webhook valide : dédupliquez l’identifiant d’événement, comparez montant et devise, relisez le statut par l’API avant de livrer. Un événement webhook.test ne doit jamais créditer une commande.
+16. Liste de contrôle avant la mise en production
+
+Il n’y a pas d’environnement bac à sable : les clés sk_live_ déclenchent de vrais débits Mobile Money. Testez avec de petits montants.
+
+Compte KYC validé et autorisation SDK/Gopay active.
+Clé stockée uniquement côté serveur, jamais dans le code client.
+Idempotency-Key unique par commande.
+Parcours push testé sur au moins un opérateur, et parcours OTP si vous acceptez Orange (CI, BF, SN, ML, GN).
+Statut final vérifié par l’API avant chaque livraison, avec comparaison du montant et de la devise.
+Refus, annulation par le client, délai réseau et double clic testés sans double livraison.
+Pour Gopay : URL de retour HTTPS fonctionnelle et vérification serveur après le retour.
+Rapprochement quotidien avec GET /api/public/v1/payments.
+Procédure de révocation de clé documentée dans votre équipe.
+17. Questions fréquentes
+
+Puis-je faire des retraits ou des envois avec l’API ?
+Quand mon portefeuille est-il crédité ?
+Le client n’a pas reçu de demande sur son téléphone.
+Combien de temps un paiement peut-il rester en processing ?
+Puis-je changer l’URL de retour Gopay ?
+Puis-je accepter plusieurs devises ?
+J’ai perdu ma clé privée.
+18. Support
+
+Pour toute question d’intégration, écrivez à support@sonarapay.com ou utilisez la page Support de votre espace. Indiquez toujours la reference du paiement (PAY-…), la date et l’heure, le pays et l’opérateur — jamais votre clé privée.
