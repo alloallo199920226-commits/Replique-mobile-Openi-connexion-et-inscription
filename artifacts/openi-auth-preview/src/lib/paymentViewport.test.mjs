@@ -5,8 +5,8 @@ import { fitPaymentViewport } from './paymentViewport.ts';
 const screen = { width: 390, visibleHeight: 740, contentHeight: 800, navHeight: 40, editing: false };
 const initial = fitPaymentViewport(undefined, screen);
 
-test('compact fit without keyboard', () => {
-  assert.equal(initial.scale, 698 / 800);
+test('a long form remains at natural size without keyboard', () => {
+  assert.equal(initial.scale, 1);
   assert.equal(initial.baselineHeight, 740);
 });
 
@@ -36,9 +36,18 @@ test('blur does not shrink the form while the keyboard is closing', () => {
   assert.equal(closed.editingSession, false);
 });
 
-test('rotation and ordinary window resizing still recalculate the fit', () => {
+test('rotation and shorter windows keep the form readable at natural size', () => {
   const rotated = fitPaymentViewport(initial, { ...screen, width: 740, visibleHeight: 390 });
-  assert.equal(rotated.scale, 348 / 800);
+  assert.equal(rotated.scale, 1);
   const resized = fitPaymentViewport(initial, { ...screen, visibleHeight: 500 });
-  assert.equal(resized.scale, 458 / 800);
+  assert.equal(resized.scale, 1);
+});
+
+test('long instructions, history and small screens never create a miniature form', () => {
+  for (const width of [320, 390, 430]) {
+    const result = fitPaymentViewport(undefined, {
+      ...screen, width, visibleHeight: 540, contentHeight: 1400,
+    });
+    assert.equal(result.scale, 1);
+  }
 });

@@ -37,4 +37,4 @@ Payment forms must keep their size while the mobile keyboard is open; allow scro
 
 **Why:** Fitting the entire card to the keyboard-reduced viewport made the payment page shrink and its text unreadable on iPhone. The owner requested correcting all payment steps.
 
-**How to apply:** Keep compact fitting for the resting screen, but never interpret a keyboard opening as a reason to scale the whole form down. Check both keyboard resize and closing transitions.
+**How to apply:** The owner subsequently rejected the miniature resting manual-payment page too. Keep payment forms at their natural size, using the mobile width and scrolling when content is taller than the viewport. Do not restore whole-form height-fitting transforms, even with the keyboard closed. Check both keyboard resize and closing transitions.

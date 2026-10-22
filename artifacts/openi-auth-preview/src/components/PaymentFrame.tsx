@@ -70,7 +70,7 @@ export function PaymentFrame({ className, step, children }: { className: string;
       </nav>
       <div ref={viewportRef} className="oep-fit-viewport" data-testid="payment-frame-fit" data-scale={fit.scale.toFixed(3)} style={{ height: fit.height || undefined }}>
         <div className="oep-fit-canvas" style={{ height: fit.height || undefined }}>
-          <div ref={contentRef} className="oep-fit-content" data-testid="payment-frame-content" style={{ transform: `scale(${fit.scale})` }}>{children}</div>
+          <div ref={contentRef} className="oep-fit-content" data-testid="payment-frame-content">{children}</div>
         </div>
       </div>
     </div>
