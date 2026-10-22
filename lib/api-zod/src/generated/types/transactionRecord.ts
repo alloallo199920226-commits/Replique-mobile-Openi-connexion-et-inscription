@@ -11,6 +11,7 @@ export interface TransactionRecord {
   reference: string;
   amount: number;
   channel?: string;
+  /** @nullable */
   received_amount?: number | null;
   status: string;
   created_at: string;

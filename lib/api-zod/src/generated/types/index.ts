@@ -61,6 +61,7 @@ export * from './userFlags';
 export * from './vipInput';
 export * from './wallet';
 export * from './walletInput';
+export * from './walletInputOperator';
 export * from './withdrawal';
 export * from './withdrawalInput';
 export * from './withdrawalStatus';

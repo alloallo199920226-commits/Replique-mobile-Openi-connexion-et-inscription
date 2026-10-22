@@ -109,6 +109,7 @@ export interface TransactionRecord {
   reference: string;
   amount: number;
   channel?: string;
+  /** @nullable */
   received_amount?: number | null;
   status: string;
   created_at: string;
@@ -171,7 +172,19 @@ export interface ResourceInput {
   active: boolean;
 }
 
+export type WalletInputOperator = typeof WalletInputOperator[keyof typeof WalletInputOperator];
+
+
+export const WalletInputOperator = {
+  Moov: 'Moov',
+  MTN: 'MTN',
+  Orange: 'Orange',
+  Togocom: 'Togocom',
+  Wave: 'Wave',
+} as const;
+
 export interface WalletInput {
+  operator?: WalletInputOperator;
   channel_id?: string;
   phone: string;
   holder: string;

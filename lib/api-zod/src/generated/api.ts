@@ -534,6 +534,7 @@ export const GetProductsResponse = zod.array(GetProductsResponseItem)
 
 
 export const GetWalletsResponseItem = zod.object({
+  "operator": zod.enum(['Moov', 'MTN', 'Orange', 'Togocom', 'Wave']),
   "channel_id": zod.string().uuid().optional(),
   "phone": zod.string(),
   "holder": zod.string()
@@ -545,12 +546,14 @@ export const GetWalletsResponse = zod.array(GetWalletsResponseItem)
 
 
 export const CreateWalletBody = zod.object({
+  "operator": zod.enum(['Moov', 'MTN', 'Orange', 'Togocom', 'Wave']).optional(),
   "channel_id": zod.string().uuid().optional(),
   "phone": zod.string(),
   "holder": zod.string()
 })
 
 export const CreateWalletResponse = zod.object({
+  "operator": zod.enum(['Moov', 'MTN', 'Orange', 'Togocom', 'Wave']),
   "channel_id": zod.string().uuid().optional(),
   "phone": zod.string(),
   "holder": zod.string()

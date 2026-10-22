@@ -315,6 +315,14 @@ def add_wallet():
             from .finance import active_channel, locked_user
             locked_user(conn, user["id"])
             channel_id = data.get("channel_id")
+            operator = data.get("operator")
+            if operator is not None:
+                require(operator in ("Moov", "MTN", "Orange", "Togocom", "Wave"), "Opérateur de retrait invalide.")
+                require(channel_id is None, "Sélectionnez un opérateur ou un canal, pas les deux.")
+                result = row(conn, """INSERT INTO op_wallets(id,user_id,operator,phone,holder)
+                    VALUES(%s,%s,%s,%s,%s) RETURNING id,operator,phone,holder""",
+                    (uid(), user["id"], operator, phone, holder))
+                return jsonify(result), 201
             # Backwards-compatible only when there is a real active Togocel channel.
             if channel_id is None and user["country"] == "+228":
                 channel = row(conn, """SELECT id FROM op_resources WHERE kind='channels' AND active

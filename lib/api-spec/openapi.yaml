@@ -835,6 +835,7 @@ components:
       type: object
       required: [phone, holder]
       properties:
+        operator: {type: string, enum: [Moov, MTN, Orange, Togocom, Wave]}
         channel_id: {type: string, format: uuid}
         phone: { type: string }
         holder: { type: string }

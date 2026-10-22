@@ -152,14 +152,21 @@ def withdrawal():
         require(eligible, "Un produit acheté encore valide ou un VIP administratif actif est nécessaire avant de retirer.", 409)
         wallet = row(conn, "SELECT * FROM op_wallets WHERE id=%s AND user_id=%s FOR SHARE", (wallet_id, user["id"]))
         require(wallet, "Portefeuille introuvable.", 404)
-        require(wallet["channel_id"], "Veuillez ajouter un portefeuille associé à un canal disponible.", 409)
-        channel = active_channel(conn, wallet["channel_id"], user["country"])
+        if wallet["channel_id"]:
+            channel = active_channel(conn, wallet["channel_id"], user["country"])
+            channel_snapshot = channel["data"]
+        else:
+            require(wallet["operator"] in ("Moov", "MTN", "Orange", "Togocom", "Wave"),
+                    "Veuillez ajouter un portefeuille avec un opérateur disponible.", 409)
+            # Withdrawal recipients are not merchant deposit channels. This does
+            # not initiate a provider payment: disbursement remains admin-only.
+            channel_snapshot = {"operator": wallet["operator"], "country": user["country"], "mode": "manual"}
         settle_rewards(conn, user["id"])
         require(balance(conn, user["id"]) >= amount, "Solde insuffisant.", 409, "insufficient_funds")
         fee = amount * WITHDRAWAL_FEE_PERCENT // 100
         received = amount - fee
         request_id = uid()
-        snapshot = {"wallet": {k: wallet[k] for k in ("operator", "phone", "holder")}, "channel": channel["data"]}
+        snapshot = {"wallet": {k: wallet[k] for k in ("operator", "phone", "holder")}, "channel": channel_snapshot}
         result = row(conn, """INSERT INTO op_withdrawals
             (id,user_id,client_request_id,wallet_id,amount,received_amount,fee,snapshot)
             VALUES(%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",

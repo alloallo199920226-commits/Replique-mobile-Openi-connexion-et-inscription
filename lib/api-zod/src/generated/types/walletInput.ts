@@ -5,8 +5,10 @@
  * Openi — comptes, registre financier, administration et demandes de paiement.
  * OpenAPI spec version: 1.0.0
  */
+import type { WalletInputOperator } from './walletInputOperator';
 
 export interface WalletInput {
+  operator?: WalletInputOperator;
   channel_id?: string;
   phone: string;
   holder: string;

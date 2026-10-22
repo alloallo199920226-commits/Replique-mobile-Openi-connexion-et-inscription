@@ -12,7 +12,7 @@ import { ErrorBox, Loading, Modal, Page, photo } from '../lib/ui';
 import { errMsg, fcfa, str } from '../lib/api';
 import { useAccount } from '../lib/session';
 import { clearIdem, idemId, refreshAll } from '../lib/idem';
-import { dialCode, useChannels } from '../lib/channels';
+import { dialCode } from '../lib/channels';
 import { productImage } from '../lib/productImage';
 
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -77,7 +77,7 @@ const confirmBtn = { background: '#fff', color: '#2c4a73', fontSize: 22, minHeig
 export function Bank() {
   const qc = useQueryClient(); const a = useAccount();
   const q = useGetWallets(); const add = useCreateWallet(); const del = useDeleteWallet();
-  const { q: cq, list } = useChannels(); const countries = useGetCountries();
+  const countries = useGetCountries();
   const c = countries.data?.find((x) => x.code === a.country); const prefix = dialCode(c?.code || a.country);
   const [ch, setCh] = useState(''); const [holder, setHolder] = useState(''); const [num, setNum] = useState(''); const [err, setErr] = useState(''); const [ok, setOk] = useState('');
   const submit = (e: FormEvent) => {
@@ -86,16 +86,14 @@ export function Bank() {
     if (!ch) return setErr('Sélectionnez la banque ou l\'opérateur.');
     if (!holder.trim()) return setErr('Le nom du titulaire est requis.');
     if (!digits || (c?.length && digits.length !== c.length)) return setErr(`Saisissez un numéro de compte valide${c?.length ? ` de ${c.length} chiffres` : ''}.`);
-    add.mutate({ data: { channel_id: ch, phone: `${prefix}${digits}`, holder: holder.trim() } }, { onSuccess: () => { setHolder(''); setNum(''); setOk('Compte enregistré.'); qc.invalidateQueries({ queryKey: getGetWalletsQueryKey() }); }, onError: (e2) => setErr(errMsg(e2)) });
+    add.mutate({ data: { operator: ch as 'Moov' | 'MTN' | 'Orange' | 'Togocom' | 'Wave', phone: `${prefix}${digits}`, holder: holder.trim() } }, { onSuccess: () => { setHolder(''); setNum(''); setOk('Compte enregistré.'); qc.invalidateQueries({ queryKey: getGetWalletsQueryKey() }); }, onError: (e2) => setErr(errMsg(e2)) });
   };
   const remove = (id: string) => { setErr(''); setOk(''); del.mutate({ id }, { onSuccess: () => { setOk('Compte supprimé.'); qc.invalidateQueries({ queryKey: getGetWalletsQueryKey() }); }, onError: (e2) => setErr(errMsg(e2)) }); };
   return (<Page title="Lier une carte bancaire" theme="slatebg" back="/my">
     <img src={photo('oe-dark.jpg')} alt="Écouteurs open-ear à clip noirs" style={{ width: '100%', height: 'clamp(150px,45vw,200px)', objectFit: 'cover', objectPosition: '50% 55%' }} />
     <form onSubmit={submit} style={{ padding: '10px 32px' }}>
-      {field('Sélectionner la banque', <><label htmlFor="bank" className="sr-only">Banque</label>
-        <select id="bank" className="under" value={ch} onChange={(e) => setCh(e.target.value)} data-testid="select-bank"><option value="">Veuillez sélectionner</option>{list.map((r) => <option key={r.id} value={r.id}>{str(r.data.operator)}</option>)}</select>
-        {cq.isError && <p className="err" role="alert" style={{ margin: '6px 0' }}>Canaux indisponibles. <button type="button" onClick={() => cq.refetch()} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 0 }}>Réessayer</button></p>}
-        {cq.isSuccess && list.length === 0 && <p style={{ fontSize: 13, opacity: .85 }} data-testid="status-no-channel">Aucun opérateur n'est actif pour votre pays.</p>}</>)}
+      {field("Sélectionner l'opérateur", <><label htmlFor="bank" className="sr-only">Opérateur</label>
+        <select id="bank" className="under" value={ch} onChange={(e) => setCh(e.target.value)} data-testid="select-bank"><option value="">Veuillez sélectionner</option>{['Moov', 'MTN', 'Orange', 'Togocom', 'Wave'].map((operator) => <option key={operator} value={operator}>{operator}</option>)}</select></>)}
       {field('Nom du titulaire', <><label htmlFor="holder" className="sr-only">Nom du titulaire</label><input id="holder" className="under" placeholder="Veuillez saisir le nom du titulaire" value={holder} onChange={(e) => setHolder(e.target.value)} autoComplete="off" data-testid="input-holder" /></>)}
       {field('Compte bancaire', <><label htmlFor="wphone" className="sr-only">Compte</label><input id="wphone" className="under" inputMode="numeric" placeholder="Veuillez saisir le numéro de compte" value={num} onChange={(e) => setNum(e.target.value)} autoComplete="off" data-testid="input-wallet-phone" /></>)}
       <button type="submit" disabled={add.isPending} className="btn full" style={confirmBtn} data-testid="button-confirm">{add.isPending ? 'Envoi…' : 'Confirmer'}</button>

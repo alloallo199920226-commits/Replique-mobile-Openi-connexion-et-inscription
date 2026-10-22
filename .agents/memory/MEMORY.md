@@ -5,3 +5,4 @@
 - [Mission policy changes](mission-policy.md) — explicit claims replace automatic milestones; preserve earlier payouts without top-ups or a second payment.
 - [SonaraPay live contract](sonarapay-contract.md) — actual field casing differs from the guide; raw pending acknowledgement is not final status or proof of phone prompt delivery.
 - [Package TLS](package-tls.md) — Python installer UnknownIssuer may require the trusted system CA bundle; never disable TLS verification.
+- [Withdrawal operators](withdrawal-operators.md) — recipient operators are independent of merchant deposit channels; disbursement stays manually verified.
