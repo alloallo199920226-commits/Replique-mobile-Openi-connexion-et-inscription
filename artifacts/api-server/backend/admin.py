@@ -220,6 +220,7 @@ def grant_vip(data=None):
     admin, data = require_admin(), request.get_json() if data is None else data
     user_id, product_id, operation_id = (identifier(data.get(k)) for k in ("user_id", "product_id", "operation_id"))
     with transaction() as conn:
+        lock(conn, f"account:{user_id}")
         lock(conn, f"vip-operation:{operation_id}")
         old = row(conn, "SELECT * FROM op_vip WHERE operation_id=%s", (operation_id,))
         if old:
@@ -231,8 +232,8 @@ def grant_vip(data=None):
         lock(conn, f"vip:{user_id}:{product_id}")
         conn.execute("UPDATE op_vip SET revoked_at=now() WHERE user_id=%s AND product_id=%s AND expires_at<=now() AND revoked_at IS NULL", (user_id, product_id))
         require(not row(conn, "SELECT id FROM op_vip WHERE user_id=%s AND product_id=%s AND revoked_at IS NULL", (user_id, product_id)), "Ce VIP est déjà attribué.", 409)
-        result = row(conn, """INSERT INTO op_vip(id,user_id,product_id,snapshot,operation_id,expires_at)
-            VALUES(%s,%s,%s,%s,%s,now()+make_interval(days => %s)) RETURNING *""",
+        result = row(conn, """INSERT INTO op_vip(id,user_id,product_id,snapshot,operation_id,expires_at,income_enabled)
+            VALUES(%s,%s,%s,%s,%s,now()+make_interval(days => %s),true) RETURNING *""",
             (uid(), user_id, product_id, Jsonb(product["data"]), operation_id, product["data"]["duration_days"]))
         audit(conn, admin, "grant_vip_free", user_id, {"vip_id": str(result["id"]), "product_id": product_id})
         return jsonify(result)
@@ -242,8 +243,13 @@ def grant_vip(data=None):
 def revoke_vip(vip_id):
     admin = require_admin()
     with transaction() as conn:
+        grant = row(conn, "SELECT user_id FROM op_vip WHERE id=%s", (identifier(vip_id),))
+        require(grant, "Attribution introuvable.", 404)
+        lock(conn, f"account:{grant['user_id']}")
         result = conn.execute("UPDATE op_vip SET revoked_at=coalesce(revoked_at,now()) WHERE id=%s RETURNING id", (identifier(vip_id),)).fetchone()
         require(result, "Attribution introuvable.", 404)
+        from .rewards import settle_rewards
+        settle_rewards(conn, grant["user_id"])
         audit(conn, admin, "revoke_vip", vip_id)
     return jsonify({"ok": True})
 

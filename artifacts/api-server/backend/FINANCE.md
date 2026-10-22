@@ -9,7 +9,12 @@
   et le prix depuis le catalogue actif ; `expected_price` protège contre une
   modification pendant la confirmation.
 - Instantané intégral de chaque produit, prix et conditions immuables.
-  Les attributions VIP gratuites ne sont pas des achats et ne produisent aucun revenu.
+  Les attributions VIP génèrent aussi les revenus quotidiens de leur instantané,
+  sans devenir des achats pour les missions ou commissions. Les VIP existants
+  encore actifs sont activés par le réconciliateur avec rattrapage des journées
+  complètes depuis leur attribution. Les anciennes attributions déjà expirées
+  ou révoquées avant cette activation restent sans revenu. Les nouvelles sont
+  activées dès leur création ; l'expiration et la révocation bornent les revenus.
 - Revenus au montant quotidien explicite du produit, premier versement après
   24 heures complètes, pendant `duration_days`. La migration reprend uniquement
   les prix/durées/noms VIP de référence correspondants : VIP3 3 150, VIP4 6 450,
@@ -93,7 +98,7 @@ Le serveur réconcilie chaque minute les comptes actifs, par lots bornés. Les
 requêtes `/me`, `/owned-products` et `/tasks` réconcilient aussi le compte pour
 ne pas dépendre d'un navigateur resté ouvert. Après un arrêt, les journées
 complètes manquantes sont rattrapées et plafonnées à la durée de l'instantané.
-Chaque achat conserve le nombre de journées déjà créditées ; les références
+Chaque achat et VIP générateur de revenus conserve le nombre de journées déjà créditées ; les références
 du registre garantissent l'unicité même avec plusieurs workers.
 
 Les récompenses du client et de ses trois ascendants sont vérifiées immédiatement

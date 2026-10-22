@@ -1,4 +1,4 @@
-"""Purchased-product income and once-only milestone rewards. No external payments."""
+"""Owned-product income and once-only milestone rewards. No external payments."""
 import re
 import threading
 import time
@@ -48,6 +48,10 @@ def settle_rewards(conn, user_id, now=None):
     if not user or user["blocked"] or user["banned"]:
         return
     now = now or datetime.now(timezone.utc)
+    # Activate existing still-valid grants lazily. This works with Publish's
+    # schema-only sync too; it must not depend on a production SQL backfill.
+    conn.execute("""UPDATE op_vip SET income_enabled=true
+        WHERE user_id=%s AND NOT income_enabled AND revoked_at IS NULL AND expires_at>%s""", (user_id, now))
     # Legacy/imported rows are not purchases made through the authorized purchase flow.
     for p in rows(conn, "SELECT * FROM op_purchases WHERE user_id=%s AND client_request_id IS NOT NULL", (user_id,)):
         data = p["snapshot"]
@@ -58,6 +62,18 @@ def settle_rewards(conn, user_id, now=None):
                    f"product-income:{p['id']}:{due}", f"Revenus {data['name']}",
                    {"purchase_id": str(p["id"]), "from_day": p["income_days"] + 1, "through_day": due})
             conn.execute("UPDATE op_purchases SET income_days=%s WHERE id=%s", (due, p["id"]))
+    # Grants earn their own snapshot income, but remain distinct from purchases:
+    # they must never qualify for purchase missions or referral commissions.
+    for grant in rows(conn, "SELECT * FROM op_vip WHERE user_id=%s AND income_enabled", (user_id,)):
+        data = grant["snapshot"]
+        daily, duration = int(data.get("daily_income", 0)), int(data["duration_days"])
+        end = min(now, grant["expires_at"], grant["revoked_at"] or now)
+        due = max(0, min(duration, int((end - grant["created_at"]).total_seconds() // 86400)))
+        if daily and due > grant["income_days"]:
+            ledger(conn, user_id, "product_income", daily * (due - grant["income_days"]),
+                   f"vip-income:{grant['id']}:{due}", f"Revenus {data['name']}",
+                   {"vip_id": str(grant["id"]), "from_day": grant["income_days"] + 1, "through_day": due})
+            conn.execute("UPDATE op_vip SET income_days=%s WHERE id=%s", (due, grant["id"]))
 
 
 def claim_task(conn, user_id, task_id):

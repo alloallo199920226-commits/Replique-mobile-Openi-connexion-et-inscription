@@ -1,4 +1,4 @@
-"""Owned-product visibility without changing financial rights or user isolation."""
+"""Owned-product visibility, recorded income and user isolation."""
 import unittest
 
 from backend.db import transaction, uid
@@ -37,9 +37,10 @@ class OwnedProductsTests(fixtures.PlatformTestCase):
         self.register(client=other)
         self.assertEqual(self.req("GET", "/owned-products", client=other).json["quantity"], 0)
         self.req("DELETE", f"/admin/vip/{grant.json['id']}", client=admin)
-        self.assertEqual(self.req("GET", "/owned-products").json["quantity"], 1)
+        # Income-enabled products remain in the list after ending, like purchases.
+        self.assertEqual(self.req("GET", "/owned-products").json["quantity"], 2)
 
-    def test_expired_grant_is_not_shown_and_does_not_generate_income(self):
+    def test_legacy_expired_access_only_grant_is_not_shown_or_credited(self):
         account = self.register()
         product = self.product_fixture()
         grant = self.req("POST", "/admin/vip", {
@@ -48,7 +49,7 @@ class OwnedProductsTests(fixtures.PlatformTestCase):
         self.assertEqual(grant.status_code, 200, grant.json)
         before = self.req("GET", "/me").json["balance"]
         with transaction() as conn:
-            conn.execute("""UPDATE op_vip SET created_at=now()-interval '151 days',
+            conn.execute("""UPDATE op_vip SET income_enabled=false,created_at=now()-interval '151 days',
                 expires_at=now()-interval '1 day' WHERE id=%s""", (grant.json["id"],))
         owned = self.req("GET", "/owned-products").json
         self.assertEqual(owned, {"items": [], "quantity": 0, "income": 0})

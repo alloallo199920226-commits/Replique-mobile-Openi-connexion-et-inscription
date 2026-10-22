@@ -284,7 +284,7 @@ def owned_products():
     with transaction() as conn:
         from .rewards import settle_rewards
         settle_rewards(conn, user["id"])
-        # Keep immutable purchase and grant snapshots separate: grants do not earn product income.
+        # Separate immutable snapshots and ledger references prevent double-counting.
         items = rows(conn, """SELECT p.id,p.amount,p.created_at,p.snapshot,
             (SELECT coalesce(sum(l.amount),0)::bigint FROM op_ledger l
              WHERE l.user_id=p.user_id AND l.kind='product_income'
@@ -292,9 +292,13 @@ def owned_products():
             'purchase' AS source, NULL::timestamptz AS expires_at
             FROM op_purchases p WHERE p.user_id=%s
             UNION ALL
-            SELECT v.id,0 AS amount,v.created_at,v.snapshot,0::bigint AS income,
-                'admin_grant' AS source,v.expires_at
-            FROM op_vip v WHERE v.user_id=%s AND v.revoked_at IS NULL AND v.expires_at>now()
+            SELECT v.id,0 AS amount,v.created_at,v.snapshot,
+                (SELECT coalesce(sum(l.amount),0)::bigint FROM op_ledger l
+                 WHERE l.user_id=v.user_id AND l.kind='product_income'
+                    AND l.metadata->>'vip_id'=v.id::text) AS income,
+                'admin_grant' AS source,least(v.expires_at,coalesce(v.revoked_at,v.expires_at)) AS expires_at
+            FROM op_vip v WHERE v.user_id=%s
+                AND (v.income_enabled OR (v.revoked_at IS NULL AND v.expires_at>now()))
             ORDER BY created_at DESC,id DESC""", (user["id"], user["id"]))
     return jsonify({"items": items, "quantity": len(items), "income": sum(int(p["income"]) for p in items)})
 

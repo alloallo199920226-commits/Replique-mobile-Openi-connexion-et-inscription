@@ -12,7 +12,7 @@ const https = (u?: unknown) => (typeof u === 'string' && /^https:\/\//i.test(u.t
 const CARDS: { title: string; body: string }[] = [
   { title: 'Bonus de bienvenue de 1,500 FCFA et commissions d’équipe de 40 % (niveau 1), 2 % (niveau 2) et 1 % (niveau 3) :', body: 'le bonus est crédité à l’inscription ; les commissions s’appliquent uniquement au premier dépôt approuvé de chaque membre. Les achats de produits ne génèrent aucune commission.' },
   { title: 'Bonus de présence quotidienne :', body: '200 FCFA, une fois par jour (jour UTC).' },
-  { title: 'Vous pouvez acheter plusieurs produits.', body: 'Le premier revenu est versé 24 heures après l’achat, puis toutes les 24 heures pendant la durée du produit (150 jours pour les produits de référence). Seuls les produits réellement achetés génèrent un revenu.' },
+  { title: 'Vous pouvez acheter plusieurs produits.', body: 'Le premier revenu est versé après 24 heures complètes d’activation, puis toutes les 24 heures selon la durée et le revenu quotidien enregistrés sur la fiche du produit. Les revenus cessent à la fin de sa validité.' },
   { title: 'Retrait : minimum 1 500 FCFA, frais de 20 %.', body: 'Horaires normaux : 10 h–18 h, heure de Casablanca. Le montant est retenu, puis versé manuellement après vérification. Contactez le service client en cas de problème.' },
 ];
 
