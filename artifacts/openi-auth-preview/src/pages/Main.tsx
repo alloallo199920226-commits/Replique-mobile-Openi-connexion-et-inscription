@@ -85,7 +85,7 @@ export function My() {
     </div>
   );
 }
-const AMOUNTS = [2000, 7000, 15000, 30000, 65000, 150000, 350000, 750000];
+const AMOUNTS = [3000, 6000, 15000, 40000, 100000];
 export function Recharge() {
   const [amt, setAmt] = useState(''); const [dErr, setDErr] = useState('');
   const cfg = useConfig();
