@@ -171,7 +171,7 @@ export function DepositConfirmation() {
           <div className="deposit-detail-card"><span className="deposit-detail-label">{t.merchantAcct}</span><strong className="deposit-detail-value" data-testid="text-account">{account}</strong><button className="deposit-copy" type="button" onClick={() => copy(account, 'cAcct')} data-testid="copy-account">{t.copy}</button></div>
           <div className="deposit-detail-card"><span className="deposit-detail-label">{t.amount}</span><strong className="deposit-detail-value" data-testid="text-amount">{fcfa(draft.amount)}</strong><button className="deposit-copy" type="button" onClick={() => copy(String(draft.amount), 'cAmt')} data-testid="copy-amount">{t.copy}</button></div>
         </div>
-        <section className="deposit-ussd-card" aria-labelledby="ussd-heading">
+        {ussd ? <section className="deposit-ussd-card" aria-labelledby="ussd-heading">
           <h2 className="deposit-ussd-heading" id="ussd-heading">{t.ussd}</h2>
           <p className="deposit-ussd-instructions">{t.ussdHow}</p>
           <div className="signature-code-wrap"><div className="deposit-ussd-code" data-testid="text-ussd">{ussd || t.noCode}</div>
@@ -182,7 +182,11 @@ export function DepositConfirmation() {
           </div>
           {msg && <p className="deposit-ussd-note" role="status">{msg === 'denied' ? t.copyDenied : t.copied(t[msg])}</p>}
           <p className="deposit-ussd-note">{t.noPin}</p>
-        </section>
+        </section> : <section className="deposit-ussd-card" data-testid="manual-app-instructions">
+          <h2 className="deposit-ussd-heading">{t.appPayment}</h2>
+          <p className="deposit-ussd-instructions">{t.appPaymentHow}</p>
+          <p className="deposit-ussd-note">{t.noPin}</p>
+        </section>}
         <form className="deposit-validation" onSubmit={submit} aria-label={t.valForm}>
           <h2 className="deposit-validation-title">{t.valForm}</h2>
           <p className="deposit-validation-status">{t.valInfo}</p>

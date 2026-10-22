@@ -153,7 +153,9 @@ def resource_data(kind, data):
         require(country in [c["code"] for c in COUNTRIES], "Canal manuel non autorisé pour ce pays.")
         logo = data.get("logo", "")
         require(isinstance(logo, str) and (not logo or re.fullmatch(r"https://[^\s]{1,500}", logo)), "Logo HTTPS requis.")
-        template = text(data.get("ussd_template"), "Modèle USSD", 200)
+        template = data.get("ussd_template", "")
+        require(isinstance(template, str) and len(template) <= 200, "Modèle USSD invalide (200 caractères maximum).")
+        template = template.strip()
         require(not re.search(r"\{(?!amount\}|account\})[^}]*\}", template), "Variables autorisées : {amount} et {account}.")
         return {"country": country, "operator": text(data.get("operator"), "Opérateur", 80),
                 "beneficiary": text(data.get("beneficiary"), "Bénéficiaire", 120),

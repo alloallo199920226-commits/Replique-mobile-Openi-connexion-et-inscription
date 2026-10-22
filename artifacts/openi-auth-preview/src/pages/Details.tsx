@@ -101,7 +101,7 @@ export function TeamDetails() {
       {cur.members.length === 0 && <p style={{ textAlign: 'center', color: '#777', padding: 30 }} data-testid="text-empty">Aucun membre à ce niveau.</p>}
       {cur.members.slice((pg - 1) * SIZE, pg * SIZE).map((m, i) => { const dep = m.deposit_amount;
         return <div key={i} data-testid={`member-${cur.level}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 20px', borderBottom: '1px solid #eee' }}>
-          <span style={{ width: 36, height: 36, borderRadius: '50%', background: '#e6ebf5', color: '#2b3a5c', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 13, flex: 'none' }}>{str(m.phone).slice(0, 2)}</span>
+          <img src={photo('openi-gold-logo.png')} alt="Openi" width={36} height={36} style={{ borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
           <div style={{ flex: 1 }}><b style={{ fontWeight: 600 }}>{str(m.phone)}</b><div style={{ fontSize: 12.5, color: '#888', marginTop: 3 }}>{dt(str(m.created_at))}</div></div>
           <b style={{ fontSize: 14 }}>{dep == null ? '-' : Number(dep).toLocaleString('en-US')}</b></div>; })}
       <Pager page={pg} set={setPg} total={cur.members.length} />
