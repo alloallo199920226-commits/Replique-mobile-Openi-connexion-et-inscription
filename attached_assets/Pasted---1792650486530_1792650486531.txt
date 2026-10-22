@@ -1,0 +1,733 @@
+╔══════════════════════════════════════════════════════════════════╗
+║                                                                  ║
+║              SHOKZ INDUSTRIE — MASTER UI PROTOCOL                ║
+║                                                                  ║
+║             PRECISION RECONSTRUCTION SYSTEM                      ║
+║                                                                  ║
+║  VISUAL FIDELITY: MAXIMUM                                        ║
+║  GEOMETRY ACCURACY: CRITICAL                                     ║
+║  STATE CONSISTENCY: MANDATORY                                    ║
+║  ANIMATION QUALITY: CINEMATIC                                    ║
+║  RESPONSIVE PRECISION: MANDATORY                                 ║
+║  FUNCTIONAL INTEGRITY: NON-NEGOTIABLE                             ║
+║                                                                  ║
+║  FOUR REFERENCE IMAGES                                           ║
+║  FOUR PAYMENT STATES                                             ║
+║  ONE COHERENT DESIGN SYSTEM                                      ║
+║                                                                  ║
+╚══════════════════════════════════════════════════════════════════╝
+
+
+============================================================
+SECTION 01 — YOUR ROLE AND MISSION
+============================================================
+
+You are acting as a principal UI reconstruction engineer,
+senior frontend architect, visual systems specialist,
+motion designer, and pixel-precision implementation expert.
+
+Your mission is to reconstruct the four attached SHOKZ
+INDUSTRIE payment interface reference images into a real,
+production-quality, responsive, interactive web interface.
+
+The four screenshots are the authoritative visual references.
+
+Do not treat them as loose inspiration.
+
+Do not redesign them.
+
+Do not simplify them.
+
+Do not replace their visual identity with your own interpretation.
+
+Do not produce a generic premium payment page.
+
+Your responsibility is to reproduce the actual visual
+composition, hierarchy, geometry, typography, proportions,
+colors, gradients, lighting, borders, shadows, and positioning
+visible in the supplied reference images.
+
+The finished result must look like a carefully engineered
+implementation of the reference design, not a template that
+merely resembles it.
+
+The project contains four distinct payment states:
+
+STATE 1 — PAYMENT FORM
+STATE 2 — PAYMENT PROCESSING
+STATE 3 — PAYMENT SUCCESS
+STATE 4 — PAYMENT FAILURE
+
+All four states must share one consistent design system.
+
+Their transitions must be logical and functional.
+
+Their geometry must remain consistent wherever the reference
+images show the same component.
+
+The payment result must never be fabricated merely to create
+a visual effect.
+
+A payment is successful only when the trusted payment backend
+confirms success.
+
+
+============================================================
+SECTION 02 — REFERENCE IMAGE AUTHORITY
+============================================================
+
+Use all four supplied screenshots as visual ground truth.
+
+Before writing implementation code, inspect every screenshot.
+
+Determine the actual image dimensions and aspect ratios.
+
+Analyze the position and dimensions of every major component.
+
+Create a visual specification before constructing the page.
+
+The analysis must include:
+
+1. Overall viewport dimensions.
+2. Browser-independent page content dimensions.
+3. Main background composition.
+4. Header and language-selector positions.
+5. SHOKZ logo dimensions and proportions.
+6. Eyewear hero image position.
+7. Headline and supporting-text alignment.
+8. Main payment panel boundaries.
+9. Panel border radius.
+10. Outer and inner border thickness.
+11. Payment branding card geometry.
+12. Amount row geometry.
+13. Operator-selection grid.
+14. Phone number input dimensions.
+15. Primary action button geometry.
+16. Status panel dimensions.
+17. Loading indicator dimensions.
+18. Success indicator dimensions.
+19. Failure indicator dimensions.
+20. Secondary action positioning.
+21. Footer positioning.
+22. Decorative background details.
+23. Spacing between every major component.
+24. Typography sizes, weights, and line heights.
+25. Responsive scaling behavior.
+
+Do not guess component dimensions when they can be
+measured from the images.
+
+Create a geometry specification containing normalized
+coordinates and dimensions.
+
+For each important component, define:
+
+- x position
+- y position
+- width
+- height
+- horizontal alignment
+- vertical alignment
+- outer margin
+- internal padding
+- border radius
+- border thickness
+- typography
+- line height
+- shadow parameters
+- background treatment
+- responsive constraints
+
+Normalize measurements against the relevant reference
+viewport so they can be adapted to different screen sizes.
+
+Do not blindly scale the entire screenshot as a flat image.
+
+The implementation must consist of real HTML elements,
+real text, real controls, and real layout components.
+
+Use the screenshots to reproduce the interface geometry,
+not as backgrounds containing the entire interface.
+
+If an existing implementation is present, inspect it first.
+
+Preserve its existing architecture unless a technical reason
+requires a change.
+
+Do not migrate frameworks, replace routing systems, or
+rewrite unrelated application functionality without need.
+
+If the project is HTML, CSS, and JavaScript, keep it that way
+unless the existing architecture explicitly requires otherwise.
+
+
+============================================================
+SECTION 03 — VISUAL RECONSTRUCTION AND GEOMETRY LOCK
+============================================================
+
+GEOMETRY IS A PRIMARY ACCEPTANCE CRITERION.
+
+The overall impression of similarity is not sufficient.
+
+Reconstruct the relationship between elements precisely.
+
+The main payment panel must not become arbitrarily wider,
+narrower, taller, shorter, or more rounded than the reference.
+
+The spacing between the logo, headline, hero image, payment
+card, and footer must follow the reference composition.
+
+The payment card must maintain its correct position relative
+to the content surrounding it.
+
+The operator cards must have consistent heights and widths.
+
+The selected operator must preserve the reference's visual
+hierarchy.
+
+The amount row must retain the same relationship between
+the label and the displayed amount.
+
+The primary button must retain its distinctive proportions,
+gradient, border treatment, and visual prominence.
+
+The processing, success, and failure panels must occupy
+the correct space within the shared payment component.
+
+Avoid accidental layout shifts when changing payment states.
+
+Where the reference images preserve the same outer panel
+dimensions, preserve those dimensions across all states.
+
+If the content of a state is shorter, follow the screenshot
+rather than automatically forcing every panel to the same
+height.
+
+Never stretch content simply to make all screens identical.
+
+Never compress content so severely that text wraps differently
+from the reference at the same viewport size.
+
+Use explicit design tokens for:
+
+--page-background
+--panel-background
+--panel-border
+--panel-radius
+--panel-padding
+--control-radius
+--control-height
+--section-gap
+--element-gap
+--text-primary
+--text-secondary
+--accent-cyan
+--accent-blue
+--success-green
+--error-red
+--glow-intensity
+
+Measure the values from the reference wherever practical.
+
+Use a consistent spacing scale, but do not force the
+screenshots into a spacing system that contradicts their
+measured geometry.
+
+
+============================================================
+SECTION 04 — THE SHOKZ INDUSTRIE BRAND IDENTITY
+============================================================
+
+Brand name:
+SHOKZ INDUSTRIE
+
+Industry:
+Premium eyewear manufacturing.
+
+Visual positioning:
+Luxury eyewear.
+Advanced industrial craftsmanship.
+Precision engineering.
+Premium product presentation.
+High-end digital payment experience.
+
+The visual language must combine:
+
+- Deep midnight blue.
+- Rich navy-black backgrounds.
+- Electric cyan accents.
+- Intense blue gradients.
+- Subtle metallic reflections.
+- Realistic dark glass surfaces.
+- Fine luminous borders.
+- Controlled cinematic highlights.
+- High-quality eyewear imagery.
+- Sophisticated typography.
+- Refined industrial presentation.
+
+Avoid:
+
+- Generic SaaS dashboard styling.
+- Flat, lifeless panels.
+- Excessive gradients without structure.
+- Random decorative elements.
+- Cartoon-like glasses.
+- Oversized icons that contradict the references.
+- Unnecessary neon effects.
+- Excessive blur that reduces legibility.
+- Excessive glow that destroys border definition.
+- Random font substitutions.
+- Cheap template aesthetics.
+
+The design must feel luxurious and technically precise.
+
+IMPORTANT:
+
+The payment form remains the main functional interface.
+
+Decorative elements must never obstruct the payment controls.
+
+Do not sacrifice usability to achieve visual drama.
+
+
+============================================================
+SECTION 05 — BRAND HEADER AND LANGUAGE SELECTOR
+============================================================
+
+Reconstruct the brand header according to the reference images.
+
+The header may contain:
+
+- SHOKZ logo.
+- Eyeglasses symbol.
+- INDUSTRIE wordmark.
+- FABRICATION DE LUNETTES descriptor.
+- FR/EN language selector.
+
+Preserve the logo's proportions.
+
+Do not distort the glasses symbol.
+
+Do not arbitrarily increase the wordmark's letter spacing.
+
+Do not allow the logo to overlap the language selector.
+
+The language selector must retain its capsule geometry.
+
+The active language must use the reference's illuminated
+blue treatment.
+
+The inactive language must remain visually distinct but
+subdued.
+
+The control must be genuinely interactive.
+
+Clicking FR must display French interface text.
+
+Clicking EN must display the corresponding English text.
+
+Changing the language must not reset the payment state.
+
+Persist the language preference where appropriate.
+
+Use actual translation dictionaries rather than scattered
+conditional text throughout the components.
+
+Do not translate payment-provider identifiers or transaction
+references unless explicitly required.
+
+If an exact brand logo asset exists in the project, reuse it.
+
+If no suitable logo exists, create a faithful vector logo
+using SVG or CSS.
+
+Do not use emoji as a substitute for a brand logo.
+
+
+============================================================
+SECTION 06 — HERO COMPOSITION
+============================================================
+
+Reconstruct the cinematic eyewear hero shown in the
+reference images.
+
+The composition may include:
+
+- SHOKZ INDUSTRIE branding.
+- A premium pair of glasses.
+- Dark architectural surfaces.
+- Reflective metallic details.
+- Blue light sources.
+- The headline "UNE VISION PLUS CLAIRE".
+- Supporting text.
+- Subtle environmental depth.
+
+The headline hierarchy must follow the reference.
+
+Use appropriate font families and weights.
+
+Preserve the relative sizes of:
+
+UNE VISION
+
+PLUS CLAIRE
+
+DES LUNETTES
+POUR UN MEILLEUR DEMAIN
+
+The cyan headline treatment must remain controlled and
+consistent with the reference.
+
+The hero image must be carefully positioned.
+
+Use object-fit and object-position intentionally.
+
+Do not stretch eyewear imagery.
+
+Do not crop away critical parts of the glasses unless the
+reference itself shows that crop.
+
+If the project already contains appropriate eyewear images,
+inspect and reuse them.
+
+Otherwise, use a suitable high-quality product image or
+a prepared local asset.
+
+Avoid depending on a remote image that may disappear or
+change unexpectedly in production.
+
+The hero must not push the payment interface too far down
+the screen compared with the reference.
+
+The hero must remain visually subordinate to the functional
+payment interface where the screenshot establishes that
+hierarchy.
+
+
+============================================================
+SECTION 07 — SHARED PAYMENT COMPONENT
+============================================================
+
+Create one shared payment component used by all four states.
+
+Recommended logical structure:
+
+PaymentPage
+├── BrandHeader
+├── LanguageSelector
+├── EyewearHero
+├── PaymentShell
+│   ├── PaymentProviderHeader
+│   ├── AmountDisplay
+│   └── PaymentState
+│       ├── PaymentForm
+│       ├── PaymentProcessing
+│       ├── PaymentSuccess
+│       └── PaymentFailure
+└── BrandFooter
+
+Adapt this structure to the existing project architecture.
+
+Do not create four unrelated pages with four different
+implementations of the same components.
+
+The shared payment shell must own the common styling.
+
+The payment state must determine the state-specific content.
+
+Shared components must use the same design tokens.
+
+Where the screenshots show identical geometry, the
+implementation must preserve that geometry.
+
+The payment provider header must reproduce:
+
+Open-Ear Pay
+
+Paiement Mobile Money direct
+
+Use the exact wording, capitalization, and line breaks
+where they are visually significant in the reference.
+
+Pay special attention to the icon's size, alignment,
+background, internal padding, and border radius.
+
+Prevent text from unexpectedly wrapping into narrow columns.
+
+At the reference viewport, the provider title and description
+must occupy the intended layout.
+
+The provider header must not accidentally grow taller because
+of an incorrectly sized icon or constrained text container.
+
+
+============================================================
+SECTION 08 — STATE 1: INITIAL PAYMENT FORM
+============================================================
+
+Reproduce the first reference screenshot.
+
+This state contains:
+
+1. Brand header.
+2. Language selector.
+3. Eyewear hero.
+4. Open-Ear Pay provider header.
+5. Amount display.
+6. Operator-selection section.
+7. Mobile Money operator cards.
+8. Phone number field.
+9. Primary payment button.
+10. Secure-payment explanation.
+11. Manual payment option.
+12. Footer branding.
+
+The displayed amount must come from the actual transaction
+or payment configuration.
+
+Use FCFA 500 only when that is the configured amount for
+the reference or development transaction.
+
+Do not hardcode the amount into every component.
+
+OPERATOR SELECTOR
+
+Provide the three operators shown in the reference:
+
+- MTN Mobile Money
+- Moov Money
+- Celtis Cash
+
+Each card must preserve the reference's proportions,
+border radius, icon alignment, text hierarchy, and padding.
+
+The selected operator must have the appropriate luminous
+cyan border and selection indicator.
+
+Unselected cards must retain their subdued navy treatment.
+
+The operator selection must be functional.
+
+Clicking another operator must update the selected state.
+
+Use actual approved operator logo assets where available.
+
+Do not recreate official operator marks inaccurately if
+suitable assets already exist in the project.
+
+PHONE INPUT
+
+Reproduce the phone field geometry.
+
+The country prefix must remain visually separate from
+the editable number field.
+
+For the supplied Benin reference, show +229 where appropriate.
+
+The input must:
+
+- Accept a valid phone number.
+- Support numeric entry on mobile.
+- Display a clear focus state.
+- Preserve the reference's border and glow.
+- Show accessible validation messages.
+- Prevent accidental layout shifts.
+- Avoid horizontal overflow.
+
+Do not submit empty or invalid phone numbers.
+
+PRIMARY BUTTON
+
+Text:
+
+Payer maintenant →
+
+The button must reproduce the reference's blue gradient,
+cyan edge highlights, rounded geometry, and luminous depth.
+
+Implement meaningful hover, focus, pressed, and disabled
+states.
+
+Do not make the button a decorative element.
+
+When activated, it must initiate the configured payment flow
+using the selected operator and entered phone number.
+
+Show appropriate loading feedback during submission.
+
+Prevent duplicate submissions.
+
+MANUAL PAYMENT
+
+Preserve the manual-payment option shown in the reference.
+
+It must remain visually secondary to the primary action.
+
+Its behavior must be implemented only if a corresponding
+manual-payment route or provider workflow exists.
+
+Never simulate a successful transaction simply because
+the user clicked a button.
+
+
+============================================================
+SECTION 09 — STATE 2: PAYMENT PROCESSING
+============================================================
+
+Reproduce the second reference screenshot.
+
+This state communicates that the transaction has been
+initiated and is awaiting confirmation.
+
+Preserve the shared provider header and amount display.
+
+Show a clear processing panel containing:
+
+- An animated loading indicator.
+- "Paiement en cours de traitement".
+- The transaction reference.
+- A phone-confirmation instruction.
+- An automatic-update explanation.
+
+The transaction reference must come from the real payment
+session or backend response.
+
+Do not generate a fake reference and present it as a real
+transaction identifier.
+
+LOADING INDICATOR
+
+The circular indicator must have:
+
+- A precise circular silhouette.
+- A dark inner region.
+- A blue outer ring.
+- A cyan luminous segment.
+- Smooth continuous rotation.
+- No visible animation stutter.
+
+Use CSS animation or an equivalent lightweight solution.
+
+The animation must respect reduced-motion preferences.
+
+Do not animate the entire payment card.
+
+Only animate elements that logically require motion.
+
+STATUS COPY
+
+French:
+
+Paiement en cours de traitement
+
+Confirmez sur votre téléphone.
+Cette page se met à jour toute seule.
+
+English:
+
+Payment processing
+
+Confirm on your phone.
+This page updates automatically.
+
+Use the appropriate language dictionary.
+
+TRANSACTION POLLING
+
+If the payment provider supports status checks, poll its
+trusted backend endpoint at an appropriate interval.
+
+Stop polling when the transaction reaches a terminal state.
+
+Handle:
+
+- Pending transactions.
+- Successful transactions.
+- Failed transactions.
+- Expired transactions.
+- Network interruptions.
+- Provider timeouts.
+
+Do not expose private API keys in browser code.
+
+Do not trust a client-side status variable as proof of payment.
+
+Do not invent a successful payment when polling fails.
+
+If the backend is unavailable, display a controlled
+communication error without falsely declaring success.
+
+
+============================================================
+SECTION 10 — STATE 3: PAYMENT SUCCESS
+============================================================
+
+Reproduce the third reference screenshot.
+
+This is the success state.
+
+Preserve the SHOKZ brand identity and the shared payment
+component structure.
+
+The success state must use the green treatment shown in
+the success reference.
+
+It may contain:
+
+- A large success indicator.
+- A luminous green ring.
+- A checkmark.
+- A success headline.
+- Supporting confirmation text.
+- The Open-Ear Pay header.
+- The confirmed amount.
+- The history button.
+- The return-to-recharge action.
+- The branded footer.
+
+SUCCESS HEADLINE
+
+Paiement crédité !
+
+Supporting text:
+
+Votre solde a été crédité avec succès.
+
+The success message must be displayed only after the
+trusted backend confirms that the payment is successful.
+
+Do not show success merely because:
+
+- The payment request was submitted.
+- The user returned from an operator app.
+- A timer elapsed.
+- The frontend received an unverified response.
+- The payment provider temporarily became unavailable.
+
+SUCCESS ANIMATION
+
+Implement a refined success animation:
+
+1. The success indicator enters with a controlled fade.
+2. The checkmark appears smoothly.
+3. A subtle ring expansion emphasizes confirmation.
+4. The surrounding glow settles into a stable state.
+5. The rest of the interface remains steady.
+
+The animation must be premium, restrained, and quick.
+
+Do not use excessive fireworks or visual noise unless
+the supplied reference explicitly requires them.
+
+Do not allow the animation to cause layout shifts.
+
+HISTORY BUTTON
+
+Text:
+
+Voir l'historique
+
+The button must reproduce the reference's geometry,
+gradient, border treatment, arrow icon, and visual depth.
+
+It must navigate to the actual transaction h
