@@ -13,8 +13,8 @@ import { errMsg, fcfa, str } from '../lib/api';
 import { useAccount } from '../lib/session';
 import { clearIdem, idemId, refreshAll } from '../lib/idem';
 import { dialCode, useChannels } from '../lib/channels';
+import { productImage } from '../lib/productImage';
 
-const https = (u?: unknown) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '');
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
 export { Tasks } from './Tasks';
@@ -45,9 +45,9 @@ export function Products() {
       {q.isLoading && <Loading />}
       {q.isError && <ErrorBox text={`Produits indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
       {q.isSuccess && list.length === 0 && <p style={{ color: '#666', fontSize: 14 }} data-testid="text-no-products">Aucun produit n'est configuré pour le moment.</p>}
-      {list.map((p) => { const price = num(p.data.price); const can = a.balance >= price; const img = https(p.data.image_url) || photo('oe-studio.jpg');
+      {list.map((p) => { const price = num(p.data.price); const can = a.balance >= price; const img = productImage(p.data, photo(''));
         return <div key={p.id} className="card" style={{ display: 'flex', gap: 12, alignItems: 'center' }} data-testid={`product-${p.id}`}>
-          <img src={img} alt="" style={{ width: 76, height: 76, objectFit: 'contain', background: '#f3f4f6', borderRadius: 10 }} />
+          <img src={img} alt={`Écouteurs open-ear — ${str(p.data.name)}`} loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = productImage(p.data, photo(''), false); }} style={{ width: 84, height: 84, flex: 'none', objectFit: 'contain', background: '#f4f5f8', borderRadius: 12 }} />
           <div style={{ flex: 1, minWidth: 0, fontSize: 13, overflowWrap: 'anywhere' }}><b style={{ fontSize: 15 }}>{str(p.data.name)}</b><div>{fcfa(price)}</div>
             {p.data.daily_income != null && <div style={{ color: '#1f6fd0' }}>Revenu : {fcfa(num(p.data.daily_income))} / jour</div>}
             <div style={{ color: '#6b7280' }}>{str(p.data.duration_days)} jours</div></div>

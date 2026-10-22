@@ -5,6 +5,7 @@ import { ErrorBox, Loading, Page, photo } from '../lib/ui';
 import { ManualDepositList } from '../components/ManualDeposits';
 import { dt, errMsg, fcfa, str } from '../lib/api';
 import { historyPaymentReference } from '../lib/paymentReference';
+import { productImage } from '../lib/productImage';
 
 const FRESH = { staleTime: 15_000, refetchOnMount: 'always' as const };
 const statusOf = (s: string, wd = false): [string, string] => {
@@ -66,7 +67,7 @@ export function ActiveProducts() {
       {q.data.items.length === 0 && <p style={{ textAlign: 'center', color: '#777', padding: 24 }} data-testid="text-empty">Aucun produit acheté ou attribué pour le moment.</p>}
       {q.data.items.map((p) => { const s = p.snapshot as Record<string, unknown>; const daily = s.daily_income ?? s.daily_revenue; const dur = s.duration_days; const total = s.total_income ?? s.total_revenue; const m = (v: unknown) => (v == null || v === '' ? '-' : fcfa(Number(v)));
         return <div key={p.id} data-testid={`owned-${p.id}`} style={{ display: 'flex', gap: 12, padding: '14px 8px', borderBottom: '1px solid #eee' }}>
-          <img src={photo('oe-studio.jpg')} alt="Écouteurs open-ear à clip Open-Ear" style={{ width: 90, height: 60, objectFit: 'cover', borderRadius: 4, flex: 'none' }} />
+          <img src={productImage(s, photo(''))} alt={`Écouteurs open-ear — ${str(s.name)}`} loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = productImage(s, photo(''), false); }} style={{ width: 84, height: 84, objectFit: 'contain', background: '#f4f5f8', borderRadius: 12, flex: 'none' }} />
           <div style={{ flex: 1, fontSize: 14, color: '#555', lineHeight: 2 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', color: '#111' }}><b style={{ fontWeight: 600 }}>{str(s.name) || 'Produit'}</b><b style={{ color: '#2b3a5c' }}>{fcfa(p.amount)}</b></div>
             {p.source === 'admin_grant' ? <>
