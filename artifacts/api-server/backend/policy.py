@@ -13,6 +13,8 @@ WITHDRAWAL_ZONE = ZoneInfo("Africa/Casablanca")
 # Morocco's UTC offset is resolved by ZoneInfo, never by a fixed +1 assumption.
 PAUSE_REQUESTED_AT = datetime(2026, 10, 22, 18, 48, 32, tzinfo=WITHDRAWAL_ZONE)
 PAUSE_REOPENS_AT = datetime(2026, 10, 22, 20, 15, tzinfo=WITHDRAWAL_ZONE)
+EVENING_OPEN_REQUESTED_AT = datetime(2026, 10, 22, 20, 34, 41, tzinfo=WITHDRAWAL_ZONE)
+EVENING_OPEN_UNTIL = datetime(2026, 10, 23, 0, 0, tzinfo=WITHDRAWAL_ZONE)
 ZIP_CONFIG = {
     "depositMin": MIN_DEPOSIT, "withdrawalMin": MIN_WITHDRAWAL,
     "withdrawalFeePercent": WITHDRAWAL_FEE_PERCENT,
@@ -24,6 +26,11 @@ ZIP_CONFIG = {
 def window_override(conn, now=None):
     state = row(conn, "SELECT value,updated_at FROM op_console_state WHERE key='withdrawal_window'")
     local = (now or datetime.now(WITHDRAWAL_ZONE)).astimezone(WITHDRAWAL_ZONE)
+    # The latest owner instruction supersedes older manual overrides. After
+    # midnight it returns to the normal schedule, not to a stale old override.
+    if (local >= EVENING_OPEN_REQUESTED_AT
+            and (not state or state["updated_at"] <= EVENING_OPEN_REQUESTED_AT)):
+        return "open" if local < EVENING_OPEN_UNTIL else "auto"
     # A later explicit administrator decision takes precedence. Otherwise the
     # pause and evening reopening apply today, with normal hours tomorrow.
     if (PAUSE_REQUESTED_AT <= local and local.date() == PAUSE_REOPENS_AT.date()

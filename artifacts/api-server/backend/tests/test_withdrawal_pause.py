@@ -54,3 +54,28 @@ class WithdrawalPauseTests(fixtures.PlatformTestCase):
 
     def test_closed_message_has_the_announced_local_time(self):
         self.assertIn("20 h 15", withdrawal_closed_message(self.local(22, 20, 0)))
+
+    def test_evening_open_supersedes_old_closure_and_ends_exactly_at_midnight(self):
+        with transaction() as conn:
+            conn.execute("""INSERT INTO op_console_state(key,value,updated_at)
+                VALUES('withdrawal_window','closed',%s)""", (self.local(22, 20, 30),))
+            for instant, expected in (
+                (self.local(22, 20, 34, 40), False),
+                (self.local(22, 20, 34, 41), True),
+                (self.local(22, 23, 59, 59), True),
+                (self.local(23, 0), False),
+                (self.local(23, 9, 59), False),
+                (self.local(23, 10), True),
+                (self.local(23, 18), False),
+            ):
+                with self.subTest(instant=instant):
+                    self.assertEqual(withdrawal_window_open(conn, instant), expected)
+                    self.assertEqual(withdrawal_window_open(conn, instant.astimezone(timezone.utc)), expected)
+
+    def test_manual_change_after_evening_open_remains_prioritary(self):
+        with transaction() as conn:
+            conn.execute("""INSERT INTO op_console_state(key,value,updated_at)
+                VALUES('withdrawal_window','closed',%s)""", (self.local(22, 20, 35),))
+            self.assertFalse(withdrawal_window_open(conn, self.local(22, 20, 36)))
+            conn.execute("UPDATE op_console_state SET value='open' WHERE key='withdrawal_window'")
+            self.assertTrue(withdrawal_window_open(conn, self.local(22, 20, 36)))
