@@ -53,7 +53,7 @@ export const RechargeHistory = () => <TxHistory kind="deposit" top={<div style={
 export const WithdrawHistory = () => <TxHistory kind="withdrawal" />;
 
 export function ActiveProducts() {
-  const q = useGetOwnedProducts({ query: { queryKey: getGetOwnedProductsQueryKey(), ...FRESH } });
+  const q = useGetOwnedProducts({ query: { queryKey: getGetOwnedProductsQueryKey(), ...FRESH, refetchInterval: 15_000 } });
   const box = { flex: 1, minWidth: 0, borderRadius: 8, padding: '12px 14px', color: '#e2edf7', background: 'linear-gradient(120deg,#0b1f3a,#10305e 70%,#0d2a52)', border: '1px solid #22d3ee33', boxShadow: '0 4px 14px #0b1f3a14' } as const;
   return (<Page title="Mes produits" theme="" nav back="/products">
     <img src={photo('oe-studio.jpg')} alt="Écouteurs open-ear à clip Open-Ear" style={{ width: 'calc(100% - 12px)', margin: '0 6px', height: 'clamp(130px,42vw,200px)', objectFit: 'cover', borderRadius: 4 }} />
@@ -61,18 +61,24 @@ export function ActiveProducts() {
     {q.isError && <ErrorBox text={`Produits indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
     {q.data && <>
       <div style={{ display: 'flex', gap: 14, padding: '12px 8px' }}>
-        <div style={box}><div style={{ fontSize: 14 }}>Quantité achetée</div><b style={{ display: 'block', marginTop: 10, paddingLeft: 10, fontWeight: 600, color: '#67e8f9', overflowWrap: 'anywhere' }} data-testid="text-quantity">{q.data.quantity}</b></div>
+        <div style={box}><div style={{ fontSize: 14 }}>Produits détenus</div><b style={{ display: 'block', marginTop: 10, paddingLeft: 10, fontWeight: 600, color: '#67e8f9', overflowWrap: 'anywhere' }} data-testid="text-quantity">{q.data.quantity}</b></div>
         <div style={box}><div style={{ fontSize: 16 }}>Mes revenus</div><b style={{ display: 'block', marginTop: 10, paddingLeft: 10, fontWeight: 600, color: '#67e8f9', overflowWrap: 'anywhere' }} data-testid="text-income">{fcfa(q.data.income)}</b></div></div>
-      {q.data.items.length === 0 && <p style={{ textAlign: 'center', color: '#777', padding: 24 }} data-testid="text-empty">Aucun produit acheté pour le moment.</p>}
+      {q.data.items.length === 0 && <p style={{ textAlign: 'center', color: '#777', padding: 24 }} data-testid="text-empty">Aucun produit acheté ou attribué pour le moment.</p>}
       {q.data.items.map((p) => { const s = p.snapshot as Record<string, unknown>; const daily = s.daily_income ?? s.daily_revenue; const dur = s.duration_days; const total = s.total_income ?? s.total_revenue; const m = (v: unknown) => (v == null || v === '' ? '-' : fcfa(Number(v)));
         return <div key={p.id} data-testid={`owned-${p.id}`} style={{ display: 'flex', gap: 12, padding: '14px 8px', borderBottom: '1px solid #eee' }}>
           <img src={photo('oe-studio.jpg')} alt="Écouteurs open-ear à clip Open-Ear" style={{ width: 90, height: 60, objectFit: 'cover', borderRadius: 4, flex: 'none' }} />
           <div style={{ flex: 1, fontSize: 14, color: '#555', lineHeight: 2 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', color: '#111' }}><b style={{ fontWeight: 600 }}>{str(s.name) || 'Produit'}</b><b style={{ color: '#2b3a5c' }}>{fcfa(p.amount)}</b></div>
-            <div>Revenu quotidien : {m(daily)}</div>
-            <div>Revenu total : {m(total)}</div>
+            {p.source === 'admin_grant' ? <>
+              <div style={{ color: '#087e91' }}>Attribué par l’administration</div>
+              <div>Accès VIP — sans revenu quotidien</div>
+              {p.expires_at && <div>Valable jusqu’au : {dt(p.expires_at)}</div>}
+            </> : <>
+              <div>Revenu quotidien : {m(daily)}</div>
+              <div>Revenu total : {m(total)}</div>
+            </>}
             <div>Période de validité : {dur == null ? '-' : `${str(dur)} jours`}</div>
-            <div>Heure d'achat : {dt(p.created_at)}</div></div></div>; })}</>}
+            <div>{p.source === 'admin_grant' ? 'Date d’attribution' : "Heure d'achat"} : {dt(p.created_at)}</div></div></div>; })}</>}
     <p style={{ textAlign: 'center', fontSize: 13, margin: 12 }}><Link href="/products" data-testid="link-products" style={{ textDecoration: 'underline' }}>Retour aux produits</Link></p>
   </Page>);
 }

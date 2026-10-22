@@ -799,6 +799,8 @@ components:
         created_at: { type: string }
         snapshot: { $ref: "#/components/schemas/Result" }
         income: { type: integer }
+        source: { type: string, enum: [purchase, admin_grant] }
+        expires_at: { type: [string, "null"] }
     Activity:
       type: object
       required: [items, total, page]

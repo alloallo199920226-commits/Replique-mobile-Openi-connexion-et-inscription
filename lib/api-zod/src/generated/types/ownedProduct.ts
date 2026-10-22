@@ -5,6 +5,7 @@
  * Openi — comptes, registre financier, administration et demandes de paiement.
  * OpenAPI spec version: 1.0.0
  */
+import type { OwnedProductSource } from './ownedProductSource';
 import type { Result } from './result';
 
 export interface OwnedProduct {
@@ -13,4 +14,7 @@ export interface OwnedProduct {
   created_at: string;
   snapshot: Result;
   income: number;
+  source?: OwnedProductSource;
+  /** @nullable */
+  expires_at?: string | null;
 }

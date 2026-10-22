@@ -517,7 +517,9 @@ export const GetOwnedProductsResponse = zod.object({
   "amount": zod.number().int(),
   "created_at": zod.string(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
-  "income": zod.number().int()
+  "income": zod.number().int(),
+  "source": zod.enum(['purchase', 'admin_grant']).optional(),
+  "expires_at": zod.string().nullish()
 }))
 })
 

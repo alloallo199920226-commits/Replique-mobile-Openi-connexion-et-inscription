@@ -191,7 +191,7 @@ un palier déjà payé ne peut pas être payé une seconde fois ; aucun complém
 - `GET /api/activity?page=1&kind=withdrawal` : `{items,total,page}` ; `kind`
   facultatif ; trente écritures/page. Dépôts en attente séparés de cet historique.
 - `GET /api/products` : catalogue actif ; `POST /api/purchases` pour acheter.
-- `GET /api/owned-products` : achats enregistrés du compte connecté ;
+- `GET /api/owned-products` : achats enregistrés et attributions administratives actives du compte connecté ; les attributions sont distinguées des achats et ne génèrent pas de revenu produit ;
   `{items,quantity,income}`. Nom, prix et durée restent ceux de l'instantané
   d'achat. Les revenus sont uniquement les écritures `product_income` liées
   à cet achat, jamais une projection ni un bonus de VIP gratuit.

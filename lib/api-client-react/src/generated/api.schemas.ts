@@ -120,12 +120,23 @@ export interface TransactionHistory {
   items: TransactionRecord[];
 }
 
+export type OwnedProductSource = typeof OwnedProductSource[keyof typeof OwnedProductSource];
+
+
+export const OwnedProductSource = {
+  purchase: 'purchase',
+  admin_grant: 'admin_grant',
+} as const;
+
 export interface OwnedProduct {
   id: string;
   amount: number;
   created_at: string;
   snapshot: Result;
   income: number;
+  source?: OwnedProductSource;
+  /** @nullable */
+  expires_at?: string | null;
 }
 
 export interface OwnedProducts {

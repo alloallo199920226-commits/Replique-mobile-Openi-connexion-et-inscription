@@ -36,6 +36,7 @@ export * from './manualDepositInput';
 export * from './manualDepositStatus';
 export * from './ownedProduct';
 export * from './ownedProducts';
+export * from './ownedProductSource';
 export * from './passwordChangeInput';
 export * from './paymentInput';
 export * from './paymentRequest';
