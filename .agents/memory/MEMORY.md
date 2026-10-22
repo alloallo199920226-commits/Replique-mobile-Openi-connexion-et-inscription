@@ -7,3 +7,4 @@
 - [Package TLS](package-tls.md) — Python installer UnknownIssuer may require the trusted system CA bundle; never disable TLS verification.
 - [Withdrawal operators](withdrawal-operators.md) — recipient operators are independent of merchant deposit channels; disbursement stays manually verified.
 - [VIP grant income](vip-grant-income.md) — granted VIPs earn snapshot daily income; hide administrative origin on customer product cards, without treating grants as purchases.
+- [Publish constraint drift](publish-constraint-drift.md) — Publish can report no schema diff despite differing CHECK constraints; verify actual production definitions.
