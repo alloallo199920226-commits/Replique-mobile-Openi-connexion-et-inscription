@@ -57,6 +57,12 @@ def secure_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
     response.headers["X-Frame-Options"] = "DENY"
+    # This service returns data only; the separately served web app has its
+    # own document policy. Never permit API responses to execute as a page.
+    response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
     return response
 
 
@@ -72,9 +78,14 @@ def config():
     with transaction() as conn:
         settings = row(conn, """SELECT data FROM op_resources WHERE kind='settings' AND active
             ORDER BY updated_at DESC,id DESC LIMIT 1""")
+    # Only explicitly public settings may cross the server/browser boundary,
+    # even if a future migration adds internal fields to the stored resource.
+    public_fields = {"support_url", "whatsapp_url", "telegram_group_url", "telegram_channel_url",
+                     "app_url", "service_image_url", "about_text", "rules_text", "support_hours"}
+    site = {**SITE_CONTACTS, **(settings["data"] if settings else {})}
     return jsonify({"bonus": BONUS, "min_deposit": MIN_DEPOSIT, "max_deposit": MAX_DEPOSIT,
                     "rates": RATES, "sonar_configured": configured(), "admin_path": admin_path(),
-                    "site": {**SITE_CONTACTS, **(settings["data"] if settings else {})}, "disabled": DISABLED})
+                    "site": {k: v for k, v in site.items() if k in public_fields}, "disabled": DISABLED})
 
 
 @app.get("/api/openapi")

@@ -71,6 +71,13 @@ export default defineConfig({
     allowedHosts: true,
     fs: {
       strict: true,
+      // The workspace root also contains the backend and uploaded archives.
+      // None of those files belong to the public preview's module graph.
+      deny: [
+        '**/.env', '**/.env.*', '**/*.{crt,pem,key}', '**/.git/**',
+        '**/.agents/**', '**/backend/**', '**/artifacts/api-server/**',
+        '**/attached_assets/**', '**/.pythonlibs/**', '**/.local/**',
+      ],
     },
   },
   preview: {

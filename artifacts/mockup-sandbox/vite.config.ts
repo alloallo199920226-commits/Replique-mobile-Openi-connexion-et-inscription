@@ -61,6 +61,11 @@ export default defineConfig({
     allowedHosts: true,
     fs: {
       strict: true,
+      deny: [
+        "**/.env", "**/.env.*", "**/*.{crt,pem,key}", "**/.git/**",
+        "**/.agents/**", "**/backend/**", "**/artifacts/api-server/**",
+        "**/attached_assets/**", "**/.pythonlibs/**", "**/.local/**",
+      ],
     },
   },
   preview: {
