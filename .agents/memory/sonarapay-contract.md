@@ -14,3 +14,9 @@ The supplied guide describes snake_case transaction fields, but the live authent
 **Why:** The live transaction included countryCode, operatorId, customerPhone, failureReason and rawApiResponse, unlike the guide's examples.
 
 **How to apply:** When evolving transaction validation or diagnostics, account for both documented and observed spellings. Never expose the raw provider response or customer information in client messages or logs.
+
+The owner reports that another API key on the same SonaraPay account successfully triggers payments on another website.
+
+**Why:** This contradicts assuming a general merchant-account outage solely from this integration's failures.
+
+**How to apply:** Compare the working integration's endpoint, request formatting and per-key configuration before attributing failures to the entire account. Request sanitized code, never credentials in chat.
