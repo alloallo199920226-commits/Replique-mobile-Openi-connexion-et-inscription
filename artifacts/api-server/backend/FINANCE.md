@@ -2,7 +2,7 @@
 
 ## Règles confirmées par le propriétaire
 
-- Conserver 2 300 FCFA à l'inscription et les commissions 40 / 2 / 1 % sur
+- Bonus de bienvenue : 1 500 FCFA à l'inscription ; commissions 40 / 2 / 1 % sur
   **le premier dépôt approuvé uniquement**. Aucun second jeu de commissions sur
   les achats, revenus, tâches, cadeaux ou crédits administratifs.
 - Achats multiples autorisés. Le serveur choisit le compte depuis la session
@@ -17,7 +17,7 @@
   durée de 150 jours. Elle ne crée aucun produit ni aucun mouvement de solde.
   Les autres produits nécessitent une valeur définie par l'administrateur
   (zéro si absente). Les modifications ne changent jamais un achat antérieur.
-- Pointage explicite : 50 FCFA une fois par date **UTC** ; à minuit UTC une
+- Pointage explicite : 200 FCFA une fois par date **UTC** ; à minuit UTC une
   nouvelle présence peut être enregistrée. Pas de pointage rétroactif.
 - Tâches : 3 / 10 / 30 investisseurs directs distincts ayant un achat réel
   donnent respectivement 800 / 2 000 / 4 000 FCFA. Une inscription seule, un
@@ -28,10 +28,10 @@
   1 500 000 / 4 000 000 FCFA, récompenses respectives 400 / 800 / 2 000 /
   5 000 FCFA **une fois par palier**, cumulables. Le propriétaire a expressément
   remplacé les « salaires quotidiens » des captures par un versement unique.
-- Dépôt : 500 à 500 000 000 FCFA, instructions provenant d'un canal actif du pays
+- Dépôt : 3 000 à 500 000 000 FCFA, instructions provenant d'un canal actif du pays
   du compte. Aucune donnée bancaire fictive préchargée.
 - Retrait (règles du ZIP adoptées par le propriétaire) : produit acheté encore
-  valide ou VIP administratif actif obligatoire, minimum 2 300 FCFA, frais de 20 %.
+  valide ou VIP administratif actif obligatoire, minimum 1 500 FCFA, frais de 20 %.
   Frais = montant × 20 // 100 ; net = montant − frais. Horaires normaux :
   10 h–18 h, Africa/Casablanca, sauf dérogation administrative auditée.
   Les demandes déjà enregistrées conservent leur net et leurs frais initiaux.

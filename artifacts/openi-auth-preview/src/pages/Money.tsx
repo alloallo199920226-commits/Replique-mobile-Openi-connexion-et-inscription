@@ -112,7 +112,7 @@ export function Bank() {
 }
 
 /* ---------- Withdraw ---------- */
-const MIN = 2300; const netOf = (g: number) => g - Math.floor((g * 20) / 100);
+const MIN = 1500; const netOf = (g: number) => g - Math.floor((g * 20) / 100);
 export function Withdraw() {
   const a = useAccount(); const qc = useQueryClient();
   const wq = useGetWallets(); const owned = useGetOwnedProducts({ query: { queryKey: getGetOwnedProductsQueryKey(), staleTime: 0, refetchOnMount: 'always' } });
@@ -160,7 +160,7 @@ export function Withdraw() {
         <input id="wamt" inputMode="numeric" autoComplete="off" value={amt} onChange={(e) => setAmt(e.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="Veuillez choisir le montant du retrait" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 15, outline: 'none' }} data-testid="input-amount" /></div>
       <div style={{ fontSize: 13, marginTop: 14 }} data-testid="text-net">Montant reçu : FCFA {net.toLocaleString('en-US')}.00</div>
       {g > 0 && <div style={{ fontSize: 12.5, color: '#666' }}>Frais retenus : {fcfa(g - net)}</div>}
-      <div style={{ textAlign: 'right', color: '#c77d3a', fontSize: 13 }}>( Minimum FCFA 2,300 )</div>
+      <div style={{ textAlign: 'right', color: '#c77d3a', fontSize: 13 }}>( Minimum FCFA 1,500 )</div>
       {blocked && <p className="err" role="alert" style={{ margin: '8px 0' }} data-testid="status-blocked">Les retraits sont indisponibles pour ce compte.</p>}
       {(amt || wid) && msgs.length > 0 && <ul style={{ margin: '8px 0', paddingLeft: 18, fontSize: 13, color: '#a12a1c' }} data-testid="list-hints">{msgs.map((m) => <li key={m}>{m}</li>)}</ul>}
       {err && <p className="err" role="alert" style={{ margin: '8px 0' }} data-testid="status-withdraw-error">{err}</p>}
@@ -168,7 +168,7 @@ export function Withdraw() {
       <Link href="/withdraw/history" className="btn full wh" style={{ marginTop: 10 }} data-testid="link-withdraw-history">Historique des retraits</Link>
       <h3 style={{ margin: '26px 0 8px', fontSize: 17, display: 'flex', alignItems: 'center', gap: 6 }}><Info size={16} />Instructions de retrait</h3>
       <ol style={{ paddingLeft: 18, fontSize: 13.5, lineHeight: 1.6, color: '#333', margin: 0 }}>
-        <li>Le montant minimum de retrait est de 2 300 FCFA.</li>
+        <li>Le montant minimum de retrait est de 1 500 FCFA.</li>
         <li>Des frais de 20 % sont retenus, arrondis à l'entier inférieur. Le montant reçu correspond au montant demandé moins ces frais.</li>
         <li>Le montant demandé est retenu immédiatement sur votre solde ; le versement est effectué manuellement après vérification par un administrateur.</li>
         <li>Si la demande est rejetée, la totalité des fonds est restituée à votre solde.</li>

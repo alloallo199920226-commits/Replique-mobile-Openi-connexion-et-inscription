@@ -20,7 +20,7 @@ commune), `sonarapay.py` (transport et suivi durable), `admin.py` (console),
 |---|---|
 | Inscription, connexion, déconnexion, sessions | Actif |
 | Six pays et normalisation des téléphones | Actif ; aucun SMS ni vérification du téléphone |
-| Bonus 2 300 FCFA, une seule écriture | Actif |
+| Bonus de bienvenue 1 500 FCFA, une seule écriture | Actif |
 | Solde/historique issus exclusivement du registre | Actif |
 | Équipe sur 3 niveaux, téléphones masqués | Actif |
 | Commissions 40/2/1 %, premier dépôt approuvé seulement | Actif, transactionnel, arrondi inférieur |
@@ -30,9 +30,9 @@ commune), `sonarapay.py` (transport et suivi durable), `admin.py` (console),
 | Produits, canaux, annonces, cadeaux | Configuration administrative active ; trois produits VIP ajoutés à la demande du propriétaire, aucun achat fictif |
 | VIP gratuit, instantané, expiration, révocation | Actif en administration, aucun achat/dépôt/revenu |
 | Portefeuilles de retrait | Pays du compte et canaux actifs administrés, aucun opérateur fictif |
-| Retraits | Réservation atomique, minimum 2 200 FCFA, frais 22 %, virement manuel confirmé ou remboursement sur rejet |
+| Retraits | Réservation atomique, minimum 1 500 FCFA, frais 20 %, virement manuel confirmé ou remboursement sur rejet |
 | Achats clients, revenus des produits | Achats multiples idempotents, solde suffisant, instantané immuable, crédits toutes les 24 h |
-| Présence/missions récompensées | 50 FCFA/jour UTC ; missions réclamées explicitement une fois par palier |
+| Présence/missions récompensées | 200 FCFA/jour UTC ; missions réclamées explicitement une fois par palier |
 | Échange client de cadeaux | Actif : code administrateur, expiration, quota global, une fois par compte, crédit atomique |
 | Blog/récompenses, demandes de support | Non activés |
 | Annonces publiées | Visibles côté client ; brouillons, annonces retirées et inactives exclus |
@@ -50,8 +50,8 @@ Voir [FINANCE.md](FINANCE.md) pour les règles confirmées, états, arrondis et 
 
 ## Règles financières
 
-FCFA/XOF entiers, dépôt de **500 à 500 000 000 FCFA**. Bonus d'inscription
-**2 300 FCFA**. Commissions de **40 %, 2 %, 1 %** uniquement lors du premier
+FCFA/XOF entiers, dépôt de **3 000 à 500 000 000 FCFA**. Bonus d'inscription
+**1 500 FCFA**. Commissions de **40 %, 2 %, 1 %** uniquement lors du premier
 dépôt effectivement approuvé ; aucun calcul rétroactif et aucune commission sur
 un bonus ou un crédit administratif.
 

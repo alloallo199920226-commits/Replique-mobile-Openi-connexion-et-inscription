@@ -60,10 +60,10 @@ export function Support() {
   </Page>);
 }
 const RULES_LIST = (bonus: number, rates: number[]) => [
-  `1. Bonus de ${bonus.toLocaleString('en-US')} FCFA et commissions d'équipe de ${rates[0] ?? 40} % (niveau 1), ${rates[1] ?? 2} % (niveau 2) et ${rates[2] ?? 1} % (niveau 3) : uniquement sur le premier dépôt approuvé de chaque membre. Les achats de produits ne génèrent aucune commission.`,
-  "2. Bonus de présence quotidienne : 50 FCFA, une fois par jour (jour UTC).",
-  "3. Vous pouvez acheter plusieurs produits. Le premier revenu est versé 24 heures après l'achat, puis toutes les 24 heures pendant la durée du produit (150 jours pour les produits de référence). Seuls les produits réellement achetés génèrent un revenu.",
-  "4. Retrait : minimum 2 300 FCFA, frais de 20 % (arrondis à l'entier inférieur). Un produit acheté encore valide ou un VIP administratif actif est nécessaire. Horaires normaux : 10 h–18 h, heure de Casablanca, sauf dérogation administrative. Le montant demandé est retenu, puis le versement est effectué manuellement après vérification. En cas de rejet, les fonds sont restitués.",
+  `1. Bonus de bienvenue de ${bonus.toLocaleString('fr-FR')} FCFA, crédité une seule fois à l'inscription. Les commissions d'équipe de ${rates[0] ?? 40} % (niveau 1), ${rates[1] ?? 2} % (niveau 2) et ${rates[2] ?? 1} % (niveau 3) s'appliquent uniquement au premier dépôt approuvé de chaque membre. Les achats de produits ne génèrent aucune commission.`,
+  "2. Bonus de présence quotidienne : 200 FCFA, une fois par jour (jour UTC).",
+  "3. Vous pouvez acheter plusieurs produits. Le premier revenu est versé 24 heures après l'achat, puis toutes les 24 heures pendant la durée indiquée sur la fiche du produit. Les prix, revenus et durées applicables sont ceux confirmés au moment de l'achat ; les conditions des achats déjà effectués restent inchangées. Seuls les produits réellement achetés génèrent un revenu.",
+  "4. Retrait : minimum 1 500 FCFA, frais de 20 % (arrondis à l'entier inférieur). Un produit acheté encore valide ou un VIP administratif actif est nécessaire. Horaires normaux : 10 h–18 h, heure de Casablanca, sauf dérogation administrative. Le montant demandé est retenu, puis le versement est effectué manuellement après vérification. En cas de rejet, les fonds sont restitués.",
   "5. Centre de missions : invitez 3, 10 ou 30 investisseurs directs ayant effectué un achat VIP pour réclamer respectivement 1 000, 3 000 ou 10 000 FCFA. Achetez les produits VIP4, VIP5, VIP6, VIP7, VIP8 ou VIP9 pour réclamer respectivement 500, 1 000, 2 500, 5 000, 10 000 ou 20 000 FCFA. Chaque palier se réclame une seule fois depuis le centre de missions ; les récompenses déjà versées restent acquises.",
 ];
 export const defaultRules = (bonus: number, rates: number[]) => RULES_LIST(bonus, rates);
@@ -75,13 +75,23 @@ export function Rules() {
   const act = (pq.data || []).filter((p) => p.active).sort((x, y) => Number(x.data.price) - Number(y.data.price));
   const f = (v: unknown) => (v == null || v === '' ? '-' : Number(v).toLocaleString('en-US'));
   return (<Page title="Règlement" theme="grey2">
+    <figure style={{ margin: '12px 12px 20px' }} data-testid="rules-investment-poster">
+      <img src={photo('open-ear-investment-plan.jpg')} width={1028} height={1080}
+        alt="Plan d’investissement Open-Ear : tarifs VIP 1 à VIP 5 et revenus présentés sur 90 jours."
+        style={{ display: 'block', width: '100%', height: 'auto', borderRadius: 16 }} />
+      <figcaption style={{ marginTop: 10, fontSize: 13, lineHeight: 1.5, color: '#555' }}>
+        Consultez la fiche de chaque produit pour vérifier son prix, ses revenus et sa durée avant l’achat.
+      </figcaption>
+    </figure>
     {custom.length === 0 && act.length > 0 && <>
+      <h2 style={{ margin: '0 12px 12px', fontSize: 18 }}>Produits actuellement disponibles</h2>
       <div style={{ overflowX: 'auto', background: '#eef3fb' }} data-testid="table-vip"><table className="rules-tbl"><tbody>
         {act.map((p) => <tr key={p.id}><td><span className="vp">{str(p.data.name).split(' ')[0]}</span></td><td><b>{str(p.data.name)}</b></td><td>FCFA {f(p.data.price)}</td><td>{p.data.daily_income != null ? `FCFA ${f(p.data.daily_income)}` : '-'}</td><td>{p.data.total_income != null ? `FCFA ${f(p.data.total_income)}` : '-'}</td><td>{str(p.data.duration_days)} jours</td></tr>)}</tbody></table></div></>}
     <div className="sec" style={{ fontSize: 16, lineHeight: 1.5, color: '#222', marginTop: 24 }} data-testid="text-rules">
+      <p><strong>Dépôt minimum : {(cfg?.min_deposit ?? 3000).toLocaleString('fr-FR')} FCFA.</strong></p>
       {custom.length > 0 ? custom.map((l, i) => <p key={i}>{l}</p>) : <>
         {RULES_TXT.map((l, i) => <p key={i}>{l}</p>)}
-        <p>{RULES_LIST(cfg?.bonus ?? 2300, cfg?.rates ?? [40, 2, 1]).map((l, i) => <span key={i}>{l}<br /></span>)}</p></>}</div></Page>);
+        <p>{RULES_LIST(cfg?.bonus ?? 1500, cfg?.rates ?? [40, 2, 1]).map((l, i) => <span key={i}>{l}<br /></span>)}</p></>}</div></Page>);
 }
 function Underlined({ label, children }: { label: string; children: ReactNode }) { return <div style={{ margin: '28px 0' }}><div style={{ fontSize: 19, marginBottom: 6 }}>* {label}</div>{children}</div>; }
 export function Password() {

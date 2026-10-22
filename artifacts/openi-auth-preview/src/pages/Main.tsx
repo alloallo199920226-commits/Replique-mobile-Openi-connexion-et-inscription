@@ -90,7 +90,7 @@ export function Recharge() {
   const [amt, setAmt] = useState(''); const [dErr, setDErr] = useState('');
   const cfg = useConfig();
   const acct = useAccount(); const [, nav] = useLocation();
-  const min = cfg.data?.min_deposit ?? 500; const max = cfg.data?.max_deposit ?? 500_000_000;
+  const min = cfg.data?.min_deposit ?? 3000; const max = cfg.data?.max_deposit ?? 500_000_000;
   const n = Number(amt); const valid = Number.isInteger(n) && n >= min && n <= max;
   const goNext = (manual = false) => { if (!valid) return; setDErr(''); try { writeDraft(acct.id, { amount: n, created_at: Date.now() }); } catch (e) { return setDErr((e as Error).message); } nav(manual ? '/choisir-operateur?mode=manual' : '/choisir-operateur'); };
   return (
@@ -140,7 +140,7 @@ export function Attendance() {
       {err && <p className="err" role="alert" style={{ color: '#ffb4a8', textAlign: 'center' }} data-testid="status-error">{err}</p>}
       {ok && <p role="status" style={{ textAlign: 'center', color: '#9be7b5' }} data-testid="status-ok">{ok}</p>}
       <div style={{ padding: '28px 20px 0', fontSize: 13.5, lineHeight: 1.7 }}>
-        <div>1. Récompense de présence quotidienne : {fcfa(d?.daily_amount ?? 50)}.</div>
+        <div>1. Récompense de présence quotidienne : {fcfa(d?.daily_amount ?? 200)}.</div>
         <div>2. Pointez une seule fois par jour.</div>
         <div>3. Le jour change à minuit UTC (00h00 UTC) ; pointez à nouveau après ce moment.</div></div>
     </Page>

@@ -8,6 +8,7 @@ from .security import require_user, require_admin, normalize
 from .accounting import approve_deposit, audit
 from .rewards import settle_rewards, settle_related, task_status, claim_task
 from .policy import MIN_WITHDRAWAL, WITHDRAWAL_FEE_PERCENT, withdrawal_window_open
+from .config import MIN_DEPOSIT, ATTENDANCE_BONUS
 
 api = Blueprint("finance", __name__)
 
@@ -68,7 +69,7 @@ def attendance_status(conn, user_id):
     day = datetime.now(timezone.utc).date().isoformat()
     stats = row(conn, "SELECT count(*) AS days,coalesce(sum(amount),0)::bigint AS total FROM op_ledger WHERE user_id=%s AND kind='attendance'", (user_id,))
     checked = row(conn, "SELECT id FROM op_ledger WHERE reference=%s", (f"attendance:{user_id}:{day}",))
-    return {**stats, "day": day, "timezone": "UTC", "daily_amount": 50, "checked_in": bool(checked)}
+    return {**stats, "day": day, "timezone": "UTC", "daily_amount": ATTENDANCE_BONUS, "checked_in": bool(checked)}
 
 
 @api.route("/attendance", methods=["GET", "POST"])
@@ -78,7 +79,7 @@ def attendance():
         locked_user(conn, user["id"])
         status = attendance_status(conn, user["id"])
         if request.method == "POST" and not status["checked_in"]:
-            ledger(conn, user["id"], "attendance", 50, f"attendance:{user['id']}:{status['day']}", "Bonus de présence")
+            ledger(conn, user["id"], "attendance", ATTENDANCE_BONUS, f"attendance:{user['id']}:{status['day']}", "Bonus de présence")
             status = attendance_status(conn, user["id"])
         return jsonify(status)
 
@@ -106,7 +107,6 @@ def manual_deposits():
         data = request.get_json()
         key, channel_id = identifier(data.get("client_request_id")), identifier(data.get("channel_id"))
         amount = money(data.get("amount"))
-        require(amount >= 500, "Le dépôt minimum est de 500 FCFA.")
         payer = normalize(user["country"], data.get("payer_phone"))
         reference = text(data.get("receipt_reference"), "Référence réelle du transfert", 160).upper()
         require(len(reference) >= 3, "Référence réelle du transfert requise.")
@@ -117,6 +117,7 @@ def manual_deposits():
             require((str(old["channel_id"]), old["amount"], old["payer_phone"], old["receipt_reference"]) ==
                     (channel_id, amount, payer, reference), "Référence de demande déjà utilisée avec d’autres données.", 409)
             return jsonify(old)
+        require(amount >= MIN_DEPOSIT, f"Le dépôt minimum est de {MIN_DEPOSIT:,} FCFA.".replace(",", " "))
         channel = active_channel(conn, channel_id, user["country"])
         approved = row(conn, """SELECT user_id,amount FROM op_deposits WHERE mode='manual'
             AND lower(reference)=lower(%s)""", (reference,))
@@ -141,7 +142,7 @@ def withdrawal():
         if old:
             require(str(old["wallet_id"]) == wallet_id and old["amount"] == amount, "Référence de retrait déjà utilisée.", 409)
             return jsonify(old)
-        require(amount >= MIN_WITHDRAWAL, "Le retrait minimum est de 2 300 FCFA.")
+        require(amount >= MIN_WITHDRAWAL, f"Le retrait minimum est de {MIN_WITHDRAWAL:,} FCFA.".replace(",", " "))
         require(not user["withdrawals_blocked"], "Les retraits sont bloqués pour ce compte.", 403)
         require(withdrawal_window_open(conn), "Les retraits sont ouverts de 10 h à 18 h (Africa/Casablanca).", 409, "withdrawal_window_closed")
         eligible = row(conn, """SELECT

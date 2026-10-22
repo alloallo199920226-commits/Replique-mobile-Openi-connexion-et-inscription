@@ -34,7 +34,7 @@ class FakeResponse:
         return self.body
 
 
-class PlatformTests(TestCase):
+class PlatformTestCase(TestCase):
     @classmethod
     def setUpClass(cls):
         cls.real_connect = psycopg.connect
@@ -101,6 +101,22 @@ class PlatformTests(TestCase):
         response = self.req("POST", "/admin/session", {"password": ADMIN_PASSWORD}, client=client)
         self.assertEqual(response.status_code, 200, response.json)
         return client
+
+class PlatformTests(PlatformTestCase):
+    def setUp(self):
+        super().setUp()
+        # These integration fixtures use the original financial amounts, so
+        # their accounting/concurrency assertions remain independent of tariff
+        # changes. test_financial_policy exercises the current production rules.
+        for module, values in (
+            ("backend.accounts", {"BONUS": 2300}),
+            ("backend.accounting", {"MIN_DEPOSIT": 500}),
+            ("backend.finance", {"MIN_DEPOSIT": 500, "MIN_WITHDRAWAL": 2300, "ATTENDANCE_BONUS": 50}),
+            ("backend.sonarapay", {"MIN_DEPOSIT": 500}),
+        ):
+            fixture_policy = patch.multiple(module, **values)
+            fixture_policy.start()
+            self.addCleanup(fixture_policy.stop)
 
     def test_transaction_history_is_owned_paginated_and_deduplicated(self):
         owner = self.register()

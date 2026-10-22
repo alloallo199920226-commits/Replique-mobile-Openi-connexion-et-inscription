@@ -210,7 +210,6 @@ def create_payment():
     user, data = require_user(), request.get_json()
     require(configured(), "SonaraPay non configuré : clé API SDK requise.", 503, "sonarapay_not_configured")
     amount = money(data.get("amount"))
-    require(amount >= MIN_DEPOSIT, "Le minimum est de 500 FCFA.")
     operator = data.get("operator")
     settings = COUNTRY_OPERATORS.get(user["country"])
     require(settings is not None, "Les recharges de votre pays sont exclusivement manuelles.", 403, "manual_only")
@@ -233,6 +232,7 @@ def create_payment():
             if existing:
                 payment_id = existing["id"]
             else:
+                require(amount >= MIN_DEPOSIT, f"Le dépôt minimum est de {MIN_DEPOSIT:,} FCFA.".replace(",", " "))
                 n = row(conn, "SELECT count(*) AS n FROM op_payment_requests WHERE user_id=%s AND created_at>now()-interval '1 hour'", (user["id"],))["n"]
                 require(n < 10, "Maximum dix nouvelles demandes par heure.", 429)
                 payment_id = uid()

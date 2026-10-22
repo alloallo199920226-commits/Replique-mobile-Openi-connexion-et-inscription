@@ -4,15 +4,16 @@ from zoneinfo import ZoneInfo
 from .db import row
 from .errors import require
 from .accounting import audit
+from .config import BONUS, ATTENDANCE_BONUS, MIN_DEPOSIT
 
-MIN_WITHDRAWAL = 2300
+MIN_WITHDRAWAL = 1500
 WITHDRAWAL_FEE_PERCENT = 20
 WITHDRAWAL_ZONE = ZoneInfo("Africa/Casablanca")
 ZIP_CONFIG = {
-    "depositMin": 500, "withdrawalMin": MIN_WITHDRAWAL,
+    "depositMin": MIN_DEPOSIT, "withdrawalMin": MIN_WITHDRAWAL,
     "withdrawalFeePercent": WITHDRAWAL_FEE_PERCENT,
-    "dashboxDeposit": 500, "dashboxWithdraw": MIN_WITHDRAWAL,
-    "signupBonus": 2300, "checkinBonus": 50, "maxWithdrawals": None,
+    "dashboxDeposit": MIN_DEPOSIT, "dashboxWithdraw": MIN_WITHDRAWAL,
+    "signupBonus": BONUS, "checkinBonus": ATTENDANCE_BONUS, "maxWithdrawals": None,
 }
 
 

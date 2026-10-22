@@ -9,8 +9,9 @@ COUNTRIES = [
     {"code": "+237", "name": "Cameroun", "length": 9},
 ]
 RATES = [40, 2, 1]
-BONUS = 2300
-MIN_DEPOSIT = 500
+BONUS = 1500
+ATTENDANCE_BONUS = 200
+MIN_DEPOSIT = 3000
 MAX_DEPOSIT = 500_000_000
 OPERATORS = ["mtn_bj", "moov_bj", "celtiis_bj"]
 SONARAPAY_ENABLED = True  # Owner selected SDK Payin; a server-side key is still required.

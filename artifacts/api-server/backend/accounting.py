@@ -9,7 +9,6 @@ import json
 
 def approve_deposit(conn, user_id, amount, reference, mode, admin=None, verified=False):
     money(amount)
-    require(amount >= MIN_DEPOSIT, "Le dépôt minimum est de 500 FCFA.")
     require(mode == "manual" and bool(admin) or mode == "automatic" and verified, "Validation non autorisée.", 403)
     require(isinstance(reference, str) and 3 <= len(reference) <= 200, "Référence réelle requise.")
     # Manual receipts are case-insensitive across the queue and direct approval.
@@ -27,6 +26,14 @@ def approve_deposit(conn, user_id, amount, reference, mode, admin=None, verified
         pending = row(conn, "SELECT user_id,amount FROM op_manual_deposits WHERE lower(receipt_reference)=lower(%s)", (reference,))
         require(not pending or str(pending["user_id"]) == str(user_id) and pending["amount"] == amount,
                 "Cette référence appartient à une autre demande ou à un autre montant.", 409)
+    else:
+        pending = row(conn, """SELECT user_id,amount FROM op_payment_requests
+            WHERE user_id=%s AND reference=%s AND amount=%s""", (user_id, reference, amount))
+    # Requests accepted under an earlier policy must still be settleable.
+    # New direct administrator credits must meet today's minimum.
+    legacy_request = pending and str(pending["user_id"]) == str(user_id) and pending["amount"] == amount
+    require(amount >= MIN_DEPOSIT or legacy_request,
+            f"Le dépôt minimum est de {MIN_DEPOSIT:,} FCFA.".replace(",", " "))
     ancestors, seen, sponsor = [], {str(user_id)}, user["sponsor_id"]
     for rate in RATES:
         if not sponsor:
