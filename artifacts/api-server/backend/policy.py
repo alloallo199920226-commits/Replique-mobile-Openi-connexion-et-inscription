@@ -9,6 +9,10 @@ from .config import BONUS, ATTENDANCE_BONUS, MIN_DEPOSIT
 MIN_WITHDRAWAL = 1500
 WITHDRAWAL_FEE_PERCENT = 20
 WITHDRAWAL_ZONE = ZoneInfo("Africa/Casablanca")
+# One-off owner instruction, not a replacement for the normal daily schedule.
+# Morocco's UTC offset is resolved by ZoneInfo, never by a fixed +1 assumption.
+PAUSE_REQUESTED_AT = datetime(2026, 10, 22, 18, 48, 32, tzinfo=WITHDRAWAL_ZONE)
+PAUSE_REOPENS_AT = datetime(2026, 10, 22, 20, 15, tzinfo=WITHDRAWAL_ZONE)
 ZIP_CONFIG = {
     "depositMin": MIN_DEPOSIT, "withdrawalMin": MIN_WITHDRAWAL,
     "withdrawalFeePercent": WITHDRAWAL_FEE_PERCENT,
@@ -17,17 +21,30 @@ ZIP_CONFIG = {
 }
 
 
-def window_override(conn):
-    state = row(conn, "SELECT value FROM op_console_state WHERE key='withdrawal_window'")
+def window_override(conn, now=None):
+    state = row(conn, "SELECT value,updated_at FROM op_console_state WHERE key='withdrawal_window'")
+    local = (now or datetime.now(WITHDRAWAL_ZONE)).astimezone(WITHDRAWAL_ZONE)
+    # A later explicit administrator decision takes precedence. Otherwise the
+    # pause and evening reopening apply today, with normal hours tomorrow.
+    if (PAUSE_REQUESTED_AT <= local and local.date() == PAUSE_REOPENS_AT.date()
+            and (not state or state["updated_at"] <= PAUSE_REQUESTED_AT)):
+        return "closed" if local < PAUSE_REOPENS_AT else "open"
     return state["value"] if state else "auto"
 
 
 def withdrawal_window_open(conn, now=None):
-    override = window_override(conn)
+    override = window_override(conn, now)
     if override in ("open", "closed"):
         return override == "open"
     local = (now or datetime.now(WITHDRAWAL_ZONE)).astimezone(WITHDRAWAL_ZONE)
     return 10 <= local.hour < 18
+
+
+def withdrawal_closed_message(now=None):
+    local = (now or datetime.now(WITHDRAWAL_ZONE)).astimezone(WITHDRAWAL_ZONE)
+    if PAUSE_REQUESTED_AT <= local < PAUSE_REOPENS_AT:
+        return "Les retraits sont temporairement fermés. Réouverture prévue le 22/10/2026 à 20 h 15, heure du Maroc (Africa/Casablanca)."
+    return "Les retraits sont actuellement fermés. Horaires normaux : de 10 h à 18 h, heure du Maroc (Africa/Casablanca), sauf décision administrative."
 
 
 def set_override(conn, actor, body):

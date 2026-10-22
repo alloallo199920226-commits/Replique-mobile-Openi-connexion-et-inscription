@@ -7,7 +7,7 @@ from .errors import require, identifier, money, text
 from .security import require_user, require_admin, normalize
 from .accounting import approve_deposit, audit
 from .rewards import settle_rewards, settle_related, task_status, claim_task
-from .policy import MIN_WITHDRAWAL, WITHDRAWAL_FEE_PERCENT, withdrawal_window_open
+from .policy import MIN_WITHDRAWAL, WITHDRAWAL_FEE_PERCENT, withdrawal_window_open, withdrawal_closed_message
 from .config import MIN_DEPOSIT, ATTENDANCE_BONUS
 
 api = Blueprint("finance", __name__)
@@ -144,7 +144,7 @@ def withdrawal():
             return jsonify(old)
         require(amount >= MIN_WITHDRAWAL, f"Le retrait minimum est de {MIN_WITHDRAWAL:,} FCFA.".replace(",", " "))
         require(not user["withdrawals_blocked"], "Les retraits sont bloqués pour ce compte.", 403)
-        require(withdrawal_window_open(conn), "Les retraits sont ouverts de 10 h à 18 h (Africa/Casablanca).", 409, "withdrawal_window_closed")
+        require(withdrawal_window_open(conn), withdrawal_closed_message(), 409, "withdrawal_window_closed")
         eligible = row(conn, """SELECT
             EXISTS(SELECT 1 FROM op_purchases WHERE user_id=%s
                 AND created_at+make_interval(days=>(snapshot->>'duration_days')::int)>now())
