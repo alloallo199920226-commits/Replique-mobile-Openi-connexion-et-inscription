@@ -53,6 +53,7 @@ import type {
   Resource,
   ResourceInput,
   Result,
+  SonaraOperator,
   TaskStatus,
   Team,
   TransactionHistory,
@@ -2657,6 +2658,77 @@ export function useGetPaymentChannels<TData = Awaited<ReturnType<typeof getPayme
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetPaymentChannelsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSonaraOperatorsUrl = () => {
+
+
+
+
+  return `/api/sonarapay/operators`
+}
+
+export const getSonaraOperators = async ( options?: Parameters<typeof customFetch>[1]): Promise<SonaraOperator[]> => {
+
+  return customFetch<SonaraOperator[]>(getGetSonaraOperatorsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSonaraOperatorsQueryKey = () => {
+    return [
+    `/api/sonarapay/operators`
+    ] as const;
+    }
+
+
+export const getGetSonaraOperatorsQueryOptions = <TData = Awaited<ReturnType<typeof getSonaraOperators>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSonaraOperators>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSonaraOperatorsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSonaraOperators>>> = ({ signal }) => getSonaraOperators({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSonaraOperators>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSonaraOperatorsQueryResult = NonNullable<Awaited<ReturnType<typeof getSonaraOperators>>>
+export type GetSonaraOperatorsQueryError = ErrorType<unknown>
+
+
+
+export function useGetSonaraOperators<TData = Awaited<ReturnType<typeof getSonaraOperators>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSonaraOperators>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSonaraOperatorsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

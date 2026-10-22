@@ -574,6 +574,15 @@ export const GetPaymentChannelsResponseItem = zod.object({
 export const GetPaymentChannelsResponse = zod.array(GetPaymentChannelsResponseItem)
 
 
+export const GetSonaraOperatorsResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "country_code": zod.string(),
+  "currency": zod.string()
+})
+export const GetSonaraOperatorsResponse = zod.array(GetSonaraOperatorsResponseItem)
+
+
 export const GetPaymentRequestsResponseItem = zod.object({
   "id": zod.string(),
   "amount": zod.number().int(),
@@ -584,7 +593,9 @@ export const GetPaymentRequestsResponseItem = zod.object({
   "ussd": zod.string().nullish(),
   "error_code": zod.string().nullish(),
   "created_at": zod.string(),
-  "credited_at": zod.string().nullish()
+  "credited_at": zod.string().nullish(),
+  "country_code": zod.string().optional(),
+  "currency": zod.string().optional()
 })
 export const GetPaymentRequestsResponse = zod.array(GetPaymentRequestsResponseItem)
 
@@ -597,7 +608,7 @@ export const createPaymentRequestBodyAmountMax = 500000000;
 export const CreatePaymentRequestBody = zod.object({
   "client_request_id": zod.string().uuid(),
   "amount": zod.number().int().min(createPaymentRequestBodyAmountMin).max(createPaymentRequestBodyAmountMax),
-  "operator": zod.enum(['mtn_bj', 'moov_bj', 'celtiis_bj']),
+  "operator": zod.string(),
   "payer_phone": zod.string()
 })
 
@@ -611,7 +622,9 @@ export const CreatePaymentRequestResponse = zod.object({
   "ussd": zod.string().nullish(),
   "error_code": zod.string().nullish(),
   "created_at": zod.string(),
-  "credited_at": zod.string().nullish()
+  "credited_at": zod.string().nullish(),
+  "country_code": zod.string().optional(),
+  "currency": zod.string().optional()
 })
 
 
@@ -629,7 +642,9 @@ export const GetPaymentRequestResponse = zod.object({
   "ussd": zod.string().nullish(),
   "error_code": zod.string().nullish(),
   "created_at": zod.string(),
-  "credited_at": zod.string().nullish()
+  "credited_at": zod.string().nullish(),
+  "country_code": zod.string().optional(),
+  "currency": zod.string().optional()
 })
 
 
@@ -655,7 +670,9 @@ export const RetryPaymentRequestResponse = zod.object({
   "ussd": zod.string().nullish(),
   "error_code": zod.string().nullish(),
   "created_at": zod.string(),
-  "credited_at": zod.string().nullish()
+  "credited_at": zod.string().nullish(),
+  "country_code": zod.string().optional(),
+  "currency": zod.string().optional()
 })
 
 

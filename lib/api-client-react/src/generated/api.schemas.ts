@@ -171,15 +171,6 @@ export type Wallet = WalletInput & {
   operator: string;
 };
 
-export type PaymentInputOperator = typeof PaymentInputOperator[keyof typeof PaymentInputOperator];
-
-
-export const PaymentInputOperator = {
-  mtn_bj: 'mtn_bj',
-  moov_bj: 'moov_bj',
-  celtiis_bj: 'celtiis_bj',
-} as const;
-
 export interface PaymentInput {
   client_request_id: string;
   /**
@@ -187,13 +178,20 @@ export interface PaymentInput {
      * @maximum 500000000
      */
   amount: number;
-  operator: PaymentInputOperator;
+  operator: string;
   payer_phone: string;
 }
 
 export interface PaymentRetryInput {
   /** @maxLength 16 */
   otp?: string;
+}
+
+export interface SonaraOperator {
+  id: string;
+  name: string;
+  country_code: string;
+  currency: string;
 }
 
 export interface PaymentRequest {
@@ -211,6 +209,8 @@ export interface PaymentRequest {
   created_at: string;
   /** @nullable */
   credited_at?: string | null;
+  country_code?: string;
+  currency?: string;
 }
 
 export interface AdminCredentials {

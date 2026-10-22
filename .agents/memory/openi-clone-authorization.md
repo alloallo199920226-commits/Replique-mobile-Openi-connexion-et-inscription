@@ -33,6 +33,12 @@ The user subsequently selected the direct API of sonarapay.app for collections, 
 
 **How to apply:** Integrate SDK Payin, not hosted Gopay. Keep credentials server-only and request the SDK key securely before activation. Do not initiate real collections during tests. Withdrawals remain separate: the supplied API is payin-only.
 
+“Réserver Niger sur manuel et wave Côte-d'Ivoire aussi sur manuel.”
+
+**Why:** The user explicitly excluded these cases from the direct SonaraPay integration.
+
+**How to apply:** Keep all Niger deposits and Wave Côte d’Ivoire deposits manual, even if SonaraPay lists these operators. Enforce the exclusion server-side as well as in the interface.
+
 For task milestone rewards, the owner clarified: “Une fois le cumul atteint les fond sont versés une seule fois immédiatement (versement unique)”.
 
 **Why:** Some screenshots call these rewards daily salaries, but the owner expressly chose a one-time payout on reaching the threshold.

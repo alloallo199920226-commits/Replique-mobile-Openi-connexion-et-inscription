@@ -416,6 +416,17 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/Resource" } }
+  /sonarapay/operators:
+    get:
+      operationId: getSonaraOperators
+      responses:
+        "200":
+          description: Opérateurs SDK pour le pays du compte connecté, aucune clé exposée
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SonaraOperator" }
   /sonarapay/payments:
     get:
       operationId: getPaymentRequests
@@ -839,12 +850,20 @@ components:
       properties:
         client_request_id: { type: string, format: uuid }
         amount: { type: integer, minimum: 500, maximum: 500000000 }
-        operator: { type: string, enum: [mtn_bj, moov_bj, celtiis_bj] }
+        operator: { type: string }
         payer_phone: { type: string }
     PaymentRetryInput:
       type: object
       properties:
         otp: { type: string, maxLength: 16 }
+    SonaraOperator:
+      type: object
+      required: [id, name, country_code, currency]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        country_code: { type: string }
+        currency: { type: string }
     PaymentRequest:
       type: object
       required: [id, amount, operator, payer_phone, status, created_at]
@@ -859,6 +878,8 @@ components:
         error_code: { type: [string, "null"] }
         created_at: { type: string }
         credited_at: { type: [string, "null"] }
+        country_code: { type: string }
+        currency: { type: string }
     AdminCredentials:
       type: object
       required: [password]

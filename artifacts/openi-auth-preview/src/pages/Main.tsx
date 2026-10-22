@@ -108,12 +108,12 @@ export function Recharge() {
       <div style={{ padding: '18px 12px 0' }}><button type="button" className="btn full" disabled={!valid} onClick={goNext} data-testid="button-continue" style={{ background: '#16397c', minHeight: 48, fontSize: 17 }}>Choisir l'opérateur</button>
         {amt && !valid ? null : !amt && <p style={{ textAlign: 'center', fontSize: 12, color: '#888' }}>Saisissez ou sélectionnez un montant pour continuer.</p>}</div>
       {dErr && <p className="err" role="alert" data-testid="status-draft-error">{dErr}</p>}
-      <h3 style={{ margin: '22px 12px 8px', fontSize: 14 }}>Mes demandes de dépôt manuel</h3>
+      <h3 style={{ margin: '22px 12px 8px', fontSize: 14 }}>Mes demandes de recharge</h3>
       <div style={{ margin: '0 12px' }}><ManualDepositList limit={3} /></div>
       <p style={{ textAlign: 'center', margin: '16px 20px 8px', fontSize: 16, lineHeight: 1.4 }}>Une question sur une recharge ? <Link href="/support" style={{ textDecoration: 'underline' }} data-testid="link-support">Service client</Link></p>
       <div style={{ padding: '0 20px', fontSize: 13.5, lineHeight: 1.5, color: '#333' }}>
         <p>1. Montant minimum : {min.toLocaleString('en-US')} FCFA.</p>
-        <p>2. Le solde n'est crédité qu'après vérification manuelle de votre transfert par un administrateur.</p>
+        <p>2. Paiement direct : le solde n'est crédité qu'après confirmation vérifiée par le serveur. Paiement manuel : crédit après vérification par un administrateur.</p>
         <p style={{ margin: '0 0 10px' }}><Link href="/recharge/history" style={{ textDecoration: 'underline' }} data-testid="link-recharge-history-text">Historique de recharge</Link></p>
         <p>3. Utilisez toujours les coordonnées affichées ici ; n'utilisez pas d'informations anciennes.</p>
       </div>

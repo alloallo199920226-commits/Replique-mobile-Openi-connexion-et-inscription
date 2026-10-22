@@ -1,9 +1,4 @@
-"""Server-only SDK transport and durable payment state machine.
-
-The public brief does not provide SDK creation/OTP field names. Require an
-explicit documented contract rather than sending an invented payment payload.
-"""
-import json
+"""SonaraPay Direct v1, server-only transport and verified, once-only credits."""
 import os
 import re
 import threading
@@ -12,7 +7,7 @@ from datetime import datetime, timezone
 from urllib.parse import quote
 import requests
 from flask import Blueprint, jsonify, request
-from .config import OPERATORS, MIN_DEPOSIT, SONARAPAY_ENABLED
+from .config import MIN_DEPOSIT, SONARAPAY_ENABLED
 from .db import transaction, row, rows, lock, uid
 from .errors import ApiError, require, identifier, money
 from .security import require_user, normalize, digest
@@ -21,29 +16,27 @@ from .accounting import approve_deposit
 api = Blueprint("payments", __name__)
 STATES = {"pending", "processing", "settling", "otp_required", "successful", "failed", "unknown", "review"}
 transport = requests
+# IDs verified against the supplied SDK guide and the public /api/countries.
+# Countries remain limited to those supported by existing account registration.
+COUNTRY_OPERATORS = {
+    "+229": ("BJ", "XOF", (("mtn_bj", "MTN Mobile Money"), ("moov_bj", "Moov Money"), ("celtiis_bj", "Celtiis Cash"))),
+    "+228": ("TG", "XOF", (("tmoney_tg", "T-Money (Togocom)"), ("moov_tg", "Moov Money (Flooz)"))),
+    "+225": ("CI", "XOF", (("orange_ci", "Orange Money"), ("mtn_ci", "MTN Mobile Money"), ("moov_ci", "Moov Money"))),
+    "+226": ("BF", "XOF", (("orange_bf", "Orange Money"), ("moov_bf", "Moov Money"), ("telecel_bf", "Telecel Cash"))),
+    "+237": ("CM", "XAF", (("mtn_cm", "MTN Mobile Money"), ("orange_cm", "Orange Money"))),
+}
 
 
-def contract():
-    try:
-        value = json.loads(os.getenv("SONARAPAY_CONTRACT", "{}"))
-        fields = value.get("create_fields", {})
-        if (not isinstance(fields, dict) or set(fields) != {"amount", "currency", "operator", "phone", "description"}
-                or not all(isinstance(s, str) and re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]{0,63}", s) for s in fields.values())
-                or len(set(fields.values())) != 5
-                or not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9-]{0,63}", value.get("idempotency_header", ""))
-                or value["idempotency_header"].lower() in {"api-key", "host", "authorization", "content-type"}):
-            return None
-        return value
-    except (ValueError, AttributeError, TypeError):
-        return None
+def sdk_key():
+    return os.getenv("SONARAPAY_SDK_KEY", "")
 
 
 def configured():
-    return SONARAPAY_ENABLED and bool(os.getenv("SONARAPAY_KEY") and contract())
+    return SONARAPAY_ENABLED and bool(sdk_key())
 
 
 def public_payment(payment):
-    return {k: payment[k] for k in ("id", "amount", "operator", "payer_phone", "reference", "status", "ussd", "error_code", "created_at", "credited_at")}
+    return {k: payment[k] for k in ("id", "amount", "operator", "payer_phone", "reference", "status", "ussd", "error_code", "created_at", "credited_at", "country_code", "currency")}
 
 
 class ProviderError(Exception):
@@ -54,12 +47,12 @@ class ProviderError(Exception):
 def provider_request(method, path, body=None, payment_id=None):
     if not SONARAPAY_ENABLED:
         raise ProviderError("disabled")
-    key = os.getenv("SONARAPAY_KEY")
-    if not key or not contract():
+    key = sdk_key()
+    if not key:
         raise ProviderError("not_configured")
     headers = {"Api-Key": key, "User-Agent": "OpeniAccountPortal/1.0", "Accept": "application/json"}
     if payment_id:
-        headers[contract()["idempotency_header"]] = payment_id
+        headers["Idempotency-Key"] = payment_id
     try:
         response = transport.request(method, f"https://sonarapay.app{path}", json=body, headers=headers, timeout=(5, 20), allow_redirects=False)
     except requests.RequestException:
@@ -72,7 +65,7 @@ def provider_request(method, path, body=None, payment_id=None):
         raise ProviderError("gateway_non_json")
     if response.status_code in (401, 403):
         raise ProviderError("provider_authentication")
-    if not response.ok or not isinstance(payload, dict):
+    if not response.ok or not isinstance(payload, dict) or payload.get("success") is False:
         raise ProviderError("provider_rejected")
     return payload
 
@@ -102,9 +95,11 @@ def settle(payment_id, payload):
                 mismatch |= not amount.is_finite() or amount != p["amount"] or amount != amount.to_integral_value()
             except InvalidOperation:
                 mismatch = True
-            mismatch |= tx.get("currency") != "XOF"
-        for field, expected in (("operator", p["operator"]), ("phone", p["payer_phone"]),
-                                ("description", f"Openi:{p['id']}"), ("country", "BJ")):
+            mismatch |= tx.get("currency") != p["currency"]
+        for field, expected in (("operator_id", p["operator"]), ("customer_phone", p["payer_phone"]),
+                                ("country_code", p["country_code"]),
+                                ("operator", p["operator"]), ("phone", p["payer_phone"]),
+                                ("description", f"Openi:{p['id']}"), ("country", p["country_code"])):
             if field in tx:
                 mismatch |= tx[field] != expected
         if mismatch:
@@ -126,24 +121,46 @@ def process_payment(payment_id, retry=False, otp=None):
         now = datetime.now(timezone.utc)
         if p["locked_until"] and p["locked_until"] > now:
             return public_payment(p)
-        if p["checked_at"] and (now-p["checked_at"]).total_seconds() < 5:
+        if not otp and p["checked_at"] and (now-p["checked_at"]).total_seconds() < 5:
             return public_payment(p)
         # Never re-initiate under a rotated integration identity.
-        if p["key_fingerprint"] != digest(os.getenv("SONARAPAY_KEY", "")):
+        if p["key_fingerprint"] != digest(sdk_key()):
             p = row(conn, "UPDATE op_payment_requests SET error_code='integration_key_changed' WHERE id=%s RETURNING *", (payment_id,))
             return public_payment(p)
         if not configured():
             return public_payment(p)
-        if not p["reference"] and p["attempts"] and (not retry or p["attempts"] >= 3):
+        if not p["reference"]:
+            permitted = any(p["country_code"] == country and p["operator"] in dict(choices)
+                            for country, _, choices in COUNTRY_OPERATORS.values())
+            if not permitted:
+                updated = row(conn, """UPDATE op_payment_requests SET status='review',error_code='manual_only',
+                    locked_until=NULL WHERE id=%s RETURNING *""", (payment_id,))
+                return public_payment(updated)
+        # OTP responses create no provider payment: GET must not re-initiate.
+        if not p["reference"] and p["status"] == "otp_required" and not otp:
+            return public_payment(p)
+        if otp:
+            require(not p["reference"] and p["status"] == "otp_required",
+                    "Aucun code OTP n’est attendu pour ce paiement.", 409)
+            require(p["attempts"] < 10, "Trop de tentatives OTP. Contactez le service client.", 429)
+        if not p["reference"] and p["attempts"] and not otp and (not retry or p["attempts"] >= 3):
             return public_payment(p)
         conn.execute("UPDATE op_payment_requests SET locked_until=now()+interval '45 seconds',checked_at=now(),attempts=attempts+%s WHERE id=%s",
                      (0 if p["reference"] else 1, payment_id))
     try:
         if not p["reference"]:
-            values = {"amount": p["amount"], "currency": "XOF", "operator": p["operator"],
-                      "phone": p["payer_phone"], "description": f"Openi:{p['id']}"}
-            body = {contract()["create_fields"][k]: v for k, v in values.items()}
+            body = {"amount": p["amount"], "currency": p["currency"], "countryCode": p["country_code"],
+                    "operatorId": p["operator"], "customerPhone": p["payer_phone"], "description": f"Openi:{p['id']}"}
+            if otp:
+                body["otp"] = otp
             created = provider_request("POST", "/api/public/v1/payments", body, str(p["id"]))
+            if created.get("requiresOtp") is True and created.get("status") == "otp_required":
+                ussd = created.get("ussdCode")
+                with transaction() as conn:
+                    updated = row(conn, """UPDATE op_payment_requests SET status='otp_required',ussd=%s,
+                        error_code=NULL,locked_until=NULL WHERE id=%s RETURNING *""",
+                        (ussd if isinstance(ussd, str) and len(ussd) <= 256 else None, payment_id))
+                return public_payment(updated)
             tx = get_transaction(created)
             reference = tx.get("reference")
             if not isinstance(reference, str) or not 1 <= len(reference) <= 200:
@@ -153,14 +170,6 @@ def process_payment(payment_id, retry=False, otp=None):
                 conn.execute("""UPDATE op_payment_requests SET reference=%s,ussd=%s,status='processing',initiated_at=now()
                     WHERE id=%s AND reference IS NULL""", (reference, ussd if isinstance(ussd, str) and len(ussd) <= 256 else None, payment_id))
             p["reference"] = reference
-        if otp:
-            route, field = contract().get("otp_path"), contract().get("otp_field")
-            # An OTP route is never guessed. Only a documented relative route
-            # anchored under this provider's payments path may be configured.
-            require(isinstance(route, str) and re.fullmatch(r"/api/public/v1/payments/\{reference\}/[a-z_-]+", route)
-                    and isinstance(field, str) and re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]{0,63}", field),
-                    "Le contrat OTP officiel n’est pas configuré.", 503, "otp_contract_missing")
-            provider_request("POST", route.replace("{reference}", quote(p["reference"], safe="")), {field: otp}, str(p["id"]))
         verified = provider_request("GET", f"/api/public/v1/payments/{quote(p['reference'], safe='')}")
         return settle(payment_id, verified)
     except (ProviderError, ApiError) as error:
@@ -174,6 +183,18 @@ def process_payment(payment_id, retry=False, otp=None):
         otp = None
 
 
+@api.get("/sonarapay/operators")
+def operators():
+    user = require_user()
+    if not configured():
+        return jsonify([])
+    settings = COUNTRY_OPERATORS.get(user["country"])
+    if settings is None:
+        return jsonify([])
+    country, currency, choices = settings
+    return jsonify([{"id": code, "name": name, "country_code": country, "currency": currency} for code, name in choices])
+
+
 @api.get("/sonarapay/payments")
 def list_payments():
     user = require_user()
@@ -184,14 +205,16 @@ def list_payments():
 @api.post("/sonarapay/payments")
 def create_payment():
     user, data = require_user(), request.get_json()
-    require(user["country"] == "+229", "SonaraPay est réservé aux comptes du Bénin.", 403)
-    require(configured(), "SonaraPay non configuré : clé et contrat SDK officiel requis.", 503, "sonarapay_not_configured")
+    require(configured(), "SonaraPay non configuré : clé API SDK requise.", 503, "sonarapay_not_configured")
     amount = money(data.get("amount"))
     require(amount >= MIN_DEPOSIT, "Le minimum est de 500 FCFA.")
     operator = data.get("operator")
-    require(operator in OPERATORS, "Opérateur invalide.")
-    phone = normalize("+229", data.get("payer_phone"))
-    require(phone.startswith("+22901"), "Le numéro payeur doit commencer par +22901.")
+    settings = COUNTRY_OPERATORS.get(user["country"])
+    require(settings is not None, "Les recharges de votre pays sont exclusivement manuelles.", 403, "manual_only")
+    country, currency, choices = settings
+    require(operator in dict(choices), "Opérateur invalide pour votre pays.")
+    phone = normalize(user["country"], data.get("payer_phone"))
+    require(user["country"] != "+229" or phone.startswith("+22901"), "Le numéro payeur doit commencer par +22901.")
     client_id = identifier(data.get("client_request_id"))
     with transaction() as conn:
         lock(conn, f"payment-user:{user['id']}")
@@ -210,8 +233,8 @@ def create_payment():
                 n = row(conn, "SELECT count(*) AS n FROM op_payment_requests WHERE user_id=%s AND created_at>now()-interval '1 hour'", (user["id"],))["n"]
                 require(n < 10, "Maximum dix nouvelles demandes par heure.", 429)
                 payment_id = uid()
-                conn.execute("""INSERT INTO op_payment_requests(id,user_id,client_request_id,amount,operator,payer_phone,key_fingerprint)
-                    VALUES(%s,%s,%s,%s,%s,%s,%s)""", (payment_id, user["id"], client_id, amount, operator, phone, digest(os.environ["SONARAPAY_KEY"])))
+                conn.execute("""INSERT INTO op_payment_requests(id,user_id,client_request_id,amount,operator,payer_phone,key_fingerprint,country_code,currency)
+                    VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)""", (payment_id, user["id"], client_id, amount, operator, phone, digest(sdk_key()), country, currency))
     return jsonify(process_payment(payment_id)), 201
 
 

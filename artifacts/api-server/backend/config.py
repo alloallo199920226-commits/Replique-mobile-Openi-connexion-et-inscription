@@ -13,9 +13,9 @@ BONUS = 2300
 MIN_DEPOSIT = 500
 MAX_DEPOSIT = 500_000_000
 OPERATORS = ["mtn_bj", "moov_bj", "celtiis_bj"]
-SONARAPAY_ENABLED = False  # Owner explicitly requests manual payments only.
+SONARAPAY_ENABLED = True  # Owner selected SDK Payin; a server-side key is still required.
 DISABLED = [
-    "sonarapay", "blog", "support_requests", "individual_notifications", "password_recovery",
+    "blog", "support_requests", "individual_notifications", "password_recovery",
 ]
 
 

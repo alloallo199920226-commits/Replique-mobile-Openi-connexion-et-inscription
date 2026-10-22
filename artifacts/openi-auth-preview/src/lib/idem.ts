@@ -34,7 +34,7 @@ export function clearIdem(acct: string, kind: string, sig: string) { try { sessi
 export const refreshAll = (qc: QueryClient) => qc.invalidateQueries();
 export const useRefreshAll = () => { const qc = useQueryClient(); return () => refreshAll(qc); };
 
-export type Draft = { amount: number; channel_id?: string; payer_phone?: string; created_at: number };
+export type Draft = { amount: number; channel_id?: string; payer_phone?: string; direct_operator?: string; created_at: number };
 export const DRAFT_TTL = 20 * 60 * 1000;
 const dk = (acct: string) => `openi:deposit-draft:${acct}`;
 /** Returns the draft (validated, TTL-checked) or an explicit error message. */
@@ -45,8 +45,9 @@ export function loadDraft(acct: string): { draft: Draft | null; error: string } 
     const raw = st.getItem(dk(acct)); if (!raw) return { draft: null, error: '' };
     const d = JSON.parse(raw) as Partial<Draft> | null;
     const okShape = !!d && Number.isInteger(d.amount) && (d.amount as number) > 0 && typeof d.created_at === 'number' && d.created_at <= Date.now() + 60_000
-      && (d.channel_id === undefined || typeof d.channel_id === 'string') && (d.payer_phone === undefined || typeof d.payer_phone === 'string');
-    if (!okShape || (Date.now() - (d as Draft).created_at > DRAFT_TTL && !hasIdem(acct, 'deposit'))) { st.removeItem(dk(acct)); return { draft: null, error: '' }; }
+      && (d.channel_id === undefined || typeof d.channel_id === 'string') && (d.payer_phone === undefined || typeof d.payer_phone === 'string')
+      && (d.direct_operator === undefined || typeof d.direct_operator === 'string');
+    if (!okShape || (Date.now() - (d as Draft).created_at > DRAFT_TTL && !hasIdem(acct, 'deposit') && !hasIdem(acct, 'sonara'))) { st.removeItem(dk(acct)); return { draft: null, error: '' }; }
     return { draft: d as Draft, error: '' };
   } catch { try { st.removeItem(dk(acct)); } catch { /* ignore */ } return { draft: null, error: '' }; }
 }

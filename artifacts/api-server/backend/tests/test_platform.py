@@ -52,12 +52,11 @@ class PlatformTests(TestCase):
         cls.connection_patch = patch("psycopg.connect", isolated_connect)
         cls.connection_patch.start()
         cls.environment_patch = patch.dict(os.environ, {
-            "ADMIN_ACCESS_PASSWORD": ADMIN_PASSWORD, "SONARAPAY_KEY": "test-key-never-real",
+            "ADMIN_ACCESS_PASSWORD": ADMIN_PASSWORD, "SONARAPAY_SDK_KEY": "test-key-never-real",
             "SONARAPAY_CONTRACT": json.dumps(CONTRACT), "OPENI_DISABLE_RECONCILER": "1",
         })
         cls.environment_patch.start()
-        # Exercise the legacy adapter only with mocked transports in this isolated schema.
-        # Real app code keeps the explicit owner-controlled constant False.
+        # SDK calls are always mocked in this isolated schema; no real payments.
         cls.adapter_patch = patch.object(sonarapay, "SONARAPAY_ENABLED", True)
         cls.adapter_patch.start()
         app.config["TESTING"] = True
@@ -1077,6 +1076,12 @@ class PlatformTests(TestCase):
             response = self.req("POST", "/sonarapay/payments", data)
             self.assertEqual(response.status_code, 201, response.json)
             self.assertEqual(response.json["status"], "pending")
+            body = calls[0][1]["json"]
+            self.assertEqual(body["countryCode"], "BJ")
+            self.assertEqual(body["currency"], "XOF")
+            self.assertEqual(body["operatorId"], "mtn_bj")
+            self.assertEqual(body["customerPhone"], account["phone"])
+            self.assertNotIn("phone", body)
             self.assertIsNone(response.json["credited_at"])
             again = self.req("POST", "/sonarapay/payments", data)
             self.assertEqual(response.json["id"], again.json["id"])
@@ -1103,7 +1108,7 @@ class PlatformTests(TestCase):
         self.assertEqual(calls[0]["headers"]["Idempotency-Key"], payment_id)
         with transaction() as conn:
             conn.execute("UPDATE op_payment_requests SET checked_at=now()-interval '10 seconds' WHERE id=%s", (payment_id,))
-        with patch.dict(os.environ, {"SONARAPAY_KEY": "rotated-test-key"}), patch.object(sonarapay.transport, "request") as http:
+        with patch.dict(os.environ, {"SONARAPAY_SDK_KEY": "rotated-test-key"}), patch.object(sonarapay.transport, "request") as http:
             result = self.req("POST", f"/sonarapay/payments/{payment_id}/retry")
             self.assertEqual(result.json["error_code"], "integration_key_changed")
             http.assert_not_called()
@@ -1122,7 +1127,12 @@ class PlatformTests(TestCase):
             conn.execute("UPDATE op_payment_requests SET checked_at=now()-interval '10 seconds' WHERE id=%s", (payment_id,))
         payload["transaction"]["status"] = "otp_required"
         with patch.object(sonarapay.transport, "request", return_value=FakeResponse(payload)):
-            result = sonarapay.process_payment(payment_id, retry=True, otp="123456")
+            # OTP is never submitted once a provider reference already exists.
+            from backend.errors import ApiError
+            with self.assertRaises(ApiError):
+                sonarapay.process_payment(payment_id, retry=True, otp="123456")
+        with patch.object(sonarapay.transport, "request", return_value=FakeResponse(payload)):
+            result = sonarapay.process_payment(payment_id)
             self.assertEqual(result["status"], "otp_required")
         with transaction() as conn:
             record = row(conn, "SELECT * FROM op_payment_requests WHERE id=%s", (payment_id,))
@@ -1133,10 +1143,98 @@ class PlatformTests(TestCase):
         other = app.test_client()
         self.register("+229", client=other)
         self.assertEqual(self.req("GET", f"/sonarapay/payments/{payment_id}", client=other).status_code, 404)
-        with patch.dict(os.environ, {"SONARAPAY_CONTRACT": "{}"}):
+        with patch.dict(os.environ, {"SONARAPAY_SDK_KEY": ""}):
             self.assertFalse(self.req("GET", "/config").json["sonar_configured"])
             response = self.req("POST", "/sonarapay/payments", {"amount": 1000, "operator": "mtn_bj", "payer_phone": account["phone"], "client_request_id": uid()})
             self.assertEqual(response.status_code, 503)
+
+    def test_direct_otp_repeats_creation_body_without_persisting_otp(self):
+        account = self.register("+225")
+        data = {"amount": 5000, "operator": "orange_ci", "payer_phone": account["phone"], "client_request_id": uid()}
+        calls = []
+        def transport(method, url, **kwargs):
+            calls.append((method, url, kwargs))
+            if method == "POST" and "otp" not in kwargs["json"]:
+                return FakeResponse({"requiresOtp": True, "status": "otp_required", "ussdCode": "#144*82#"})
+            if method == "POST":
+                return FakeResponse({"transaction": {"reference": "PAY-otp-test", "status": "processing"}})
+            return FakeResponse({"success": True, "transaction": {"reference": "PAY-otp-test", "status": "successful",
+                "amount": 5000, "currency": "XOF", "operator_id": "orange_ci",
+                "customer_phone": account["phone"], "country_code": "CI"}})
+        with patch.object(sonarapay.transport, "request", side_effect=transport):
+            created = self.req("POST", "/sonarapay/payments", data)
+            self.assertEqual(created.json["status"], "otp_required")
+            payment_id = created.json["id"]
+            with transaction() as conn:
+                conn.execute("UPDATE op_payment_requests SET checked_at=now()-interval '10 seconds' WHERE id=%s", (payment_id,))
+            self.req("GET", f"/sonarapay/payments/{payment_id}")
+            self.assertEqual(len(calls), 1)  # A status GET never sends a new push.
+            result = self.req("POST", f"/sonarapay/payments/{payment_id}/retry", {"otp": "123456"})
+        self.assertEqual(result.json["status"], "successful")
+        posts = [c for c in calls if c[0] == "POST"]
+        self.assertEqual(len(posts), 2)
+        self.assertEqual(posts[0][1], posts[1][1])
+        self.assertEqual(posts[0][2]["headers"]["Idempotency-Key"], posts[1][2]["headers"]["Idempotency-Key"])
+        self.assertEqual({**posts[0][2]["json"], "otp": "123456"}, posts[1][2]["json"])
+        with transaction() as conn:
+            self.assertEqual(balance(conn, account["id"]), 7300)
+            self.assertNotIn("123456", str(row(conn, "SELECT * FROM op_payment_requests WHERE id=%s", (payment_id,))))
+
+    def test_direct_country_currency_and_response_mismatches(self):
+        account = self.register("+237")
+        choices = self.req("GET", "/sonarapay/operators").json
+        self.assertEqual({c["currency"] for c in choices}, {"XAF"})
+        data = {"amount": 1000, "operator": "mtn_bj", "payer_phone": account["phone"], "client_request_id": uid()}
+        self.assertEqual(self.req("POST", "/sonarapay/payments", data).status_code, 400)
+        data["operator"] = "mtn_cm"
+        def transport(method, url, **kwargs):
+            if method == "POST":
+                self.assertEqual(kwargs["json"]["currency"], "XAF")
+                self.assertEqual(kwargs["json"]["countryCode"], "CM")
+                return FakeResponse({"transaction": {"reference": "PAY-cm-test"}})
+            return FakeResponse({"transaction": {"reference": "PAY-cm-test", "status": "successful",
+                "amount": 1000, "currency": "XOF"}})
+        with patch.object(sonarapay.transport, "request", side_effect=transport):
+            result = self.req("POST", "/sonarapay/payments", data)
+        self.assertEqual(result.json["status"], "review")
+        self.assertEqual(self.req("GET", "/me").json["balance"], 2300)
+        for mismatch in ({"operator_id": "moov_bj"}, {"customer_phone": "+2290199999999"}, {"country_code": "TG"}):
+            _, payment_id, payload = self.payment_fixture()
+            payload["transaction"].update(mismatch)
+            self.assertEqual(sonarapay.settle(payment_id, payload)["status"], "review")
+
+    def test_niger_and_wave_ci_are_manual_only(self):
+        niger = self.register("+227")
+        with patch.object(sonarapay.transport, "request") as external:
+            self.assertEqual(self.req("GET", "/sonarapay/operators").json, [])
+            for operator in ("airtel_ne", "moov_ne", "alizza_ne"):
+                response = self.req("POST", "/sonarapay/payments", {"amount": 1000, "operator": operator,
+                    "payer_phone": niger["phone"], "client_request_id": uid()})
+                self.assertEqual(response.status_code, 403)
+            ci = self.register("+225")
+            choices = self.req("GET", "/sonarapay/operators").json
+            self.assertEqual({c["id"] for c in choices}, {"orange_ci", "mtn_ci", "moov_ci"})
+            response = self.req("POST", "/sonarapay/payments", {"amount": 1000, "operator": "wave_ci",
+                "payer_phone": ci["phone"], "client_request_id": uid()})
+            self.assertEqual(response.status_code, 400)
+            external.assert_not_called()
+
+    def test_admin_direct_history_is_visible_and_not_manually_approvable(self):
+        account, payment_id, payload = self.payment_fixture()
+        admin = self.admin()
+        result = self.req("GET", "/archive-admin/transaction-history?type=deposit&status=pending", client=admin)
+        self.assertEqual(result.status_code, 200, result.json)
+        self.assertIn("sonarapay", json.dumps(result.json))
+        denied = self.req("PATCH", f"/archive-admin/deposits/{payment_id}",
+            {"status": "approved", "fundsReceived": True}, client=admin)
+        self.assertEqual(denied.status_code, 404)
+        with transaction() as conn:
+            self.assertEqual(balance(conn, account["id"]), 2300)
+        sonarapay.settle(payment_id, payload)
+        with transaction() as conn:
+            from backend.archive_admin import HISTORY_SQL
+            count = row(conn, HISTORY_SQL + "SELECT count(*) AS n FROM enriched WHERE user_id=%s", (account["id"],))["n"]
+            self.assertEqual(count, 1)
 
     def test_accounting_rollback_after_credit_before_tracking(self):
         account, payment_id, payload = self.payment_fixture()

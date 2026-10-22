@@ -136,7 +136,7 @@
     return {render,refresh(){if(loading||mutating)return;message="";messageBad=false;return load();}};
   }
   const renderTransactionCard=txCard;
-  txCard=function(t){const provider=String(t.paymentProvider??t.payment_provider??"").toLowerCase();if(t.type==="withdrawal"||provider!=="ashtechpay")return renderTransactionCard(t).replaceAll('data-tx="',`data-tx-type="${esc(t.type)}" data-tx="`);const card=renderTransactionCard({...t,paymentProvider:"ashtechpay"}),withProvider=card.replace('<div class="admin-detail-grid">','<div class="admin-detail-grid"><small><b>Fournisseur de paiement</b><span>stripe pay</span></small><small><b>Confirmation du paiement</b><span>Automatique après vérification par le fournisseur</span></small>');return withProvider.replace(/<div class="admin-card-actions admin-icon-actions">[\s\S]*?<\/div>/,"")};
+  txCard=function(t){const provider=String(t.paymentProvider??t.payment_provider??"").toLowerCase();if(provider==="sonarapay"){const card=renderTransactionCard(t).replace('<div class="admin-detail-grid">','<div class="admin-detail-grid"><small><b>Fournisseur de paiement</b><span>SonaraPay Direct</span></small><small><b>Confirmation du paiement</b><span>Automatique après vérification serveur — aucune validation manuelle</span></small>');return card.replace(/<div class="admin-card-actions admin-icon-actions">[\s\S]*?<\/div>/,"");}if(t.type==="withdrawal"||provider!=="ashtechpay")return renderTransactionCard(t).replaceAll('data-tx="',`data-tx-type="${esc(t.type)}" data-tx="`);const card=renderTransactionCard({...t,paymentProvider:"ashtechpay"}),withProvider=card.replace('<div class="admin-detail-grid">','<div class="admin-detail-grid"><small><b>Fournisseur de paiement</b><span>stripe pay</span></small><small><b>Confirmation du paiement</b><span>Automatique après vérification par le fournisseur</span></small>');return withProvider.replace(/<div class="admin-card-actions admin-icon-actions">[\s\S]*?<\/div>/,"")};
   const msg=(s,bad=false)=>{if(s==="Vue remplacée.")return;const a=bad?err:note,c=bad?note:err;c.hidden=true;a.textContent=s;a.hidden=!s;};
   const resourceError=(name,error)=>{if(error.name==="StaleViewError")return;const node=$(`[data-resource="${name}"]`);if(node)node.innerHTML=`<p class="admin-empty">${esc(error.message)}<br><button type="button" data-reload-tab="1">Réessayer</button></p>`;msg(error.message,true);};
   const st=v=>`<span class="admin-status ${esc(v)}">${esc(v)}</span>`;
@@ -205,10 +205,10 @@
       button.textContent=d.saspayEnabled?"Mettre Saspay en réserve":"Réactiver Saspay";
       button.disabled=false;
       const sonaraButton=panel.querySelector("[data-payment-sonara]");
-      panel.querySelector("[data-sonara-state]").textContent=d.sonarapayAutomaticEnabled?"Actif — paiement direct et confirmation signée":d.sonarapayConfigured?"En réserve — intégration et clés conservées":"Clé SDK ou secret webhook non configuré";
+      panel.querySelector("[data-sonara-state]").textContent=d.sonarapayAutomaticEnabled?"Actif — paiement direct, statut vérifié par le serveur. Niger et Wave Côte d’Ivoire : manuel.":"Clé SDK non configurée";
       sonaraButton.dataset.paymentSonara=String(!d.sonarapayAutomaticEnabled);
-      sonaraButton.textContent=d.sonarapayAutomaticEnabled?"Mettre SonaraPay en réserve":"Activer SonaraPay";
-      sonaraButton.disabled=!d.sonarapayConfigured;
+      sonaraButton.textContent="Configuration gérée sur le serveur";
+      sonaraButton.disabled=true;
     }).catch(e=>{
       if(e.name==="StaleViewError")return;
       const state=out.querySelector("[data-saspay-state]");

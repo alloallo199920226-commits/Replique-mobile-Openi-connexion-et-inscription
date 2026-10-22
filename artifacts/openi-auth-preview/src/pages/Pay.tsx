@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'wouter';
-import { useCreateManualDeposit, useGetCountries } from '@workspace/api-client-react';
+import { getGetSonaraOperatorsQueryKey, useCreateManualDeposit, useGetCountries, useGetSonaraOperators } from '@workspace/api-client-react';
 import type { Resource } from '@workspace/api-client-react';
 import '../styles/payment.css';
 import { BASE, useTitle } from '../lib/ui';
 import { errMsg, fcfa, str } from '../lib/api';
-import { useAccount } from '../lib/session';
+import { useAccount, useConfig } from '../lib/session';
+import { DirectPay } from './DirectPay';
 import { clearDraft, clearIdem, DRAFT_TTL, idemId, loadDraft, refreshAll, writeDraft, StoreError } from '../lib/idem';
 import { dialCode, norm, ussdFor, useChannels } from '../lib/channels';
 import { ManualDepositList } from '../components/ManualDeposits';
@@ -52,8 +53,8 @@ function useClock(deadline: number) {
   return `${String(Math.floor(left / 60000)).padStart(2, '0')}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`;
 }
 
-export function ChooseOperator() {
-  const { t } = usePayLang(); useTitle(t.titleOp);
+function ManualChooseOperator({ onDirect }: { onDirect?: () => void }) {
+  const { t, lang } = usePayLang(); useTitle(t.titleOp);
   const a = useAccount(); const [, nav] = useLocation();
   const loaded = useMemo(() => loadDraft(a.id), [a.id]); const draft = loaded.draft;
   const { q, list } = useChannels();
@@ -102,6 +103,7 @@ export function ChooseOperator() {
                 <div className="deposit-phone-wrap"><span className="deposit-phone-prefix">{prefix}</span>
                   <input className="deposit-phone-input" id="deposit-phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder={t.phonePh} maxLength={24} value={phone} onChange={(e) => setPhone(e.target.value)} data-testid="input-payer-phone" /></div>
                 <p className="deposit-form-warning">{t.phoneWarn}</p>
+                {onDirect && <button type="button" className="oep-allreq" onClick={onDirect} data-testid="button-direct">{lang === 'fr' ? 'Paiement direct' : 'Direct payment'}</button>}
                 <button className="deposit-submit" type="submit" disabled={!chosen} data-testid="button-submit"><span>{t.submit}</span> <span aria-hidden="true">→</span></button>
                 {err && <p className="deposit-form-status" role="alert" data-testid="status-error">{issueText(err, t, c?.length, prefix)}</p>}
               </form>
@@ -112,6 +114,16 @@ export function ChooseOperator() {
       </main>
     </PaymentFrame>
   );
+}
+
+export function ChooseOperator() {
+  const cfg = useConfig();
+  const ops = useGetSonaraOperators({ query: { queryKey: getGetSonaraOperatorsQueryKey(), staleTime: 30_000 } });
+  const [manual, setManual] = useState(false);
+  const hasDirect = !!cfg.data?.sonar_configured && (ops.data?.length ?? 0) > 0;
+  if (!manual && (cfg.isLoading || ops.isLoading)) return <PaymentFrame className="deposit-page" step="operator-loading"><main className="oep-page"><section className="deposit-card"><div className="skel" style={{ height: 160 }} /></section></main></PaymentFrame>;
+  if (hasDirect && !manual) return <DirectPay onManual={() => setManual(true)} />;
+  return <ManualChooseOperator onDirect={hasDirect ? () => setManual(false) : undefined} />;
 }
 
 export function DepositConfirmation() {

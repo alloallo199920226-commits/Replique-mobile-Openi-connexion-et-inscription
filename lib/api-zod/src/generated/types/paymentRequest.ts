@@ -21,4 +21,6 @@ export interface PaymentRequest {
   created_at: string;
   /** @nullable */
   credited_at?: string | null;
+  country_code?: string;
+  currency?: string;
 }

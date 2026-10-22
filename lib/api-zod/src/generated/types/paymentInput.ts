@@ -5,7 +5,6 @@
  * Openi — comptes, registre financier, administration et demandes de paiement.
  * OpenAPI spec version: 1.0.0
  */
-import type { PaymentInputOperator } from './paymentInputOperator';
 
 export interface PaymentInput {
   client_request_id: string;
@@ -14,6 +13,6 @@ export interface PaymentInput {
      * @maximum 500000000
      */
   amount: number;
-  operator: PaymentInputOperator;
+  operator: string;
   payer_phone: string;
 }

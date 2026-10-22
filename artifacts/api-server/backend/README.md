@@ -25,7 +25,7 @@ commune), `sonarapay.py` (transport et suivi durable), `admin.py` (console),
 | Équipe sur 3 niveaux, téléphones masqués | Actif |
 | Commissions 40/2/1 %, premier dépôt approuvé seulement | Actif, transactionnel, arrondi inférieur |
 | Dépôts manuels | Demandes par canal actif du pays, validation administrateur et réception réelle des fonds requises |
-| SonaraPay | **Désactivé explicitement**, même avec clé/contrat ; transport conservé uniquement pour tests isolés |
+| SonaraPay Direct | SDK Payin v1, clé serveur `SONARAPAY_SDK_KEY`, crédit après consultation vérifiée ; Niger et Wave Côte d’Ivoire exclusivement manuels |
 | Console indépendante | Construite ; **inaccessible sans secret administratif valide** |
 | Produits, canaux, annonces, cadeaux | Configuration administrative active ; trois produits VIP ajoutés à la demande du propriétaire, aucun achat fictif |
 | VIP gratuit, instantané, expiration, révocation | Actif en administration, aucun achat/dépôt/revenu |
@@ -77,7 +77,7 @@ Secrets à saisir uniquement dans le gestionnaire sécurisé :
 - `ADMIN_ACCESS_PASSWORD` : secret indépendant de **16 à 256 caractères**.
   Son changement invalide les sessions de console lors de l'utilisation de la
   nouvelle configuration. Aucun compte client n'est promu administrateur.
-- `SONARAPAY_KEY` : clé **SDK Payin**, pas une clé Gopay. Ne jamais la mettre
+- `SONARAPAY_SDK_KEY` : clé **SDK Payin**, pas une clé Gopay. Ne jamais la mettre
   dans le navigateur ou dans un fichier versionné.
 
 Variables non secrètes :
@@ -85,8 +85,6 @@ Variables non secrètes :
 - `admin` : chemin de console, avec ou sans `/` initial, un segment de 3 à
   80 caractères (lettres, chiffres, tiret, underscore). Prioritaire sur
   l'ancien alias `ADMIN_PATH`. Par défaut : `/console`.
-- `SONARAPAY_CONTRACT` : objet JSON correspondant **exactement au guide SDK
-  officiel**, requis avant toute initiation.
 
 L'ancien `SESSION_SECRET` n'est pas utilisé pour signer les nouvelles sessions
 opaques : seuls leurs SHA-256 sont en base.
@@ -94,35 +92,23 @@ opaques : seuls leurs SHA-256 sont en base.
 Ne pas copier les valeurs des secrets dans cette documentation, les tests ou
 les journaux. Redémarrer le workflow API après changement de configuration.
 
-## SonaraPay : blocage volontaire tant que le contrat manque
+## SonaraPay Direct — SDK Payin v1
 
-Le document fourni indique les endpoints et les conditions comptables, mais
-ne contient pas les noms exacts des champs de création, la convention
-d'idempotence ni le contrat OTP. La page publique du prestataire ne les fournit
-pas sans authentification. Nous n'avons donc pas inventé de requête de paiement.
+Le guide SDK fourni définit les champs `amount`, `currency`, `countryCode`,
+`operatorId`, `customerPhone`, `description` et l'en-tête `Idempotency-Key`.
+Le contrat est implémenté dans le serveur ; l'ancienne configuration
+`SONARAPAY_CONTRACT` n'est plus utilisée.
 
-`SONARAPAY_CONTRACT` attend :
+Le client choisit un opérateur compatible avec le pays de son compte.
+Le Niger reste exclusivement manuel. Wave Côte d’Ivoire reste manuel ;
+Orange, MTN et Moov Côte d’Ivoire sont disponibles en direct. Le Bénin,
+le Togo, le Burkina Faso et le Cameroun utilisent les opérateurs du catalogue
+documenté. Le Cameroun utilise XAF, les autres pays directs XOF.
 
-```text
-{
-  "create_fields": {
-    "amount": "<champ montant documenté>",
-    "currency": "<champ devise documenté>",
-    "operator": "<champ opérateur documenté>",
-    "phone": "<champ téléphone documenté>",
-    "description": "<champ description documenté>"
-  },
-  "idempotency_header": "<en-tête officiel d'idempotence>",
-  "otp_path": "<route OTP officielle avec {reference}, si applicable>",
-  "otp_field": "<champ OTP officiel, si applicable>"
-}
-```
-
-**Ce schéma est un adaptateur de configuration, pas une affirmation sur le
-contrat actuel du prestataire.** Si la documentation officielle exige un corps
-imbriqué, des champs supplémentaires ou une autre convention d'idempotence, il
-faut adapter le transport et ses tests avant activation, pas forcer cette
-configuration. Les noms utilisés dans les tests ne sont que des fixtures.
+Une réponse `requiresOtp: true` ne crée pas de paiement. Le serveur renvoie
+le code USSD au client, puis répète la même création avec la même clé
+d'idempotence et le champ `otp`. Aucun endpoint OTP distinct n'est inventé.
+Le code PIN n'est jamais demandé ; l'OTP n'est ni enregistré ni journalisé.
 
 Le transport ne contacte que `https://sonarapay.app`, sans redirection, avec
 `Api-Key` et un User-Agent honnête. Création :
@@ -130,16 +116,15 @@ Le transport ne contacte que `https://sonarapay.app`, sans redirection, avec
 `GET /api/public/v1/payments/{reference}`.
 
 Réponses de référence prises en charge : `{transaction: {...}}` ou
-`{data: {transaction: {...}}}`. L'activation nécessite de les confronter au
-guide réel. Le statut `transaction.status` doit être exactement `successful`,
-la référence et le montant doivent correspondre, et la devise doit être `XOF`.
+`{data: {transaction: {...}}}`. Le statut `transaction.status` doit être exactement `successful`,
+la référence et le montant doivent correspondre, et la devise doit correspondre à celle de la demande.
 Les champs optionnels pays/opérateur/téléphone/description sont également
 comparés lorsqu'ils sont présents. Toute incohérence place la demande en
 `review` sans crédit.
 
 Les dix nouvelles demandes maximum par heure/utilisateur sont conservées en
 base. Les vérifications sont espacées d'au moins cinq secondes ; le navigateur
-consulte toutes les six secondes. Un thread serveur reprend toutes les minutes
+consulte toutes les cinq secondes pendant trois minutes. Un thread serveur reprend toutes les minutes
 les demandes non terminées ayant une référence, par lots de trente.
 Des verrous expirants en base coordonnent les instances. Sur un déploiement qui
 s'endort, cette reprise s'exécute à la prochaine instance active ; ce n'est pas
@@ -221,8 +206,8 @@ un palier déjà payé ne peut pas être payé une seconde fois ; aucun complém
   création `{phone,holder,channel_id}`, opérateur issu du canal actif du pays.
 - `GET /api/payment-channels/me` : canaux actifs triés par ordre, filtrés sur le
   pays du compte, y compris le Bénin si un canal a été configuré.
-- Adaptateur historique **désactivé** `GET|POST /api/sonarapay/payments` : création
-  `{client_request_id:UUID,amount:entier,operator,payer_phone}` ; Bénin uniquement,
+- SDK direct `GET /api/sonarapay/operators` et `GET|POST /api/sonarapay/payments` : création
+  `{client_request_id:UUID,amount:entier,operator,payer_phone}` ; opérateur filtré par pays,
   `mtn_bj|moov_bj|celtiis_bj`, téléphone `+22901` + huit chiffres.
 - `GET /api/sonarapay/payments/{uuid}`,
   `POST /api/sonarapay/payments/{uuid}/retry` avec `{otp?}`.
@@ -332,7 +317,7 @@ et l'enregistrement du suivi avec annulation atomique.
 1. Aucune source du backend original n'a été fournie : les contrats décrits
    dans le document sont implémentés, pas une copie binaire ni une garantie de
    compatibilité avec des réponses originales non documentées.
-2. Adaptateur SDK SonaraPay explicitement désactivé à la demande du propriétaire.
+2. L'API SonaraPay est limitée aux encaissements. Aucun retrait automatique n'est proposé ; Niger et Wave Côte d’Ivoire restent manuels.
    Aucun paiement réel confirmé dans ce projet pendant le développement.
 3. Console à activer par secret ; aucun mot de passe par défaut.
 4. Pas de canaux/annonces/cadeaux arbitrairement préchargés. Le catalogue de

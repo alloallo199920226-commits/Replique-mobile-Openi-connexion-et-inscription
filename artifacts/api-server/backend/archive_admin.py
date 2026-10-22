@@ -59,6 +59,13 @@ WITH history AS (
  SELECT d.id,d.user_id,'deposit',d.amount,0,d.amount,d.reference,''::text,'{}'::jsonb,
  'successful',d.created_at,d.created_at,d.mode FROM op_deposits d
  WHERE NOT EXISTS(SELECT 1 FROM op_manual_deposits m WHERE lower(m.receipt_reference)=lower(d.reference))
+ AND NOT EXISTS(SELECT 1 FROM op_payment_requests p WHERE p.user_id=d.user_id AND p.reference=d.reference)
+ UNION ALL
+ SELECT p.id,p.user_id,'deposit',p.amount,0,p.amount,coalesce(p.reference,p.id::text),p.payer_phone,
+ jsonb_build_object('operator',p.operator,'provider_status',p.status,'provider_error',p.error_code),
+ CASE WHEN p.credited_at IS NOT NULL THEN 'successful'
+      WHEN p.status='failed' THEN 'rejected' ELSE 'pending' END,
+ p.created_at,p.checked_at,'sonarapay' FROM op_payment_requests p
  UNION ALL
  SELECT w.id,w.user_id,'withdrawal',w.amount,w.fee,w.received_amount,
  coalesce(w.payout_reference,w.client_request_id::text),
@@ -88,6 +95,7 @@ def transaction_public(t):
             "walletHolderName": wallet.get("holder", ""), "destination": t["payer"],
             "createdAt": t["created_at"], "initiatedAt": t["created_at"], "reviewedAt": t["reviewed_at"],
             "paymentProvider": t["provider"], "adminAssisted": t["admin_credit"] or t["admin_vip"],
+            "providerStatus": snapshot.get("provider_status"), "providerError": snapshot.get("provider_error"),
             "hasAdminCredit": t["admin_credit"], "hasAdminVipGrant": t["admin_vip"],
             "referralCount": t["referral_count"], "referralCommissionAmount": t["commissions"]}
 
@@ -143,7 +151,9 @@ def overview(conn):
         "approvedWithdrawals": sums["withdrawn"], "adminCredits": sums["credits"],
         "approvedDepositCount": row(conn, "SELECT count(*) AS n FROM op_deposits")["n"],
         "approvedWithdrawalCount": row(conn, "SELECT count(*) AS n FROM op_withdrawals WHERE status='successful'")["n"],
-        "pendingDeposits": row(conn, "SELECT count(*) AS n FROM op_manual_deposits WHERE status='pending'")["n"],
+        "pendingDeposits": row(conn, """SELECT
+            (SELECT count(*) FROM op_manual_deposits WHERE status='pending') +
+            (SELECT count(*) FROM op_payment_requests WHERE credited_at IS NULL AND status<>'failed') AS n""")["n"],
         "pendingWithdrawals": row(conn, "SELECT count(*) AS n FROM op_withdrawals WHERE status='pending'")["n"],
         "rejectedDepositCount": row(conn, "SELECT count(*) AS n FROM op_manual_deposits WHERE status='rejected'")["n"],
         "rejectedWithdrawalCount": row(conn, "SELECT count(*) AS n FROM op_withdrawals WHERE status='rejected'")["n"],
@@ -248,8 +258,9 @@ def dispatch(route):
             require(False, "Les règles financières du ZIP sont appliquées. Leur modification libre n'est pas prise en charge par le backend fourni.", 409)
         if route == "payment-provider-controls":
             if method == "GET":
-                return jsonify({"saspayEnabled": False, "sonarapayAutomaticEnabled": False, "sonarapayConfigured": False})
-            require(False, "Les paiements automatiques restent désactivés. Aucun prestataire n'a été activé.", 503)
+                from .sonarapay import configured
+                return jsonify({"saspayEnabled": False, "sonarapayAutomaticEnabled": configured(), "sonarapayConfigured": configured()})
+            require(False, "SonaraPay est géré par la configuration sécurisée du serveur.", 409)
         if route == "withdraw-override":
             from .policy import set_override
             return jsonify(set_override(conn, actor, body))
