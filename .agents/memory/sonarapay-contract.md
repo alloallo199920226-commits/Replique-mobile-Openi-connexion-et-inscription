@@ -26,3 +26,9 @@ User-facing automatic-payment references should be stable `TXN…` display alias
 **Why:** The user explicitly requested frontend-only reference masking and removal of the manual option from automatic-payment screens.
 
 **How to apply:** Keep original references for API requests, reconciliation, credits and administration; display aliases are not security credentials. Preserve the dedicated manual routes for Niger and Wave Côte d’Ivoire rather than disabling those operators.
+
+Return the customer to the home page 10 seconds after an automatic payment is credited or definitively fails.
+
+**Why:** The user requested an automatic return after either final outcome.
+
+**How to apply:** Never redirect while payment or credit confirmation is pending. Cancel the timer if the customer retries or leaves the payment screen.

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Check, History, LockKeyhole, Smartphone, X } from 'lucide-react';
 import {
@@ -36,6 +36,7 @@ const D = {
     uncertain: 'La réponse du serveur a été perdue. Votre demande peut exister : vérifiez-la de façon sûre (même demande, aucun doublon).', verifySame: 'Vérifier la même demande',
     reviewMsg: "Votre paiement est en vérification. Contactez le service client ; aucune nouvelle charge ne sera faite.", support: 'Contacter le service client',
     failedMsg: "Le paiement n'a pas abouti. Vous pouvez en lancer un nouveau.", again: 'Nouveau paiement', okMsg: 'Votre solde a été crédité.', history: 'Voir l\'historique', home: 'Retour à Recharger',
+    redirect: 'Redirection vers l’accueil dans 10 secondes.',
     err: 'Une erreur est survenue. Cela ne confirme pas un échec : vous pouvez réessayer sans risque de doublon.', loadErr: 'Statut indisponible pour le moment.', locked: 'Un paiement est en cours : les champs sont verrouillés.',
     waveManual: 'Pour Wave Côte d’Ivoire : choisissez le paiement manuel.',
   },
@@ -53,6 +54,7 @@ const D = {
     uncertain: 'The server reply was lost. Your request may exist: verify it safely (same request, no duplicate).', verifySame: 'Verify the same request',
     reviewMsg: 'Your payment is under review. Contact support; no new charge will be made.', support: 'Contact support',
     failedMsg: 'The payment did not go through. You can start a new one.', again: 'New payment', okMsg: 'Your balance has been credited.', history: 'View history', home: 'Back to Top up',
+    redirect: 'Returning to the home page in 10 seconds.',
     err: 'Something went wrong. This does not confirm a failure: you can retry with no risk of duplicates.', loadErr: 'Status unavailable for now.', locked: 'A payment is in progress: fields are locked.',
     waveManual: 'For Wave Côte d’Ivoire, choose manual payment.',
   },
@@ -63,6 +65,7 @@ const isOk = (r?: PaymentRequest | null) => !!r && r.status === 'successful' && 
 
 export function DirectPay() {
   const { lang } = usePayLang(); const t = D[lang]; useTitle(t.title);
+  const [, navigate] = useLocation();
   const a = useAccount(); const qc = useQueryClient();
   const loaded = useMemo(() => loadDraft(a.id), [a.id]); const draft = loaded.draft;
   const opsQ = useGetSonaraOperators({ query: { queryKey: getGetSonaraOperatorsQueryKey(), staleTime: 30_000 } });
@@ -108,6 +111,16 @@ export function DirectPay() {
   useEffect(() => {
     if (req?.status === 'failed') clearIdem(a.id, KIND, sigOf(req));
   }, [req, a.id]);
+
+  // Start once per final result, not on every query refresh or language change.
+  // Retrying or leaving the page cancels the redirect.
+  const terminalRequestId = req && (isOk(req) || req.status === 'failed') ? req.id : null;
+  useEffect(() => {
+    if (!terminalRequestId) return;
+    const timer = setTimeout(() => navigate('/home'), 10_000);
+    return () => clearTimeout(timer);
+  }, [terminalRequestId, navigate]);
+
   const unresolved = (!!req && !isOk(req) && req.status !== 'failed') || !!uncertain || create.isPending || retry.isPending || (!!tracked && !req) || !listQ.isSuccess || listQ.isFetching;
   const chosen = ops.find((o) => o.id === sel) || ops[0];
 
@@ -159,6 +172,7 @@ export function DirectPay() {
     <div role="status" data-testid="status-direct-ok">
       <div className="sp-success-mark" aria-hidden="true"><Check /></div>
       <h2 className="sp-result-title">{t.st_ok} !</h2><p className="sp-result-copy">{t.okMsg}</p>
+      <p className="sp-notice">{t.redirect}</p>
     </div>
     {head}
     <p className="sp-reference">{t.ref} {paymentReference(req.reference)}</p>
@@ -193,6 +207,7 @@ export function DirectPay() {
         <button className="sp-primary" type="submit" disabled={!otp.trim() || retry.isPending}>{retry.isPending ? t.paying : t.otpSend}</button></form>}
       {req.status === 'review' && <><p className="sp-notice">{t.reviewMsg}</p><Link className="sp-primary" href="/support">{t.support}</Link></>}
       {failed && <p className="sp-failure-message">{t.failedMsg}</p>}
+      {failed && <p className="sp-notice">{t.redirect}</p>}
     </div>}
     {failed && <button type="button" className="sp-primary sp-again" onClick={again}><span>{t.again}</span><span className="sp-round-arrow"><ArrowRight aria-hidden="true" /></span></button>}
     {tracked && !req && one.isError && <p className="sp-validation" role="alert">{t.loadErr} <button type="button" onClick={() => one.refetch()}>{t.retry}</button></p>}
