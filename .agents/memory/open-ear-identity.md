@@ -5,6 +5,12 @@ description: Product naming, premium clip-on imagery, and surfaces excluded from
 
 The platform is named **Open-Ear** and the payment interface **Open-Ear Pay**. Other pages should use premium imagery of “Clip-On Open-Ear Earbuds”, without IVECO branding or its automotive visual identity.
 
+Do not display the payment provider's SonaraPay name anywhere in the frontend; use **Open-Ear Pay**, including administration labels and notifications.
+
+**Why:** The user explicitly requested that SonaraPay not appear in the frontend.
+
+**How to apply:** Change visible wording only. Preserve provider identifiers, API routes, credentials, reconciliation and payment behavior.
+
 The Recharge page is an exception to the clip-on imagery rule: use the user's supplied turquoise photograph of two smiling people wearing over-ear headphones.
 
 **Why:** The user explicitly chose this image for Recharge after the general rebrand.
