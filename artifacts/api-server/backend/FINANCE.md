@@ -28,7 +28,7 @@
   1 500 000 / 4 000 000 FCFA, récompenses respectives 400 / 800 / 2 000 /
   5 000 FCFA **une fois par palier**, cumulables. Le propriétaire a expressément
   remplacé les « salaires quotidiens » des captures par un versement unique.
-- Dépôt : 3 000 à 500 000 000 FCFA, instructions provenant d'un canal actif du pays
+- Dépôt : 500 à 500 000 000 FCFA, instructions provenant d'un canal actif du pays
   du compte. Aucune donnée bancaire fictive préchargée.
 - Retrait (règles du ZIP adoptées par le propriétaire) : produit acheté encore
   valide ou VIP administratif actif obligatoire, minimum 1 500 FCFA, frais de 20 %.

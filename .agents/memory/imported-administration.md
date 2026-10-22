@@ -7,7 +7,7 @@ The owner chose “Adopter aussi les règles du ZIP, après préparation d’une
 
 **Why:** Explicit owner approval supersedes the earlier choice to retain Open-Ear's previous withdrawal rules.
 
-**How to apply:** The owner subsequently changed the minimum withdrawal to 1,500 FCFA and minimum deposit to 3,000 FCFA, with a 1,500 FCFA welcome bonus and 200 FCFA daily check-in. The unchanged withdrawal rules are 20% fees rounded down, net = gross minus fees, and normal hours 10:00–18:00 Africa/Casablanca. An unexpired purchased product or active administrative VIP qualifies. Keep existing balances, earlier bonuses and submitted requests' recorded fees and net amounts unchanged, including idempotent retries and settlement after policy changes.
+**How to apply:** The owner set the minimum withdrawal to 1,500 FCFA, a 1,500 FCFA welcome bonus and 200 FCFA daily check-in, then restored the minimum deposit to 500 FCFA. The unchanged withdrawal rules are 20% fees rounded down, net = gross minus fees, and normal hours 10:00–18:00 Africa/Casablanca. An unexpired purchased product or active administrative VIP qualifies. Keep existing balances, earlier bonuses and submitted requests' recorded fees and net amounts unchanged, including idempotent retries and settlement after policy changes.
 
 Do not replace existing identities, referral relationships, account ledgers or balances with the imported empty schema or a second database.
 

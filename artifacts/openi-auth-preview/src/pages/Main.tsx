@@ -90,7 +90,7 @@ export function Recharge() {
   const [amt, setAmt] = useState(''); const [dErr, setDErr] = useState('');
   const cfg = useConfig();
   const acct = useAccount(); const [, nav] = useLocation();
-  const min = cfg.data?.min_deposit ?? 3000; const max = cfg.data?.max_deposit ?? 500_000_000;
+  const min = cfg.data?.min_deposit ?? 500; const max = cfg.data?.max_deposit ?? 500_000_000;
   const n = Number(amt); const valid = Number.isInteger(n) && n >= min && n <= max;
   const goNext = (manual = false) => { if (!valid) return; setDErr(''); try { writeDraft(acct.id, { amount: n, created_at: Date.now() }); } catch (e) { return setDErr((e as Error).message); } nav(manual ? '/choisir-operateur?mode=manual' : '/choisir-operateur'); };
   return (
