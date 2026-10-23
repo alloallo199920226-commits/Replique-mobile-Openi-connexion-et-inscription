@@ -70,7 +70,7 @@ export default function HomeNotification({ onClose }: { onClose: () => void }) {
           <span className="sn-badge">SHOKZ</span>
         </header>
         <div className="sn-body">
-          <p className="sn-intro"><Gift size={30} aria-hidden /><span><b>Rechargez, achetez un produit puis retirez vos gains</b><br /><small>(dépôt minimum {(cfg?.min_deposit ?? 500).toLocaleString('fr-FR')} FCFA · retrait minimum 1 500 FCFA, frais de 20 %)</small></span></p>
+          <p className="sn-intro"><Gift size={30} aria-hidden /><span><b>Rechargez, achetez un produit puis retirez vos gains</b><br /><small>(dépôt minimum {(cfg?.min_deposit ?? 3000).toLocaleString('fr-FR')} FCFA · retrait minimum 1 500 FCFA, frais de 20 %)</small></span></p>
           {CARDS.map((c, i) => (
             <section className="sn-card" key={i} data-testid={`card-rule-${i + 1}`}>
               <span className="sn-num" aria-hidden>{i + 1}</span>

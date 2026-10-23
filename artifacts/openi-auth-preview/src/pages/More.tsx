@@ -92,7 +92,7 @@ export function Rules() {
       <div style={{ overflowX: 'auto', background: '#eef3fb' }} data-testid="table-vip"><table className="rules-tbl"><tbody>
         {act.map((p) => <tr key={p.id}><td><span className="vp">{str(p.data.name).split(' ')[0]}</span></td><td><b>{str(p.data.name)}</b></td><td>FCFA {f(p.data.price)}</td><td>{p.data.daily_income != null ? `FCFA ${f(p.data.daily_income)}` : '-'}</td><td>{p.data.total_income != null ? `FCFA ${f(p.data.total_income)}` : '-'}</td><td>{str(p.data.duration_days)} jours</td></tr>)}</tbody></table></div></>}
     <div className="sec" style={{ fontSize: 16, lineHeight: 1.5, color: '#222', marginTop: 24 }} data-testid="text-rules">
-      <p><strong>Dépôt minimum : {(cfg?.min_deposit ?? 500).toLocaleString('fr-FR')} FCFA.</strong></p>
+      <p><strong>Dépôt minimum : {(cfg?.min_deposit ?? 3000).toLocaleString('fr-FR')} FCFA.</strong></p>
       {custom.length > 0 ? custom.map((l, i) => <p key={i}>{l}</p>) : <>
         {RULES_TXT.map((l, i) => <p key={i}>{l}</p>)}
         <p>{RULES_LIST(cfg?.bonus ?? 1500, cfg?.rates ?? [40, 2, 1]).map((l, i) => <span key={i}>{l}<br /></span>)}</p></>}</div></Page>);

@@ -50,7 +50,7 @@ Voir [FINANCE.md](FINANCE.md) pour les règles confirmées, états, arrondis et 
 
 ## Règles financières
 
-FCFA/XOF entiers, dépôt de **500 à 500 000 000 FCFA**. Bonus d'inscription
+FCFA/XOF entiers, dépôt de **3 000 à 500 000 000 FCFA**. Bonus d'inscription
 **1 500 FCFA**. Commissions de **40 %, 2 %, 1 %** uniquement lors du premier
 dépôt effectivement approuvé ; aucun calcul rétroactif et aucune commission sur
 un bonus ou un crédit administratif.
