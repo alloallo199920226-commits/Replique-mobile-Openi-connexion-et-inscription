@@ -20,7 +20,7 @@ function Review({ t, onDone, onCancel }: { t: Target; onDone: (f: Flash) => void
   const [ok, setOk] = useState(false); const [ref, setRef] = useState(''); const [note, setNote] = useState('');
   const busy = dep.isPending || wd.isPending;
   const approve = mode === 'approve';
-  const valid = approve ? (ok && (t.kind === 'deposit' || ref.trim().length >= 3)) : note.trim().length > 0;
+  const valid = approve ? ok : note.trim().length > 0;
   const done = (f: Flash) => { qc.invalidateQueries(); onDone(f); };
   const go = () => {
     const opts = { onSuccess: () => done({ ok: true, t: approve ? 'Demande approuvée et journalisée.' : 'Demande rejetée et journalisée.' }), onError: (e: unknown) => onDone(flashErr(e)) };
@@ -40,7 +40,7 @@ function Review({ t, onDone, onCancel }: { t: Target; onDone: (f: Flash) => void
     {approve && t.kind === 'deposit' && <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" style={{ width: 'auto' }} checked={ok} onChange={(e) => setOk(e.target.checked)} data-testid="confirm-funds" />Je confirme avoir reçu {fcfa(t.row.amount)} avec la référence « {(t.row as ManualDeposit).receipt_reference} ».</label>}
     {approve && t.kind === 'withdrawal' && <>
       <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" style={{ width: 'auto' }} checked={ok} onChange={(e) => setOk(e.target.checked)} data-testid="confirm-payout" />Je confirme avoir réellement envoyé {fcfa((t.row as Withdrawal).received_amount)} au portefeuille indiqué.</label>
-      <label>Référence réelle du versement<input value={ref} onChange={(e) => setRef(e.target.value)} data-testid="payout-reference" /></label></>}
+      <label>Référence réelle du versement (facultative)<input value={ref} maxLength={160} onChange={(e) => setRef(e.target.value)} data-testid="payout-reference" /></label></>}
     <label>{approve ? 'Note (facultative)' : 'Motif du rejet (obligatoire, libère les fonds)'}<input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} data-testid="review-note" /></label>
     <div style={{ display: 'flex', gap: 8, marginTop: 10 }}><button className={`b ${approve ? '' : 'd'}`} disabled={!valid || busy} onClick={go} data-testid="review-submit">{busy ? 'Envoi…' : approve ? 'Confirmer l\'approbation' : 'Confirmer le rejet'}</button><button className="b l" onClick={onCancel} disabled={busy}>Annuler</button></div>
   </div>;

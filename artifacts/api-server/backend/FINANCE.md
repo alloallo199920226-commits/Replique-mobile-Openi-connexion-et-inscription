@@ -74,7 +74,8 @@ Le débit réservé et la demande `pending` sont atomiques.
 `POST /api/admin/withdrawals/<id>` :
 - approbation : `decision:"approve",payout_sent:true,payout_reference:"..."`.
   Confirmer seulement **après** le virement manuel réel. La référence externe
-  est unique et le net apparaît dans l'historique uniquement après confirmation ;
+  est facultative ; si fournie, elle reste unique. Aucun commentaire n'est
+  requis pour approuver. Le net apparaît dans l'historique uniquement après confirmation ;
   cette confirmation reste possible si le compte a été bloqué depuis la demande
   ou après le virement. Elle enregistre un fait déjà survenu, elle n'autorise ni
   n'envoie un nouveau paiement. Les restrictions empêchent les nouvelles demandes ;

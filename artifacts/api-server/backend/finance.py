@@ -234,8 +234,11 @@ def review_withdrawal(request_id, data=None):
     reference = None
     if target == "successful":
         require(data.get("payout_sent") is True, "Confirmez le virement externe effectif.", 400)
-        reference = text(data.get("payout_reference"), "Référence réelle du virement", 160).upper()
-        require(len(reference) >= 3, "Référence réelle du virement requise.")
+        supplied = data.get("payout_reference", "")
+        if supplied is None:
+            supplied = ""
+        require(isinstance(supplied, str) and len(supplied) <= 160, "Référence réelle du virement invalide.")
+        reference = supplied.strip().upper() or None
     with transaction() as conn:
         # Read owner first; global account lock precedes all withdrawal row locks.
         item = row(conn, "SELECT * FROM op_withdrawals WHERE id=%s", (request_id,))
@@ -249,7 +252,8 @@ def review_withdrawal(request_id, data=None):
         flags = row(conn, "SELECT blocked,banned,withdrawals_blocked FROM op_users WHERE id=%s FOR UPDATE", (item["user_id"],))
         # This endpoint records a payout already sent externally. Account flags
         # prevent NEW requests, but cannot erase a real transfer after it occurs.
-        # Require the independent admin, explicit confirmation and unique proof,
+        # Require the independent admin and explicit confirmation. A supplied
+        # reference remains unique, but is optional for manual payouts.
         # and audit current flags instead of leaving paid funds falsely pending.
         if target == "rejected":
             # Refund even when the owner is now blocked. Never strand reserved funds.

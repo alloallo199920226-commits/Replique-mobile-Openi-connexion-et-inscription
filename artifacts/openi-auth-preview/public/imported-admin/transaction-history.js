@@ -92,8 +92,6 @@
       let proofReference,reason;const flags={};
       if(!approve){reason=window.prompt("Motif du refus :","")?.trim();if(!reason)return;flags.reason=reason;}
       else if(row.type==="withdrawal"){
-        proofReference=window.prompt("Référence réelle du paiement envoyé (obligatoire) :","")?.trim();
-        if(!proofReference)return;
         if(!window.confirm("Confirmer que les fonds ont réellement été envoyés à l’utilisateur ?"))return;
         flags.payoutSent=true;
       } else {
