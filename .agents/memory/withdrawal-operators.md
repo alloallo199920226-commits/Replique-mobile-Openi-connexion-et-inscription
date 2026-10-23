@@ -14,3 +14,9 @@ Manual withdrawal approval must not require a typed comment or transfer referenc
 **Why:** The owner explicitly requested removing the mandatory prompt when validating a withdrawal.
 
 **How to apply:** Keep explicit confirmation that the money was actually sent. A reference, when voluntarily supplied, remains unique. Do not substitute a fabricated reference, change balances again on approval, or weaken administrator authorization.
+
+Do not treat a corrected public JavaScript response as proof that an already-open administration is using it.
+
+**Why:** The owner repeatedly reported the old mandatory payout prompt even though live asset requests contained the corrected handler. Reload instructions alone did not resolve their report.
+
+**How to apply:** Account for the nested administration document and its independently cached scripts. For payout UI regressions, verify the actual button journey in a browser with mocked financial mutations; never approve a real withdrawal as a test.
