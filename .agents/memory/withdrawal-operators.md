@@ -32,3 +32,9 @@ Do not treat a corrected public JavaScript response as proof that an already-ope
 **Why:** The owner repeatedly reported the old mandatory payout prompt even though live asset requests contained the corrected handler. Reload instructions alone did not resolve their report.
 
 **How to apply:** Account for the nested administration document and its independently cached scripts. For payout UI regressions, verify the actual button journey in a browser with mocked financial mutations; never approve a real withdrawal as a test.
+
+Do not add a required global helper to admin card rendering solely through a separately cached bootstrap loader.
+
+**Why:** A previously cached loader can omit a newly added helper while still fetching the latest admin script. A card-render exception can then leave the history displaying its earlier loading state.
+
+**How to apply:** Keep small essential formatters within their consumer, version changed bootstraps, and test with the old loader as well as fresh assets. Rendering failures must show a safe error without financial actions, not block the queue indefinitely.

@@ -8,9 +8,14 @@
   let cameroonTotals=null, cameroonError="", cameroonLoading=false, cameroonRequestVersion=0;
   let transactionHistory=null, userSearch=null;
   const pendingReads=new Map();
+  function localRecipientNumber(value) {
+    const phone=String(value??"").trim();
+    const international=phone.match(/^(?:\+|00)(229|228|225|226|227|237)([\d\s().-]+)$/);
+    return international?international[2].replace(/[\s().-]/g,""):phone;
+  }
   function pendingWithdrawalCard(t) {
     if(t.type!=="withdrawal"||!["pending","pending_review"].includes(t.status))return txCard(t);
-    const local=globalThis.OpeniRecipientNumber(t.payerNumber||t.destination||"Non renseigné");
+    const local=localRecipientNumber(t.payerNumber||t.destination||"Non renseigné");
     const card=txCard({...t,payerNumber:local});
     return card.replace(`<b>Numéro de réception</b><span>${esc(local)}</span>`,
       `<b>Numéro de réception</b>${copyable(local,"le numéro de réception",true)}`);

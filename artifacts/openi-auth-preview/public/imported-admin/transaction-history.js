@@ -31,7 +31,14 @@
     function paint(keepCards = false) {
       if (!active()) return;
       const list = root.querySelector("[data-history-list]");
-      if (!keepCards) list.innerHTML = rows.map(card).join("") || `<p class="admin-empty">${loading?"Chargement…":lastMessage?"Historique indisponible.":"Aucune transaction pour ces filtres."}</p>`;
+      if (!keepCards) list.innerHTML = rows.map(row => {
+        try { return card(row); }
+        catch (_) {
+          // A broken card must not leave the entire queue on "Chargement…".
+          // Do not offer financial actions when the recipient cannot be shown.
+          return '<article class="admin-list-card" role="alert">Impossible d’afficher cette opération. Utilisez Actualiser pour réessayer.</article>';
+        }
+      }).join("") || `<p class="admin-empty">${loading?"Chargement…":lastMessage?"Historique indisponible.":"Aucune transaction pour ces filtres."}</p>`;
       root.querySelector("[data-history-total]").textContent = total===null?"":`${rows.length} opérations sur cette page · ${total} au total · Page ${page+1}`;
       root.querySelector("[data-history-message]").textContent = loading ? "Actualisation…" : lastMessage;
       root.querySelector("[data-history-previous]").disabled = loading || mutating || page === 0;
