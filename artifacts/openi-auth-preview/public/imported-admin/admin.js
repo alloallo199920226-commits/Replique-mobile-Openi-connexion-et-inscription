@@ -13,7 +13,7 @@
     const local=globalThis.OpeniRecipientNumber(t.payerNumber||t.destination||"Non renseigné");
     const card=txCard({...t,payerNumber:local});
     return card.replace(`<b>Numéro de réception</b><span>${esc(local)}</span>`,
-      `<b>Numéro de réception</b>${copyable(local,"le numéro de réception")}`);
+      `<b>Numéro de réception</b>${copyable(local,"le numéro de réception",true)}`);
   }
   const scopePath=()=>{const raw=location.pathname.split("/").filter(Boolean)[0]||"";try{return decodeURIComponent(raw);}catch(_){return raw;}};
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -149,7 +149,11 @@
   const st=v=>`<span class="admin-status ${esc(v)}">${esc(v)}</span>`;
   const btn=(s,a="")=>`<button type="button" ${a}>${esc(s)}</button>`;
   const copyIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
-  const copyable=(value,label)=>{const text=String(value||"—");return `<span class="admin-copyable-value"><span>${esc(text)}</span>${text!=="—"?`<button type="button" data-copy-value="${esc(text)}" title="Copier ${esc(label)}" aria-label="Copier ${esc(label)}">${copyIcon}</button>`:""}</span>`;};
+  const copyable=(value,label,before=false)=>{
+    const text=String(value||"—");
+    const button=text!=="—"?`<button type="button" data-copy-value="${esc(text)}" title="Copier ${esc(label)}" aria-label="Copier ${esc(label)}">${copyIcon}</button>`:"";
+    return `<span class="admin-copyable-value">${before?button:""}<span>${esc(text)}</span>${before?"":button}</span>`;
+  };
   const icon=(name)=>({deposit:'<svg viewBox="0 0 24 24"><path d="M12 3v14m-5-5 5 5 5-5M5 21h14"/></svg>',withdrawal:'<svg viewBox="0 0 24 24"><path d="M12 21V7m-5 5 5-5 5 5M5 3h14"/></svg>',users:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-7a5 5 0 0 1 5 5v2"/></svg>',product:'<svg viewBox="0 0 24 24"><path d="m12 3 8 4-8 4-8-4 8-4Zm-8 4v10l8 4 8-4V7M12 11v10"/></svg>',wallet:'<svg viewBox="0 0 24 24"><path d="M3 6h18v14H3zM16 11h5v5h-5a2.5 2.5 0 0 1 0-5Z"/></svg>',check:'<svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>',edit:'<svg viewBox="0 0 24 24"><path d="m4 20 4-1 11-11-3-3L5 16zM14 7l3 3"/></svg>',trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14"/></svg>'})[name]||'';
   async function load({force=false,renderView=true}={}){
     if(loadRequest){await loadRequest;if(force)return load({force:true,renderView});return;}
