@@ -3,6 +3,7 @@
 (async function () {
   const visit = Date.now().toString();
   const scripts = [
+    "recipient-number.js",
     "transaction-history.js",
     "user-maintenance.js",
     "user-search.js",

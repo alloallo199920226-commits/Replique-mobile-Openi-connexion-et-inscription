@@ -15,6 +15,12 @@ Manual withdrawal approval must not require a typed comment or transfer referenc
 
 **How to apply:** Keep explicit confirmation that the money was actually sent. A reference, when voluntarily supplied, remains unique. Do not substitute a fabricated reference, change balances again on approval, or weaken administrator authorization.
 
+Pending-withdrawal reception numbers in administration should display and copy without the country calling prefix; retain the original international wallet coordinates internally.
+
+**Why:** The owner requested that country prefixes not precede the reception numbers in pending withdrawals.
+
+**How to apply:** This is an administration presentation rule, not a change to stored recipient details or payment validation. Preserve national leading zeros, including Benin's `01`.
+
 Do not treat a corrected public JavaScript response as proof that an already-open administration is using it.
 
 **Why:** The owner repeatedly reported the old mandatory payout prompt even though live asset requests contained the corrected handler. Reload instructions alone did not resolve their report.
