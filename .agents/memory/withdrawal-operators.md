@@ -21,6 +21,12 @@ Pending-withdrawal reception numbers in administration should display and copy w
 
 **How to apply:** This is an administration presentation rule, not a change to stored recipient details or payment validation. Preserve national leading zeros, including Benin's `01`.
 
+When changing withdrawal cards, verify the active paginated history renderer, not only the older overview-list renderers.
+
+**Why:** The owner still saw international reception numbers and no copy button after publishing because the active queue used a separate card callback that bypassed the formatter.
+
+**How to apply:** Exercise normal and administratively assisted pending queues through their actual history-card integration; a formatter unit test alone does not cover the screen.
+
 Do not treat a corrected public JavaScript response as proof that an already-open administration is using it.
 
 **Why:** The owner repeatedly reported the old mandatory payout prompt even though live asset requests contained the corrected handler. Reload instructions alone did not resolve their report.

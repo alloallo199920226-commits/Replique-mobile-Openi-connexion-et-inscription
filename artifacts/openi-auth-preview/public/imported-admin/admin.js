@@ -269,7 +269,7 @@
     userSearch?.invalidate();
     if(window.createAdminTransactionHistory && ["transactions","normalWithdrawals","adminCredits","history"].includes(tab)){
       if(!transactionHistory)transactionHistory=window.createAdminTransactionHistory({root:out,api,scope:"general",
-        renderCard:txCard,
+        renderCard:pendingWithdrawalCard,
         isActive:()=>Boolean(data)&&["transactions","normalWithdrawals","adminCredits","history"].includes(tab),
         onMutation:async()=>{dataVersion++;await load({force:true,renderView:false});}});
       if(tab==="normalWithdrawals"){
