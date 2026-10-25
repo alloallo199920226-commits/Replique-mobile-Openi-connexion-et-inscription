@@ -32,3 +32,9 @@ Return the customer to the home page 10 seconds after an automatic payment is cr
 **Why:** The user requested an automatic return after either final outcome.
 
 **How to apply:** Never redirect while payment or credit confirmation is pending. Cancel the timer if the customer retries or leaves the payment screen.
+
+A newly selected recharge amount must show the operator and payer-phone form, not automatically resume any old request of the same amount.
+
+**Why:** The owner reported being sent straight to “Résultat en cours de confirmation” after choosing 3,000 FCFA because a prior unresolved request shared that amount.
+
+**How to apply:** Resume only a previously submitted checkout matching amount, operator and payer phone. Keep lost-response recovery and server-side deduplication; never cancel or mark an uncertain transaction failed just to reopen the form.

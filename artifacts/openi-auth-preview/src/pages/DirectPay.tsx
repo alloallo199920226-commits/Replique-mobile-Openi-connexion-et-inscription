@@ -15,6 +15,7 @@ import { dialCode } from '../lib/channels';
 import { DirectPaymentShell, PaymentOperators, PaymentProvider } from '../components/DirectPaymentShell';
 import { usePayLang, type PayLang } from '../lib/payI18n';
 import { paymentReference } from '../lib/paymentReference';
+import { findSubmittedPayment } from '../lib/directPaymentResume';
 
 const KIND = 'sonara';
 const POLL_MS = 5000; const POLL_MAX = 180_000;
@@ -82,10 +83,11 @@ export function DirectPay() {
   const busy = useRef(false); const timedRef = useRef(false); timedRef.current = timedOut;
   const done = useRef<string | null>(null);
 
-  // Resume an open request for the exact amount after reload / lost response. Never creates anything.
+  // Only resume an already submitted checkout after reload / lost response.
+  // Choosing an amount alone must keep the operator/phone form visible.
   useEffect(() => {
     if (tracked || !draft || !listQ.data) return;
-    const m = listQ.data.find((r) => r.amount === draft.amount && (OPEN.includes(r.status) || r.status === 'review'));
+    const m = findSubmittedPayment(draft, listQ.data);
     if (m) { setTracked(m.id); setSel(m.operator); setPhone(m.payer_phone.replace(prefix, '')); setUncertain(null); }
   }, [listQ.data, tracked, draft, prefix]);
 
