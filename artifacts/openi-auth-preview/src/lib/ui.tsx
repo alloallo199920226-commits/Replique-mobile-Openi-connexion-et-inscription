@@ -39,14 +39,14 @@ export function Page({ title, theme = '', back = '/my', nav = false, right, chil
     </div>
   );
 }
-export function BottomNav() {
+export function BottomNav({ onHome }: { onHome?: () => void } = {}) {
   const [loc] = useLocation();
   const items = [['/home', 'Accueil', House], ['/products', 'Produit', ShoppingCart], ['/team', 'Équipe', Users], ['/my', 'Moi', User]] as const;
   return (
-    <nav className="nav" aria-label="Navigation principale">
+    <nav className="athlon-nav" aria-label="Navigation principale">
       {items.map(([h, l, I]) => {
         const on = loc === h || (h === '/products' && loc.startsWith('/products/')) || (h === '/team' && loc.startsWith('/team/')) || (h === '/home' && (loc === '/' || loc === '/notifications'));
-        return <Link key={h} href={h} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} data-testid={`nav-${l}`}><I size={24} /><span>{l}</span></Link>;
+        return <Link key={h} href={h} onClick={h === '/home' ? onHome : undefined} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} data-testid={`nav-${l}`}><I size={24} /><span>{l}</span></Link>;
       })}
     </nav>
   );

@@ -5,11 +5,11 @@ description: Product naming, premium clip-on imagery, and surfaces excluded from
 
 The platform is named **Open-Ear** and the payment interface **Open-Ear Pay**. Other pages should use premium imagery of “Clip-On Open-Ear Earbuds”, without IVECO branding or its automotive visual identity.
 
-The login and registration pages are explicit exceptions: reproduce the supplied **ATHLON WORLD** marathon references, retaining the existing Openi authentication.
+The login, registration and home pages are explicit exceptions: reproduce the supplied **ATHLON WORLD** marathon references, retaining existing authentication and operational functions.
 
-**Why:** After being asked whether to create a separate application or replace the Openi connection, the user explicitly chose “Remplacer la connexion Openi”, then supplied the matching registration reference and requested it in Design mode.
+**Why:** The user chose “Remplacer la connexion Openi”, supplied the matching registration reference, then supplied a replacement white/lime homepage reference that explicitly retains financial shortcuts and the four existing navigation labels.
 
-**How to apply:** Scope this sporting identity to login and registration. Do not rename the rest of the platform, alter payments or introduce a new authentication provider. Preserve referral-code handling and account creation. Treat each supplied reference as the visual specification rather than a reason to redesign unrelated pages.
+**How to apply:** Scope the sporting identity to login, registration and home. Keep Dépôt, Retrait, Présence and Assistance linked to their actual existing functions. Keep exactly Accueil, Produit, Équipe and Moi in that order; the user's new shared navigation styling applies across pages. Do not create event bookings, rename other features, alter payments or introduce new authentication. Preserve referral-code handling, account creation, catalog-backed search and notification behavior.
 
 Do not display the payment provider's SonaraPay name anywhere in the frontend; use **Open-Ear Pay**, including administration labels and notifications.
 
@@ -31,7 +31,7 @@ The profile should follow the user's ivory/black/orange reference, with a warm-l
 
 **Why:** The user explicitly requested this brand and imagery change.
 
-**How to apply:** Keep the home page and its notification unchanged under this rebrand request, including their existing images. Do not replace shared image files that those surfaces use. Preserve payment functionality and actual operator branding while changing the platform presentation.
+**How to apply:** The later explicit Athlon homepage request supersedes the previous instruction to leave the home appearance unchanged. The existing notification remains unchanged, including its images, content and operational behavior. Preserve payment functionality and actual operator branding while changing platform presentation.
 
 The two payment steps should share the user's navy/cyan/blue-neon reference, including its premium headphone imagery.
 
