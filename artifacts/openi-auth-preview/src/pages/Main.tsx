@@ -1,54 +1,15 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { History } from 'lucide-react';
-import { useGetTeam } from '@workspace/api-client-react';
-import { ErrorBox, Loading, Page, photo, BASE } from '../lib/ui';
+import { ErrorBox, Loading, Page, photo } from '../lib/ui';
 import { errMsg, fcfa } from '../lib/api';
 import { useAccount, useConfig } from '../lib/session';
 import { ManualDepositList } from '../components/ManualDeposits';
 import { writeDraft } from '../lib/idem';
 import { useCheckIn, useGetAttendance, getGetAttendanceQueryKey } from '@workspace/api-client-react';
 import { useRefreshAll } from '../lib/idem';
+export { Team } from './focusedTeam';
 
-const LV = [['linear-gradient(90deg,#fbf0df,#f7e9d8)', '#c9a000'], ['linear-gradient(90deg,#efeafb,#e6daf6)', '#5a6a9a'], ['linear-gradient(90deg,#f2eafb,#e4d0f4)', '#9a3fc0']];
-export function Team() {
-  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
-  const q = useGetTeam();
-  const cfg = useConfig().data;
-  if (q.isLoading) return <Page title="Équipe" nav back="/home"><Loading /></Page>;
-  if (q.isError || !q.data) return <Page title="Équipe" nav back="/home"><ErrorBox text={`Équipe indisponible : ${errMsg(q.error)}`} onRetry={() => q.refetch()} /></Page>;
-  const t = q.data;
-  const link = `${window.location.origin}${BASE}register?code=${encodeURIComponent(t.referral_code)}`;
-  const copy = async (x: string, l: string) => {
-    try { if (!navigator.clipboard) throw new Error('indisponible'); await navigator.clipboard.writeText(x); setMsg({ ok: true, t: `${l} copié.` }); }
-    catch { setMsg({ ok: false, t: `Échec de la copie : votre navigateur a refusé l'accès au presse-papiers. Sélectionnez le texte et copiez-le manuellement.` }); }
-  };
-  const rates = cfg?.rates;
-  return (
-    <Page title="Équipe" nav back="/home">
-      <div style={{ height: 8 }} />
-      <div className="team">
-        <img src={photo('oe-dark.jpg')} alt="Écouteurs open-ear à clip noirs" style={{ objectPosition: '50% 40%' }} />
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-          <Link href="/team/details" data-testid="link-team-details" style={{ color: 'inherit', textDecoration: 'none' }}><b style={{ fontSize: 20 }} data-testid="text-commissions">{fcfa(t.commissions)}</b><br />Récompenses totales</Link><Link href="/team/details" data-testid="link-total-users" style={{ textAlign: 'right', color: 'inherit', textDecoration: 'none' }}><b style={{ fontSize: 20 }} data-testid="text-total-users">{t.total}</b><br />Utilisateurs totaux</Link></div>
-        <div style={{ textAlign: 'center' }}><Link href="/team/details" className="btn wh" style={{ minHeight: 32, fontSize: 13 }} data-testid="link-team-details-btn">Détails de l'équipe</Link></div>
-        <div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 10 }}>
-            <div><b>Code d'invitation</b><div style={{ fontSize: 26, fontWeight: 800 }} data-testid="text-code">{t.referral_code}</div></div>
-            <div><b>Lien d'invitation</b><div style={{ fontSize: 10.5, wordBreak: 'break-all' }} data-testid="text-link">{link}</div></div></div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <button className="btn" style={{ background: 'transparent', border: '1px solid #fff', color: '#fff' }} onClick={() => copy(t.referral_code, 'Code')} data-testid="button-copy-code">COPIER</button>
-            <button className="btn wh" onClick={() => copy(link, 'Lien')} data-testid="button-copy-link">COPIER</button></div>
-          {msg && <p role="status" data-testid="status-copy" style={{ fontSize: 12.5, margin: '8px 0 0', color: msg.ok ? '#d6ffe4' : '#ffd0c8' }}>{msg.t}</p>}
-        </div>
-      </div>
-      {t.levels.map((l) => <div key={l.level} style={{ marginTop: 10 }}>
-        <Link href={`/team/details?level=${l.level}`} className="lv" style={{ background: LV[(l.level - 1) % 3][0], color: LV[(l.level - 1) % 3][1], marginTop: 0, textDecoration: 'none' }} data-testid={`level-${l.level}`}><span className="b">Lv{l.level}</span><div><b>{l.rate}%</b>Commission</div><div><b>{l.count}</b>Utilisateurs</div><div><b style={{ fontSize: 15 }}>{fcfa(l.commission)}</b>Récompenses</div></Link>
-      </div>)}
-      <p style={{ margin: '16px', fontSize: 14, lineHeight: 1.5 }}>Lorsqu'un membre que vous avez invité effectue son premier dépôt approuvé, vous recevez une commission{rates ? ` de ${rates[0]} % (niveau 1), ${rates[1]} % (niveau 2) et ${rates[2]} % (niveau 3)` : ''} sur ce premier dépôt uniquement. Aucun effet rétroactif.</p>
-    </Page>
-  );
-}
 export { My } from './My';
 const AMOUNTS = [3000, 6000, 15000, 40000, 100000];
 export function Recharge() {
