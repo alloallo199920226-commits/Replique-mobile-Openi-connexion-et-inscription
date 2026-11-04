@@ -5,6 +5,12 @@ description: Product naming, premium clip-on imagery, and surfaces excluded from
 
 The platform is named **Open-Ear** and the payment interface **Open-Ear Pay**. Other pages should use premium imagery of “Clip-On Open-Ear Earbuds”, without IVECO branding or its automotive visual identity.
 
+The login page is an explicit exception: reproduce the supplied **ATHLON WORLD** marathon reference, retaining the existing Openi authentication.
+
+**Why:** After being asked whether to create a separate application or replace the Openi connection, the user explicitly chose “Remplacer la connexion Openi”.
+
+**How to apply:** Scope this sporting identity to login only. Do not rename the platform, replace registration, alter payments or introduce a new authentication provider. Treat the supplied reference as the visual specification rather than a reason to redesign unrelated pages.
+
 Do not display the payment provider's SonaraPay name anywhere in the frontend; use **Open-Ear Pay**, including administration labels and notifications.
 
 **Why:** The user explicitly requested that SonaraPay not appear in the frontend.

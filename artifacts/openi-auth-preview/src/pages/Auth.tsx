@@ -5,6 +5,7 @@ import { getGetCountriesQueryKey, useGetCountries, useLoginAccount, useRegisterA
 import { ErrorBox, photo, useTitle } from '../lib/ui';
 import { errMsg } from '../lib/api';
 import { useAuthReset, useSession } from '../lib/session';
+import AthlonLogin from './AthlonLogin';
 
 function Pw({ id, label, v, set, err }: { id: string; label: string; v: string; set: (s: string) => void; err?: string }) {
   const [s, setS] = useState(false);
@@ -29,7 +30,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   const [remember, setRemember] = useState(false); const [ref, setRef] = useState(refQ);
   const [errs, setErrs] = useState<Record<string, string>>({}); const [srv, setSrv] = useState('');
   const list = countries.data || [];
-  const sel = list.find((c) => c.code === code) || list[0];
+  const sel = list.find((c) => c.code === code) || (!reg ? list.find((c) => c.code === '+228') : undefined) || list[0];
   const pending = login.isPending || register.isPending;
   if (session.account) return <Redirect to="/home" />;
   const submit = (e: FormEvent) => {
@@ -45,6 +46,27 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
     if (reg) register.mutate({ data: { country: sel.code, phone: digits, password: pw, ...(ref.trim() ? { referral_code: ref.trim() } : {}) } }, { onSuccess: done, onError: (er) => { setSrv(errMsg(er)); setPw(''); setPw2(''); } });
     else login.mutate({ data: { country: sel.code, phone: digits, password: pw, remember } }, { onSuccess: done, onError: (er) => { setSrv(errMsg(er)); setPw(''); } });
   };
+  if (!reg) {
+    return <AthlonLogin
+      countries={list}
+      countriesLoading={countries.isLoading}
+      countriesError={countries.isError ? errMsg(countries.error) : ''}
+      retryCountries={() => countries.refetch()}
+      selectedCountry={sel}
+      setCountry={setCode}
+      phone={phone}
+      setPhone={setPhone}
+      password={pw}
+      setPassword={setPw}
+      remember={remember}
+      setRemember={setRemember}
+      errors={errs}
+      serverError={srv}
+      pending={pending}
+      onSubmit={submit}
+      registrationHref={`/register${refQ ? `?code=${encodeURIComponent(refQ)}` : ''}`}
+    />;
+  }
   return (
     <main className="auth">
       <img className="bg" src={photo(reg ? 'oe-studio.jpg' : 'oe-lifestyle.jpg')} alt="Écouteurs open-ear à clip Open-Ear" style={{ objectPosition: reg ? '58% 50%' : '50% 20%' }} />

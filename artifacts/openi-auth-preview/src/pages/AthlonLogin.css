@@ -1,0 +1,442 @@
+.athlon-login {
+  --athlon-night: #061319;
+  --athlon-deep: #02090d;
+  --athlon-green: #39e900;
+  --athlon-lime: #7cff28;
+  --athlon-reference-height: max(100svh, calc(min(100vw, 480px) * 2.1649));
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 480px;
+  min-height: var(--athlon-reference-height);
+  margin: 0 auto;
+  overflow: clip;
+  background: var(--athlon-night);
+  color: #fff;
+  font-family: inherit;
+}
+
+.athlon-photo {
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--athlon-reference-height) * .157) 0 auto;
+  height: calc(var(--athlon-reference-height) * .352);
+  overflow: hidden;
+}
+
+.athlon-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  object-position: 50% 40%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 68%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 68%, transparent 100%);
+}
+
+.athlon-brand {
+  position: absolute;
+  top: calc(var(--athlon-reference-height) * .0235);
+  left: 5.8%;
+  width: 88.4%;
+  height: auto;
+  aspect-ratio: 3 / 1;
+  object-fit: contain;
+  animation: athlon-appear .7s ease-out both;
+}
+
+.athlon-title {
+  position: absolute;
+  top: calc(var(--athlon-reference-height) * .4685);
+  left: 0;
+  width: 100%;
+  margin: 0;
+  color: #fff;
+  font-family: inherit;
+  font-size: clamp(24px, 6.1vw, 31px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  text-align: center;
+  animation: athlon-rise .55s .1s ease-out both;
+}
+
+.athlon-form {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 2.75vw, 13px);
+  width: 86.4%;
+  margin: 0 auto;
+  padding-top: max(113.56%, 52.45svh);
+  padding-bottom: max(38%, env(safe-area-inset-bottom));
+}
+
+.athlon-field-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.athlon-phone-wrap {
+  animation: athlon-rise .5s .18s ease-out both;
+}
+
+.athlon-password-wrap {
+  animation: athlon-rise .5s .24s ease-out both;
+}
+
+.athlon-field {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: clamp(48px, 12.9vw, 61px);
+  min-height: 0;
+  max-height: none;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .105);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .045);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: border-color .2s ease, background-color .2s ease;
+}
+
+.athlon-field:focus-within {
+  border-color: rgba(124, 255, 40, .72);
+  background-color: rgba(255, 255, 255, .13);
+}
+
+.athlon-country-select {
+  position: relative;
+  display: flex;
+  flex: 0 0 80px;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  color: #fff;
+}
+
+.athlon-country-select select {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  appearance: none;
+  border: 0;
+  outline: 0;
+  color: #fff;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.athlon-country-select select option {
+  color: #142025;
+  background: #fff;
+}
+
+.athlon-country-select svg {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+}
+
+.athlon-field-divider {
+  flex: none;
+  width: 1px;
+  height: 29px;
+  margin: 0 13px 0 0;
+  background: rgba(255, 255, 255, .48);
+}
+
+.athlon-phone-icon,
+.athlon-lock-icon {
+  flex: none;
+  color: rgba(255, 255, 255, .9);
+}
+
+.athlon-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  outline: 0;
+  border: 0;
+  color: #fff;
+  background: transparent;
+  font-family: inherit;
+  font-size: clamp(16px, 3.6vw, 17px);
+  font-weight: 400;
+}
+
+.athlon-field input::placeholder {
+  color: rgba(228, 231, 234, .82);
+  opacity: 1;
+}
+
+.athlon-phone-field input {
+  margin-left: 9px;
+}
+
+.athlon-password-field input {
+  margin-left: 14px;
+}
+
+.athlon-visibility {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 38px;
+  margin-right: -8px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+}
+
+.athlon-visibility:hover {
+  color: var(--athlon-lime);
+}
+
+.athlon-options {
+  position: relative;
+  display: flex;
+  width: 100%;
+  margin-top: 4px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  animation: athlon-rise .5s .3s ease-out both;
+}
+
+.athlon-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-size: clamp(12px, 3.15vw, 14px);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.athlon-remember input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.athlon-checkbox {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(255, 255, 255, .9);
+  border-radius: 5px;
+  transition: border-color .18s ease, background-color .18s ease;
+}
+
+.athlon-remember input:checked + .athlon-checkbox {
+  border-color: var(--athlon-green);
+  background: var(--athlon-green);
+}
+
+.athlon-remember input:checked + .athlon-checkbox::after {
+  position: absolute;
+  top: 1px;
+  left: 5px;
+  width: 5px;
+  height: 10px;
+  transform: rotate(45deg);
+  border-right: 2px solid #061319;
+  border-bottom: 2px solid #061319;
+  content: '';
+}
+
+.athlon-remember input:focus-visible + .athlon-checkbox {
+  outline: 3px solid #7cff28;
+  outline-offset: 3px;
+}
+
+.athlon-recovery {
+  color: var(--athlon-lime);
+  font-size: clamp(12px, 3.1vw, 14px);
+  font-weight: 600;
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.athlon-feedback {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+}
+
+.athlon-feedback .demo {
+  margin: 0;
+  color: #fff;
+  background: rgba(2, 9, 13, .85);
+}
+
+.athlon-server-error {
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 185, 174, .5);
+  border-radius: 8px;
+  color: #ffe2dc;
+  background: rgba(84, 20, 12, .82);
+}
+
+.athlon-loading-copy {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(2, 9, 13, .75);
+}
+
+.athlon-submit {
+  position: relative;
+  display: flex;
+  width: 91.3%;
+  height: clamp(48px, 11.84vw, 56px);
+  flex: none;
+  margin: clamp(16px, 4.01vw, 19px) auto 0;
+  min-height: 48px;
+  max-height: 62px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  color: #06120a;
+  background: linear-gradient(105deg, #7cff28 0%, #47ed00 54%, #39e900 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24);
+  font-family: inherit;
+  font-size: clamp(18px, 4.8vw, 23px);
+  font-weight: 750;
+  cursor: pointer;
+  animation: athlon-rise .55s .36s ease-out both;
+  transition: filter .2s ease, transform .16s ease;
+}
+
+.athlon-submit:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.athlon-submit:active:not(:disabled) {
+  transform: scale(.985);
+}
+
+.athlon-submit:disabled {
+  cursor: wait;
+}
+
+.athlon-spinner {
+  animation: athlon-spin .9s linear infinite;
+}
+
+.athlon-register {
+  position: relative;
+  margin-top: 15px;
+  width: 100%;
+  color: #fff;
+  font-size: clamp(15px, 4vw, 18px);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  animation: athlon-rise .55s .42s ease-out both;
+}
+
+.athlon-register span {
+  display: inline-block;
+  margin-left: 3px;
+}
+
+.athlon-curve {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 16%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.athlon-curve-fill {
+  fill: url(#athlon-curve-fill);
+}
+
+.athlon-curve-line {
+  fill: url(#athlon-curve-gradient);
+}
+
+.athlon-error {
+  position: relative;
+  margin: 4px 10px 0;
+  color: #ffd7ce;
+  font-size: 12px;
+  text-shadow: 0 1px 3px #000;
+}
+
+.athlon-login :is(a, button, select, input):focus-visible {
+  outline: 3px solid var(--athlon-lime);
+  outline-offset: 3px;
+}
+
+@keyframes athlon-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes athlon-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes athlon-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 360px) {
+  .athlon-field { padding-right: 14px; padding-left: 14px; }
+  .athlon-country-select { flex-basis: 70px; }
+  .athlon-field-divider { margin-right: 10px; }
+  .athlon-options { width: 100%; }
+  .athlon-remember { gap: 7px; }
+  .athlon-checkbox { width: 19px; height: 19px; }
+}
+
+@media (min-width: 768px) {
+  .athlon-login {
+    min-height: 100svh;
+    max-width: 480px;
+    box-shadow: 0 0 64px rgba(0, 0, 0, .24);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .athlon-login *,
+  .athlon-login *::before,
+  .athlon-login *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
