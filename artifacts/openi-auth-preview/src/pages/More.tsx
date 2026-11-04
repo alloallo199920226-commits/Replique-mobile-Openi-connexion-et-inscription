@@ -7,6 +7,7 @@ import { Send, ChevronRight } from 'lucide-react';
 import { ErrorBox, Loading, Page, photo } from '../lib/ui';
 import { apiGet, dt, errMsg, fcfa, str } from '../lib/api';
 import { useAccount, useConfig } from '../lib/session';
+import { ActivityCard, AthlonHistory, HistoryEmpty, HistoryError, HistoryPager, HistorySkeleton, LegacyBalanceFilters } from './AthlonHistory';
 
 const useSite = () => useConfig().data?.site ?? {};
 const lines = (t?: string) => (t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
@@ -25,22 +26,21 @@ function Ext({ url, label, id, cls = 'btn full' }: { url?: string; label: string
 function ActivityList({ kind }: { kind?: string }) {
   const [page, setPage] = useState(1);
   const q = useQuery({ queryKey: ['/api/activity', kind || 'all', page], queryFn: () => apiGet<Activity>(`/activity?page=${page}${kind ? `&kind=${kind}` : ''}`), placeholderData: (p) => p });
-  if (q.isLoading) return <Loading />;
-  if (q.isError) return <ErrorBox text={`Historique indisponible : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />;
+  if (q.isLoading) return <HistorySkeleton />;
+  if (q.isError) return <HistoryError message={`Historique indisponible : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />;
   const d = q.data as Activity; const pages = Math.max(1, Math.ceil(d.total / 30));
   return (<>
-    {d.items.length === 0 && <p style={{ textAlign: 'center', color: '#666', padding: 40 }} data-testid="text-empty">Aucune opération</p>}
-    {d.items.map((e) => <div key={e.id} data-testid={`entry-${e.id}`} style={{ margin: '0 16px 10px', background: '#fff', borderRadius: 12, padding: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><div><div style={{ fontSize: 17 }}>{e.label}</div><div style={{ color: '#777', marginTop: 8 }}>{dt(e.created_at)}</div></div><b style={{ color: e.amount < 0 ? '#c0392b' : '#1f6fd0', fontWeight: 500 }}>{e.amount < 0 ? '-' : '+'}{fcfa(Math.abs(e.amount))}</b></div>)}
-    {pages > 1 && <div style={{ display: 'flex', justifyContent: 'center', gap: 12, alignItems: 'center', margin: '14px 0' }}><button className="btn wh" disabled={page <= 1} onClick={() => setPage(page - 1)} data-testid="button-prev">Précédent</button><span>{page} / {pages}</span><button className="btn wh" disabled={page >= pages} onClick={() => setPage(page + 1)} data-testid="button-next">Suivant</button></div>}
+    {d.items.length === 0 && <HistoryEmpty>Aucune opération</HistoryEmpty>}
+    <div className="athh-activity-list">{d.items.map((e) => <ActivityCard key={e.id} id={e.id} label={e.label} createdAt={e.created_at} amount={e.amount} />)}</div>
+    <HistoryPager page={page} pages={pages} busy={q.isPlaceholderData || q.isFetching} onPage={setPage} />
   </>);
 }
 export function HistoryPage() {
   const [tab, setTab] = useState(0);
-  return (<Page title="Détail du solde" theme="grey" back="/my">
-    <div role="tablist" style={{ display: 'flex', margin: '0 16px 16px', border: '1px solid #111' }}>{['Historique du solde', 'Historique des retraits'].map((l, i) => <button key={l} role="tab" aria-selected={tab === i} onClick={() => setTab(i)} data-testid={`tab-${i}`} style={{ flex: 1, padding: '10px 4px', border: 0, background: tab === i ? '#000' : '#fff', color: tab === i ? '#fff' : '#222', fontWeight: tab === i ? 700 : 400, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>{l}</button>)}</div>
-    <div style={{ display: 'flex', gap: 10, margin: '0 16px 12px' }}><Link href="/recharge/history" className="btn wh" style={{ flex: 1, fontSize: 13 }} data-testid="link-recharge-history">Recharges</Link><Link href="/withdraw/history" className="btn wh" style={{ flex: 1, fontSize: 13 }} data-testid="link-withdraw-history">Retraits</Link></div>
+  return <AthlonHistory title="Détail du solde" back="/my" active="balance">
+    <LegacyBalanceFilters value={tab} onChange={setTab} />
     <ActivityList key={tab} kind={tab === 1 ? 'withdrawal' : undefined} />
-  </Page>);
+  </AthlonHistory>;
 }
 export function Support() {
   const st = useSite();

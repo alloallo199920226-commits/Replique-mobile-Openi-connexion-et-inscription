@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Info } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetOwnedProductsQueryKey, getGetProductsQueryKey, getGetWalletsQueryKey,
@@ -14,6 +13,7 @@ import { useAccount } from '../lib/session';
 import { clearIdem, idemId, refreshAll } from '../lib/idem';
 import { dialCode } from '../lib/channels';
 import AthlonProducts from './AthlonProducts';
+import AthlonWithdraw from './AthlonWithdraw';
 
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
@@ -130,40 +130,27 @@ export function Withdraw() {
       onError: (e2) => setErr(`${errMsg(e2)} Vous pouvez réessayer : une même demande ne sera jamais débitée deux fois.`),
     });
   };
-  return (<Page title="Retrait" back="/home" theme="grey">
-    <div style={{ position: 'relative', margin: '0 12px', borderRadius: 10, overflow: 'hidden', height: 'clamp(170px,50vw,220px)' }}>
-      <img src={photo('oe-studio.jpg')} alt="Écouteurs open-ear à clip et étui" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 60%' }} />
-      <div style={{ position: 'absolute', top: 10, right: 12, textAlign: 'right', color: '#fff', background: '#16211fe6', padding: '8px 12px', borderRadius: 12 }}><div style={{ fontWeight: 700, fontSize: 13 }}>Solde du compte</div><div><span style={{ fontSize: 13 }}>FCFA </span><b style={{ fontSize: 28 }} data-testid="text-balance">{a.balance.toLocaleString('en-US')}</b></div></div>
-    </div>
-    {done && <div role="status" className="card" style={{ margin: '12px', borderLeft: '4px solid #e08a00' }} data-testid="status-withdraw-ok"><b>Demande de retrait enregistrée.</b><div style={{ fontSize: 13.5, marginTop: 4 }}>{fcfa(done.amount)} sont retenus sur votre solde. Après vérification, un administrateur enverra {fcfa(done.net)} sur votre compte. En cas de rejet, les fonds vous sont restitués.</div><Link href="/withdraw/history" style={{ textDecoration: 'underline', fontSize: 13 }}>Voir l'historique</Link></div>}
-    <form onSubmit={submit} style={{ padding: '14px 16px' }}>
-      <h3 style={{ margin: '4px 0 8px', fontSize: 17 }}>Compte de retrait</h3>
-      <label htmlFor="wsel" className="sr-only">Compte de retrait</label>
-      <select id="wsel" value={wid} onChange={(e) => setWid(e.target.value)} data-testid="select-wallet" style={{ width: '100%', padding: '14px 12px', borderRadius: 8, border: '1px solid #cfd2d8', background: '#fff', fontSize: 14, fontFamily: 'inherit' }}>
-        <option value="">Sélectionnez le compte portefeuille de retrait</option>
-        {wq.data?.map((w) => <option key={w.id} value={w.id}>{w.operator} - {w.phone} - {w.holder}</option>)}</select>
-      {wq.isError && <ErrorBox text={`Comptes indisponibles : ${errMsg(wq.error)}`} onRetry={() => wq.refetch()} />}
-      {wq.isSuccess && wq.data.length === 0 && <p style={{ fontSize: 13, color: '#555' }} data-testid="text-no-wallet">Aucun compte lié. <Link href="/bank" style={{ textDecoration: 'underline' }} data-testid="link-bank">Lier un compte</Link></p>}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 22 }}><h3 style={{ margin: 0, fontSize: 17 }}>Montant du retrait</h3><b style={{ fontSize: 13 }}>Frais : 20 %</b></div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 4px', borderBottom: '1px solid #cfd2d8' }}><span>FCFA</span>
-        <label htmlFor="wamt" className="sr-only">Montant</label>
-        <input id="wamt" inputMode="numeric" autoComplete="off" value={amt} onChange={(e) => setAmt(e.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="Veuillez choisir le montant du retrait" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 15, outline: 'none' }} data-testid="input-amount" /></div>
-      <div style={{ fontSize: 13, marginTop: 14 }} data-testid="text-net">Montant reçu : FCFA {net.toLocaleString('en-US')}.00</div>
-      {g > 0 && <div style={{ fontSize: 12.5, color: '#666' }}>Frais retenus : {fcfa(g - net)}</div>}
-      <div style={{ textAlign: 'right', color: '#c77d3a', fontSize: 13 }}>( Minimum FCFA 1,500 )</div>
-      {blocked && <p className="err" role="alert" style={{ margin: '8px 0' }} data-testid="status-blocked">Les retraits sont indisponibles pour ce compte.</p>}
-      {(amt || wid) && msgs.length > 0 && <ul style={{ margin: '8px 0', paddingLeft: 18, fontSize: 13, color: '#a12a1c' }} data-testid="list-hints">{msgs.map((m) => <li key={m}>{m}</li>)}</ul>}
-      {err && <p className="err" role="alert" style={{ margin: '8px 0' }} data-testid="status-withdraw-error">{err}</p>}
-      <button type="submit" disabled={!can} className="btn full" style={{ background: '#e4001b', borderRadius: 4, minHeight: 46, fontSize: 15, marginTop: 16 }} data-testid="button-withdraw">{mut.isPending ? 'Envoi…' : "Retirer de l'argent maintenant"}</button>
-      <Link href="/withdraw/history" className="btn full wh" style={{ marginTop: 10 }} data-testid="link-withdraw-history">Historique des retraits</Link>
-      <h3 style={{ margin: '26px 0 8px', fontSize: 17, display: 'flex', alignItems: 'center', gap: 6 }}><Info size={16} />Instructions de retrait</h3>
-      <ol style={{ paddingLeft: 18, fontSize: 13.5, lineHeight: 1.6, color: '#333', margin: 0 }}>
-        <li>Le montant minimum de retrait est de 1 500 FCFA.</li>
-        <li>Des frais de 20 % sont retenus, arrondis à l'entier inférieur. Le montant reçu correspond au montant demandé moins ces frais.</li>
-        <li>Le montant demandé est retenu immédiatement sur votre solde ; le versement est effectué manuellement après vérification par un administrateur.</li>
-        <li>Si la demande est rejetée, la totalité des fonds est restituée à votre solde.</li>
-        <li>Un produit acheté encore valide ou un VIP administratif actif est nécessaire avant tout retrait.</li>
-        <li>Horaires normaux : de 10 h à 18 h, heure de Casablanca (Africa/Casablanca), sauf ouverture ou fermeture exceptionnelle par l’administration.</li></ol>
-    </form>
-  </Page>);
+  return <AthlonWithdraw
+    balance={a.balance}
+    wallets={wq.data}
+    selectedWallet={wid}
+    onWalletChange={setWid}
+    walletLoading={wq.isLoading}
+    walletError={wq.isError ? `Comptes indisponibles : ${errMsg(wq.error)}` : ''}
+    retryWallets={() => wq.refetch()}
+    amount={amt}
+    onAmountChange={(value) => setAmt(value.replace(/\D/g, '').slice(0, 9))}
+    net={net}
+    gross={g}
+    blocked={blocked}
+    hints={msgs}
+    canSubmit={can}
+    pending={mut.isPending}
+    error={err}
+    done={done}
+    eligibilityLoading={owned.isLoading}
+    eligibilityError={owned.isError ? `Vérification de l’éligibilité impossible : ${errMsg(owned.error)}` : ''}
+    onSubmit={submit}
+    formatAmount={fcfa}
+  />;
 }

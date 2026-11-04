@@ -5,11 +5,23 @@ description: Product naming, premium clip-on imagery, and surfaces excluded from
 
 The platform is named **Open-Ear** and the payment interface **Open-Ear Pay**. Other pages should use premium imagery of “Clip-On Open-Ear Earbuds”, without IVECO branding or its automotive visual identity.
 
-The login, registration, home, product, “Moi” and “Équipe” pages are explicit exceptions: reproduce the supplied **ATHLON WORLD** marathon references, retaining existing authentication and operational functions.
+The login, registration, home, product, “Moi”, “Équipe”, withdrawal and history pages are explicit exceptions: reproduce the supplied **ATHLON WORLD** marathon references, retaining existing authentication and operational functions.
 
-**Why:** The user chose “Remplacer la connexion Openi”, then supplied registration, home, VIP catalog, account and team references with instructions to preserve all real financial data and actions.
+**Why:** The user chose “Remplacer la connexion Openi”, then supplied registration, home, VIP catalog, account, team, withdrawal and history references with instructions to preserve all real financial data and actions.
 
-**How to apply:** Scope the sporting identity to login, registration, home, products, “Moi” and “Équipe”. Product, account and team imagery must show running/marathons only, without earphones or electronics, including the owned-products destination reached after purchase; this supersedes the older clip-on imagery rule on those surfaces. Keep real API-derived VIP prices, incomes and durations rather than screenshot example values, and never label income guaranteed. Account balances, income, phone and invitation code must remain real session data. Team codes, invitation URLs, aggregates, level counts and rewards must remain live data, with real clipboard feedback and the existing team-detail destinations. The team redesign must not change the 40/2/1 first-approved-deposit commission policy or add retroactive rewards. Keep Dépôt, Retrait, Présence and Assistance linked to their actual existing functions on home, and preserve Recharge, Retrait, Historique and every existing service label on “Moi”. Keep exactly Accueil, Produit, Équipe and Moi in that order; the user's new shared navigation styling applies across pages. Do not create event bookings, rename other features, alter payments or introduce new authentication. Preserve referral-code handling, account creation, catalog-backed search, logout/session reset and notification behavior.
+The withdrawal reference specifically uses **ENTREPRISE QUI ORGANISE DES COURSES** in its header. Its pictured balance and recipient are examples, never replacements for actual account data. Keep every withdrawal instruction and existing eligibility, fee, account-selection, idempotency and manual-verification rule unchanged.
+
+**Why:** The withdrawal reconstruction protocol explicitly prioritizes financial integrity over screenshot sample values.
+
+**How to apply:** Scope that tagline to the withdrawal page; use marathon imagery without headphones and retain the real withdrawal and history flows.
+
+The history reconstruction also uses **ENTREPRISE QUI ORGANISE DES COURSES** and the exact global labels **Recharges, Retraits, Solde**. Preserve real amounts, dates, channels, references and statuses; never turn a pending or unknown record into a success for visual fidelity.
+
+**Why:** The user explicitly supplied this history-specific protocol and prohibited changes to financial records or existing history functionality.
+
+**How to apply:** Apply the sporting presentation to all three history destinations while retaining manual-deposit requests, balance entries, existing filters, pagination, errors and empty/loading states.
+
+**How to apply:** Scope the sporting identity to login, registration, home, products, “Moi”, “Équipe” and withdrawals. Product, account, team and withdrawal imagery must show running/marathons only, without earphones or electronics, including the owned-products destination reached after purchase; this supersedes the older clip-on imagery rule on those surfaces. Keep real API-derived VIP prices, incomes and durations rather than screenshot example values, and never label income guaranteed. Account balances, income, phone and invitation code must remain real session data. Team codes, invitation URLs, aggregates, level counts and rewards must remain live data, with real clipboard feedback and the existing team-detail destinations. The team redesign must not change the 40/2/1 first-approved-deposit commission policy or add retroactive rewards. Keep Dépôt, Retrait, Présence and Assistance linked to their actual existing functions on home, and preserve Recharge, Retrait, Historique and every existing service label on “Moi”. Keep exactly Accueil, Produit, Équipe and Moi in that order; the user's new shared navigation styling applies across pages. Do not create event bookings, rename other features, alter payments or introduce new authentication. Preserve referral-code handling, account creation, catalog-backed search, logout/session reset and notification behavior.
 
 Do not display the payment provider's SonaraPay name anywhere in the frontend; use **Open-Ear Pay**, including administration labels and notifications.
 

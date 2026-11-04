@@ -6,6 +6,7 @@ import { ManualDepositList } from '../components/ManualDeposits';
 import { dt, errMsg, fcfa, str } from '../lib/api';
 import { historyPaymentReference } from '../lib/paymentReference';
 import { athlonProductImage } from '../lib/athlonProductImage';
+import { AthlonHistory, HistoryEmpty, HistoryError, HistoryPager, HistorySkeleton, StatusBadge, TransactionCard } from './AthlonHistory';
 
 const FRESH = { staleTime: 15_000, refetchOnMount: 'always' as const };
 const statusOf = (s: string, wd = false): [string, string] => {
@@ -15,11 +16,7 @@ const statusOf = (s: string, wd = false): [string, string] => {
   return ['À vérifier', '#7a7f8a'];
 };
 const PAGE = 30;
-const rowSt = { display: 'flex', justifyContent: 'space-between', gap: 12, padding: '9px 12px', borderTop: '1px solid #555', fontSize: 14, color: '#222' } as const;
 
-function Tabs({ items }: { items: [string, string, boolean][] }) {
-  return <div role="tablist" style={{ display: 'flex', margin: '0 12px 10px', border: '1px solid #111' }}>{items.map(([h, l, on]) => <Link key={h} href={h} role="tab" aria-selected={on} data-testid={`tab-${h.slice(1).replace('/', '-')}`} style={{ flex: 1, textAlign: 'center', padding: '9px 4px', fontSize: 13, textDecoration: 'none', background: on ? '#111' : '#fff', color: on ? '#fff' : '#222', fontWeight: on ? 700 : 400 }}>{l}</Link>)}</div>;
-}
 function Pager({ page, set, total, busy }: { page: number; set: (n: number) => void; total: number; busy?: boolean }) {
   const next = page * PAGE < total;
   return <div style={{ textAlign: 'center', margin: '12px 0', color: '#999', fontSize: 13 }}>
@@ -35,22 +32,28 @@ function TxHistory({ kind, top }: { kind: 'deposit' | 'withdrawal'; top?: ReactN
   const q = useGetTransactionHistory(params, { query: { queryKey: getGetTransactionHistoryQueryKey(params), ...FRESH, placeholderData: (p) => p } });
   const dep = kind === 'deposit';
   const title = dep ? 'Historique de recharge' : 'Historique des retraits';
-  return (<Page title={title} theme="grey cen" back={dep ? '/recharge' : '/withdraw'}>
-    <Tabs items={[['/recharge/history', 'Recharges', dep], ['/withdraw/history', 'Retraits', !dep], ['/history', 'Solde', false]]} />
-    {top}
-    {q.isLoading && <Loading />}
-    {q.isError && <ErrorBox text={`Historique indisponible : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
-    {q.data && <div style={{ padding: '0 12px' }}>
-      {q.data.items.length === 0 && <p style={{ textAlign: 'center', color: '#777', padding: '30px 0 8px' }} data-testid="text-empty">{dep ? 'Aucune recharge pour le moment.' : 'Aucun retrait pour le moment.'}</p>}
-      {q.data.items.map((e) => { const [sl, sc] = statusOf(e.status, !dep);
-        const rows: [string, ReactNode][] = [['Réf. commande', dep ? historyPaymentReference(e.reference, e.channel) : e.reference], ...(dep ? [['Canal', e.channel || '-'] as [string, ReactNode]] : []), ...(dep ? [] : [['Montant reçu', e.received_amount == null ? '-' : fcfa(e.received_amount)] as [string, ReactNode]]), ['État', <span style={{ color: sc }}>{sl}</span>], ['Temps', dt(e.created_at)]];
-        return <div key={e.id} data-testid={`tx-${e.id}`} style={{ border: '1px solid #555', borderRadius: 6, background: '#fff', marginBottom: 10, overflow: 'hidden' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', fontWeight: 700, fontSize: 15, borderBottom: '1px dotted #555' }}><span>{dep ? 'Ordre de dépôt' : 'Ordre de retrait'}</span><span>{fcfa(e.amount)}</span></div>
-          {rows.map(([l, v]) => <div key={l} style={rowSt}><span>{l}</span><span style={{ textAlign: 'right', wordBreak: 'break-all' }}>{v}</span></div>)}</div>; })}
-      <Pager page={page} set={setPage} total={q.data.total} busy={q.isPlaceholderData || q.isFetching} /></div>}
-  </Page>);
+  return <AthlonHistory title={title} back={dep ? '/recharge' : '/withdraw'} active={dep ? 'deposit' : 'withdrawal'}>
+    {top && <div className="athh-manual">{top}</div>}
+    {q.isLoading && <HistorySkeleton />}
+    {q.isError && <HistoryError message={`Historique indisponible : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
+    {q.data && <>
+      {q.data.items.length === 0 && <HistoryEmpty>{dep ? 'Aucune recharge pour le moment.' : 'Aucun retrait pour le moment.'}</HistoryEmpty>}
+      <div className="athh-tx-list">{q.data.items.map((e) => {
+        const [label, color] = statusOf(e.status, !dep);
+        const rows = [
+          { label: 'Réf. commande', value: dep ? historyPaymentReference(e.reference, e.channel) : e.reference, icon: 'reference' as const },
+          ...(dep ? [{ label: 'Canal', value: e.channel || '-', icon: 'channel' as const }] : []),
+          ...(!dep ? [{ label: 'Montant reçu', value: e.received_amount == null ? '-' : fcfa(e.received_amount), icon: 'received' as const }] : []),
+          { label: 'État', value: <StatusBadge label={label} color={color} />, icon: 'status' as const },
+          { label: 'Temps', value: dt(e.created_at), icon: 'date' as const },
+        ];
+        return <TransactionCard key={e.id} id={String(e.id)} withdrawal={!dep} amount={fcfa(e.amount)} rows={rows} />;
+      })}</div>
+      <HistoryPager page={page} pages={Math.max(1, Math.ceil(q.data.total / PAGE))} busy={q.isPlaceholderData || q.isFetching} onPage={setPage} />
+    </>}
+  </AthlonHistory>;
 }
-export const RechargeHistory = () => <TxHistory kind="deposit" top={<div style={{ padding: '0 12px 12px' }}><ManualDepositList hideWhenEmpty heading="Mes demandes de dépôt manuel" /></div>} />;
+export const RechargeHistory = () => <TxHistory kind="deposit" top={<ManualDepositList hideWhenEmpty heading="Mes demandes de dépôt manuel" />} />;
 export const WithdrawHistory = () => <TxHistory kind="withdrawal" />;
 
 export function ActiveProducts() {

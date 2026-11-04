@@ -38,3 +38,9 @@ Payment forms must keep their size while the mobile keyboard is open; allow scro
 **Why:** Fitting the entire card to the keyboard-reduced viewport made the payment page shrink and its text unreadable on iPhone. The owner requested correcting all payment steps.
 
 **How to apply:** The owner subsequently rejected the miniature resting manual-payment page too. Keep payment forms at their natural size, using the mobile width and scrolling when content is taller than the viewport. Do not restore whole-form height-fitting transforms, even with the keyboard closed. Check both keyboard resize and closing transitions.
+
+Use page-unique CSS namespaces for each reconstructed Athlon surface, including keyframes.
+
+**Why:** Page styles are loaded together; reusing generic branded hero/header classes inherited an unrelated vertical transform and animations, clipping the withdrawal title and defeating reduced-motion settings.
+
+**How to apply:** Isolate selectors rather than relying on stylesheet order. Check computed transforms and animations across breakpoints, and ensure reduced-motion rules cover animated descendants as well as the page root.
