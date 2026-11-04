@@ -5,7 +5,7 @@ description: Product naming, premium clip-on imagery, and surfaces excluded from
 
 The platform is named **Open-Ear** and the payment interface **Open-Ear Pay**. Other pages should use premium imagery of “Clip-On Open-Ear Earbuds”, without IVECO branding or its automotive visual identity.
 
-The login, registration, home, product, “Moi”, “Équipe”, withdrawal and history pages are explicit exceptions: reproduce the supplied **ATHLON WORLD** marathon references, retaining existing authentication and operational functions.
+The login, registration, home, product, “Moi”, “Équipe”, recharge, presence, withdrawal and history pages are explicit exceptions: reproduce the supplied **ATHLON WORLD** marathon references, retaining existing authentication and operational functions.
 
 **Why:** The user chose “Remplacer la connexion Openi”, then supplied registration, home, VIP catalog, account, team, withdrawal and history references with instructions to preserve all real financial data and actions.
 
@@ -21,6 +21,12 @@ The history reconstruction also uses **ENTREPRISE QUI ORGANISE DES COURSES** and
 
 **How to apply:** Apply the sporting presentation to all three history destinations while retaining manual-deposit requests, balance entries, existing filters, pagination, errors and empty/loading states.
 
+The Présence reference uses the courses signature, a female runner portrait and a medal-shaped daily reward. Its pictured 200 FCFA and one day must never replace actual attendance data.
+
+**Why:** The user explicitly requested this reconstruction and required live statistics, server-confirmed rewards, one check-in per UTC day, and verification against the supplied image.
+
+**How to apply:** Preserve the existing attendance API and UTC policy. Do not show a successful reward before server confirmation or let visual changes enable repeated requests. Preserve honest loading, retry and error states.
+
 **How to apply:** Scope the sporting identity to login, registration, home, products, “Moi”, “Équipe” and withdrawals. Product, account, team and withdrawal imagery must show running/marathons only, without earphones or electronics, including the owned-products destination reached after purchase; this supersedes the older clip-on imagery rule on those surfaces. Keep real API-derived VIP prices, incomes and durations rather than screenshot example values, and never label income guaranteed. Account balances, income, phone and invitation code must remain real session data. Team codes, invitation URLs, aggregates, level counts and rewards must remain live data, with real clipboard feedback and the existing team-detail destinations. The team redesign must not change the 40/2/1 first-approved-deposit commission policy or add retroactive rewards. Keep Dépôt, Retrait, Présence and Assistance linked to their actual existing functions on home, and preserve Recharge, Retrait, Historique and every existing service label on “Moi”. Keep exactly Accueil, Produit, Équipe and Moi in that order; the user's new shared navigation styling applies across pages. Do not create event bookings, rename other features, alter payments or introduce new authentication. Preserve referral-code handling, account creation, catalog-backed search, logout/session reset and notification behavior.
 
 Do not display the payment provider's SonaraPay name anywhere in the frontend; use **Open-Ear Pay**, including administration labels and notifications.
@@ -29,11 +35,11 @@ Do not display the payment provider's SonaraPay name anywhere in the frontend; u
 
 **How to apply:** Change visible wording only. Preserve provider identifiers, API routes, credentials, reconciliation and payment behavior.
 
-The Recharge page is an exception to the clip-on imagery rule: use the user's supplied turquoise photograph of two smiling people wearing over-ear headphones.
+The Recharge page now follows the supplied **ATHLON WORLD** marathon reference, with the signature **ENTREPRISE QUI ORGANISE DES COURSES** and sporting imagery. This supersedes the earlier turquoise photograph of people wearing headphones.
 
-**Why:** The user explicitly chose this image for Recharge after the general rebrand.
+**Why:** The user supplied a later recharge-specific reconstruction protocol and reference while explicitly requiring the existing financial flow to remain intact.
 
-**How to apply:** Keep this choice scoped to Recharge; do not propagate it to the payment steps, home, or notification.
+**How to apply:** Preserve editable amounts, backend-configured limits with the existing 3,000 FCFA minimum fallback, preset choices, manual requests, account-scoped drafts and operator selection. Keep this change scoped to Recharge; do not propagate it to the payment steps or notification.
 
 The profile should follow the user's ivory/black/orange reference, with a warm-lit headphone banner and no notification or account icons at the top.
 
