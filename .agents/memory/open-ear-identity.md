@@ -5,6 +5,12 @@ description: Product naming, premium clip-on imagery, and surfaces excluded from
 
 The platform is named **Open-Ear** and the payment interface **Open-Ear Pay**. Other pages should use premium imagery of “Clip-On Open-Ear Earbuds”, without IVECO branding or its automotive visual identity.
 
+The “Mon équipe” member-detail screen also follows the supplied ATHLON WORLD reference: level selection, masked members and a stadium-track end state, without replacing real values with the reference's examples.
+
+**Why:** The user supplied a separate member-detail reconstruction protocol, explicitly preserving existing API data and business rules.
+
+**How to apply:** Keep member deposit totals distinct from referral commissions. Decorative laurels must yield space to large real amounts; do not invent a member-profile route when the existing service provides no member identifier.
+
 The login, registration, home, product, “Moi”, “Équipe”, recharge, presence, withdrawal and history pages are explicit exceptions: reproduce the supplied **ATHLON WORLD** marathon references, retaining existing authentication and operational functions.
 
 **Why:** The user chose “Remplacer la connexion Openi”, then supplied registration, home, VIP catalog, account, team, withdrawal and history references with instructions to preserve all real financial data and actions.

@@ -7,6 +7,7 @@ import { dt, errMsg, fcfa, str } from '../lib/api';
 import { historyPaymentReference } from '../lib/paymentReference';
 import { athlonProductImage } from '../lib/athlonProductImage';
 import { AthlonHistory, HistoryEmpty, HistoryError, HistoryPager, HistorySkeleton, StatusBadge, TransactionCard } from './AthlonHistory';
+import AthlonTeamDetails from './AthlonTeamDetails';
 
 const FRESH = { staleTime: 15_000, refetchOnMount: 'always' as const };
 const statusOf = (s: string, wd = false): [string, string] => {
@@ -16,15 +17,6 @@ const statusOf = (s: string, wd = false): [string, string] => {
   return ['À vérifier', '#7a7f8a'];
 };
 const PAGE = 30;
-
-function Pager({ page, set, total, busy }: { page: number; set: (n: number) => void; total: number; busy?: boolean }) {
-  const next = page * PAGE < total;
-  return <div style={{ textAlign: 'center', margin: '12px 0', color: '#999', fontSize: 13 }}>
-    {(page > 1 || next) && <div style={{ display: 'flex', justifyContent: 'center', gap: 12, alignItems: 'center', marginBottom: 8 }}>
-      <button className="btn wh" disabled={busy || page <= 1} onClick={() => set(page - 1)} data-testid="button-prev">Précédent</button><span style={{ color: '#444' }}>{page}</span>
-      <button className="btn wh" disabled={busy || !next} onClick={() => set(page + 1)} data-testid="button-next">Suivant</button></div>}
-    {!next && !busy && 'Plus aucune donnée'}</div>;
-}
 
 function TxHistory({ kind, top }: { kind: 'deposit' | 'withdrawal'; top?: ReactNode }) {
   const [page, setPage] = useState(1);
@@ -88,23 +80,17 @@ export function TeamDetails() {
   const qs = Number(new URLSearchParams(useSearch()).get('level'));
   const [lv, setLv] = useState([1, 2, 3].includes(qs) ? qs : 1);
   const [pg, setPg] = useState(1);
-  const SIZE = PAGE;
   const levels = q.data?.levels ?? [];
   const cur = levels.find((l) => l.level === lv) ?? levels[0];
-  return (<Page title="Mon équipe" theme="cen" back="/team">
-    {q.isLoading && <Loading />}
-    {q.isError && <ErrorBox text={`Équipe indisponible : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
-    {cur && <>
-      <div role="tablist" style={{ display: 'flex', borderBottom: '1px solid #e5e5e5' }}>{levels.map((l) => { const on = l.level === cur.level;
-        return <button key={l.level} role="tab" aria-selected={on} onClick={() => { setLv(l.level); setPg(1); }} data-testid={`tab-level-${l.level}`} style={{ flex: 1, background: 'none', border: 0, borderBottom: on ? '1px solid #111' : '1px solid transparent', padding: '12px 4px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, color: '#111' }}>
-          <div style={{ fontSize: 15, marginBottom: 6 }} data-testid={`text-deposits-${l.level}`}>{fcfa(l.members.reduce((a, m) => a + (Number(m.deposit_amount) || 0), 0))}</div>Niveau {l.level}({l.count})</button>; })}</div>
-      {cur.members.length === 0 && <p style={{ textAlign: 'center', color: '#777', padding: 30 }} data-testid="text-empty">Aucun membre à ce niveau.</p>}
-      {cur.members.slice((pg - 1) * SIZE, pg * SIZE).map((m, i) => { const dep = m.deposit_amount;
-        return <div key={i} data-testid={`member-${cur.level}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 20px', borderBottom: '1px solid #eee' }}>
-          <img src={photo('openi-gold-logo.png')} alt="Openi" width={36} height={36} style={{ borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
-          <div style={{ flex: 1 }}><b style={{ fontWeight: 600 }}>{str(m.phone)}</b><div style={{ fontSize: 12.5, color: '#888', marginTop: 3 }}>{dt(str(m.created_at))}</div></div>
-          <b style={{ fontSize: 14 }}>{dep == null ? '-' : Number(dep).toLocaleString('en-US')}</b></div>; })}
-      <Pager page={pg} set={setPg} total={cur.members.length} />
-    </>}
-  </Page>);
+  return <AthlonTeamDetails
+    key={`${cur?.level}-${pg}`}
+    loading={q.isLoading}
+    error={q.isError ? `Équipe indisponible : ${errMsg(q.error)}` : undefined}
+    retry={() => q.refetch()}
+    levels={levels}
+    selectedLevel={cur?.level}
+    page={pg}
+    onSelectLevel={(level) => { setLv(level); setPg(1); }}
+    onPage={setPg}
+  />;
 }
