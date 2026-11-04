@@ -1,6 +1,6 @@
 - [Openi authorization](openi-clone-authorization.md) — owner approved expanding the visual prototype into real accounts/backend; preserve frontend, no real test payments or shared production DB.
 - [Screenshot fidelity and responsiveness](responsive-references.md) — use screenshots only as references, never as page backgrounds; real responsive elements and separate web photos.
-- [Open-Ear identity](open-ear-identity.md) — Open-Ear / Open-Ear Pay; direct payment uses approved SHOKZ eyewear; home and notification excluded from rebrand.
+- [Open-Ear identity](open-ear-identity.md) — Athlon World login/registration exception; Open-Ear Pay and SHOKZ payment imagery; home and notifications excluded from rebrand.
 - [Imported administration](imported-administration.md) — owner approved ZIP rules with non-destructive migration; backend policy overrides conflicting frontend labels.
 - [Mission policy changes](mission-policy.md) — explicit claims replace automatic milestones; preserve earlier payouts without top-ups or a second payment.
 - [SonaraPay live contract](sonarapay-contract.md) — actual field casing differs from the guide; raw pending acknowledgement is not final status or proof of phone prompt delivery.
