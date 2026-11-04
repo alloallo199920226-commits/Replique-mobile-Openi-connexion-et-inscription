@@ -5,11 +5,11 @@ description: Product naming, premium clip-on imagery, and surfaces excluded from
 
 The platform is named **Open-Ear** and the payment interface **Open-Ear Pay**. Other pages should use premium imagery of “Clip-On Open-Ear Earbuds”, without IVECO branding or its automotive visual identity.
 
-The login, registration and home pages are explicit exceptions: reproduce the supplied **ATHLON WORLD** marathon references, retaining existing authentication and operational functions.
+The login, registration, home, product and “Moi” account pages are explicit exceptions: reproduce the supplied **ATHLON WORLD** marathon references, retaining existing authentication and operational functions.
 
-**Why:** The user chose “Remplacer la connexion Openi”, supplied the matching registration reference, then supplied a replacement white/lime homepage reference that explicitly retains financial shortcuts and the four existing navigation labels.
+**Why:** The user chose “Remplacer la connexion Openi”, supplied matching registration and white/lime home references, then supplied sports-only VIP catalog and account references with instructions to preserve all real financial data and actions.
 
-**How to apply:** Scope the sporting identity to login, registration and home. Keep Dépôt, Retrait, Présence and Assistance linked to their actual existing functions. Keep exactly Accueil, Produit, Équipe and Moi in that order; the user's new shared navigation styling applies across pages. Do not create event bookings, rename other features, alter payments or introduce new authentication. Preserve referral-code handling, account creation, catalog-backed search and notification behavior.
+**How to apply:** Scope the sporting identity to login, registration, home, products and “Moi”. Product and account imagery must show running/marathons only, without earphones or electronics, including the owned-products destination reached after purchase; this supersedes the older clip-on imagery rule on those surfaces. Keep real API-derived VIP prices, incomes and durations rather than screenshot example values, and never label income guaranteed. Account balances, income, phone and invitation code must remain real session data. Keep Dépôt, Retrait, Présence and Assistance linked to their actual existing functions on home, and preserve Recharge, Retrait, Historique and every existing service label on “Moi”. Keep exactly Accueil, Produit, Équipe and Moi in that order; the user's new shared navigation styling applies across pages. Do not create event bookings, rename other features, alter payments or introduce new authentication. Preserve referral-code handling, account creation, catalog-backed search, logout/session reset and notification behavior.
 
 Do not display the payment provider's SonaraPay name anywhere in the frontend; use **Open-Ear Pay**, including administration labels and notifications.
 

@@ -13,7 +13,7 @@ import { errMsg, fcfa, str } from '../lib/api';
 import { useAccount } from '../lib/session';
 import { clearIdem, idemId, refreshAll } from '../lib/idem';
 import { dialCode } from '../lib/channels';
-import { productImage } from '../lib/productImage';
+import AthlonProducts from './AthlonProducts';
 
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
@@ -38,21 +38,13 @@ export function Products() {
     });
   };
   const short = sel ? a.balance < num(sel.data.price) : false;
-  return (<Page title="Produit" nav back="/home">
-    <div className="sec" style={{ display: 'grid', gap: 10 }}>
-      <Link href="/products/active" className="btn full" data-testid="link-active-products">Mes produits achetés</Link>
-      <h3 style={{ margin: '8px 0 0' }}>Produits</h3>
-      {q.isLoading && <Loading />}
-      {q.isError && <ErrorBox text={`Produits indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
-      {q.isSuccess && list.length === 0 && <p style={{ color: '#666', fontSize: 14 }} data-testid="text-no-products">Aucun produit n'est configuré pour le moment.</p>}
-      {list.map((p) => { const price = num(p.data.price); const can = a.balance >= price; const img = productImage(p.data, photo(''));
-        return <div key={p.id} className="card" style={{ display: 'flex', gap: 12, alignItems: 'center' }} data-testid={`product-${p.id}`}>
-          <img src={img} alt={`Écouteurs open-ear — ${str(p.data.name)}`} loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = productImage(p.data, photo(''), false); }} style={{ width: 84, height: 84, flex: 'none', objectFit: 'contain', background: '#f4f5f8', borderRadius: 12 }} />
-          <div style={{ flex: 1, minWidth: 0, fontSize: 13, overflowWrap: 'anywhere' }}><b style={{ fontSize: 15 }}>{str(p.data.name)}</b><div>{fcfa(price)}</div>
-            {p.data.daily_income != null && <div style={{ color: '#1f6fd0' }}>Revenu : {fcfa(num(p.data.daily_income))} / jour</div>}
-            <div style={{ color: '#6b7280' }}>{str(p.data.duration_days)} jours</div></div>
-          <button className="btn" style={{ minHeight: 36, padding: '0 14px', fontSize: 14 }} onClick={() => { setErr(''); setSel(p); }} data-testid={`button-detail-${p.id}`} title={can ? '' : 'Solde insuffisant'}>Acheter</button></div>; })}
-    </div>
+  return (<AthlonProducts
+    products={list}
+    loading={q.isLoading}
+    error={q.isError ? `Produits indisponibles : ${errMsg(q.error)}` : ''}
+    retry={() => q.refetch()}
+    onSelect={(product) => { setErr(''); setSel(product); }}
+  >
     {sel && <Modal onClose={() => { if (!mut.isPending) setSel(null); }} label="Confirmer l'achat">
       <div className="body" style={{ paddingTop: 20 }}>
         <h2 style={{ margin: '0 0 8px', fontSize: 18 }}>Confirmer l'achat</h2>
@@ -68,7 +60,7 @@ export function Products() {
         {short && <Link href="/recharge" className="btn full wh" data-testid="link-recharge">Recharger</Link>}
         <button className="btn full wh" onClick={() => setSel(null)} disabled={mut.isPending} data-testid="button-cancel-purchase">Annuler</button>
       </div></Modal>}
-  </Page>);
+  </AthlonProducts>);
 }
 
 /* ---------- Bank / wallets ---------- */

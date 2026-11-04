@@ -5,7 +5,7 @@ import { ErrorBox, Loading, Page, photo } from '../lib/ui';
 import { ManualDepositList } from '../components/ManualDeposits';
 import { dt, errMsg, fcfa, str } from '../lib/api';
 import { historyPaymentReference } from '../lib/paymentReference';
-import { productImage } from '../lib/productImage';
+import { athlonProductImage } from '../lib/athlonProductImage';
 
 const FRESH = { staleTime: 15_000, refetchOnMount: 'always' as const };
 const statusOf = (s: string, wd = false): [string, string] => {
@@ -57,7 +57,7 @@ export function ActiveProducts() {
   const q = useGetOwnedProducts({ query: { queryKey: getGetOwnedProductsQueryKey(), ...FRESH, refetchInterval: 15_000 } });
   const box = { flex: 1, minWidth: 0, borderRadius: 8, padding: '12px 14px', color: '#e2edf7', background: 'linear-gradient(120deg,#0b1f3a,#10305e 70%,#0d2a52)', border: '1px solid #22d3ee33', boxShadow: '0 4px 14px #0b1f3a14' } as const;
   return (<Page title="Mes produits" theme="" nav back="/products">
-    <img src={photo('oe-studio.jpg')} alt="Écouteurs open-ear à clip Open-Ear" style={{ width: 'calc(100% - 12px)', margin: '0 6px', height: 'clamp(130px,42vw,200px)', objectFit: 'cover', borderRadius: 4 }} />
+    <img src={photo('athlon-products-hero.webp')} alt="Coureuse participant à un marathon international" style={{ width: 'calc(100% - 12px)', margin: '0 6px', height: 'clamp(130px,42vw,200px)', objectFit: 'cover', objectPosition: '50% 22%', borderRadius: 4 }} />
     {q.isLoading && <Loading />}
     {q.isError && <ErrorBox text={`Produits indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
     {q.data && <>
@@ -67,7 +67,7 @@ export function ActiveProducts() {
       {q.data.items.length === 0 && <p style={{ textAlign: 'center', color: '#777', padding: 24 }} data-testid="text-empty">Aucun produit pour le moment.</p>}
       {q.data.items.map((p) => { const s = p.snapshot as Record<string, unknown>; const daily = s.daily_income ?? s.daily_revenue; const dur = s.duration_days; const total = s.total_income ?? s.total_revenue; const m = (v: unknown) => (v == null || v === '' ? '-' : fcfa(Number(v)));
         return <div key={p.id} data-testid={`owned-${p.id}`} style={{ display: 'flex', gap: 12, padding: '14px 8px', borderBottom: '1px solid #eee' }}>
-          <img src={productImage(s, photo(''))} alt={`Écouteurs open-ear — ${str(s.name)}`} loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = productImage(s, photo(''), false); }} style={{ width: 84, height: 84, objectFit: 'contain', background: '#f4f5f8', borderRadius: 12, flex: 'none' }} />
+          <img src={athlonProductImage(s, photo(''))} alt={`Course à pied — ${str(s.name)}`} loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = photo('athlon-products-hero.webp'); }} style={{ width: 84, height: 84, objectFit: 'cover', background: '#f4f5f8', borderRadius: 12, flex: 'none' }} />
           <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', fontSize: 14, color: '#555', lineHeight: 2 }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 8px', justifyContent: 'space-between', color: '#111' }}><b style={{ fontWeight: 600 }}>{str(s.name) || 'Produit'}</b>{p.source !== 'admin_grant' && <b style={{ color: '#2b3a5c' }}>{fcfa(p.amount)}</b>}</div>
             <div>Revenu quotidien : {m(daily)}</div>

@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Wallet, Banknote, ClipboardList, Info, Headset, History, ScrollText, Download, CreditCard, Lock, Gift, ArrowRight, LogOut } from 'lucide-react';
-import './my.css';
-import { useGetTeam, useLogoutAccount } from '@workspace/api-client-react';
-import { BottomNav, ErrorBox, Loading, Page, photo, useTitle, BASE } from '../lib/ui';
+import { History } from 'lucide-react';
+import { useGetTeam } from '@workspace/api-client-react';
+import { ErrorBox, Loading, Page, photo, BASE } from '../lib/ui';
 import { errMsg, fcfa } from '../lib/api';
-import { useAccount, useAuthReset, useConfig } from '../lib/session';
+import { useAccount, useConfig } from '../lib/session';
 import { ManualDepositList } from '../components/ManualDeposits';
 import { writeDraft } from '../lib/idem';
 import { useCheckIn, useGetAttendance, getGetAttendanceQueryKey } from '@workspace/api-client-react';
@@ -50,40 +49,7 @@ export function Team() {
     </Page>
   );
 }
-const grid = [['/about', 'À propos de nous', Info], ['/support', 'Service client', Headset], ['/history', 'Historique', History], ['/rules', 'Règlement', ScrollText], ['/download', "Télécharger l'app", Download], ['/bank', 'Lier un portefeuille', CreditCard], ['/password', 'Modifier MDP', Lock], ['/gift', 'Échanger un cadeau', Gift]] as const;
-export function My() {
-  useTitle('Moi');
-  const a = useAccount();
-  const [, nav] = useLocation();
-  const reset = useAuthReset();
-  const out = useLogoutAccount();
-  const [err, setErr] = useState('');
-  const logout = () => { setErr(''); out.mutate(undefined, { onSuccess: () => { reset(); nav('/login'); }, onError: (e) => setErr(errMsg(e)) }); };
-  return (
-    <div className="page my2">
-      <div className="hd" data-testid="text-phone">
-        <span className="av" aria-hidden="true">O</span>
-        <div><small>Bonjour,</small><b>Open-Ear</b><small>Compte : {a.phone}</small><small style={{ fontSize: 12 }}>Code d'invitation : {a.referral_code}</small></div>
-      </div>
-      {(a.blocked || a.banned || a.withdrawals_blocked) && <p className="err" role="alert" data-testid="status-flags">{a.banned ? 'Compte banni.' : a.blocked ? 'Compte bloqué.' : 'Retraits bloqués.'}</p>}
-      <div className="card bal">
-        <div><span>Solde du compte</span><b data-testid="text-balance">{fcfa(a.balance)}</b><em>Disponible</em></div>
-        <div><span>Revenus cumulés</span><b data-testid="text-income">{fcfa(a.income)}</b><em>Depuis l'inscription</em></div>
-      </div>
-      <div className="act">
-        {[['/recharge', 'Recharge', Wallet], ['/withdraw', 'Retrait', Banknote], ['/history', 'Historique', ClipboardList]].map(([h, l, I]: any) => <Link key={l} href={h} className="card"><span className="ico"><I size={20} /></span><div><span style={{ color: '#16130f' }}>{l}</span><ArrowRight size={16} /></div></Link>)}
-      </div>
-      <Link href="/tasks" className="ban"><img src={photo('oe-profile-headphones.jpg')} alt="Casque audio noir sur un socle, éclairé de lumière ambrée" /><div><small>Centre des tâches</small><h2>Gérez votre compte en toute simplicité</h2><p>Consultez vos tâches et suivez votre activité.</p><span className="go">Voir <ArrowRight size={16} /></span></div></Link>
-      <div className="ut">
-        {grid.map(([h, l, I]) => <Link key={h} href={h} data-testid={`link-${h.slice(1)}`}><I size={24} color="#16130f" strokeWidth={1.5} />{l}</Link>)}
-        <Link href="/gift" className="promo" data-testid="link-gift-promo"><span>Échanger un cadeau<br /><small style={{ fontWeight: 400, color: '#6d655a' }}>Voir la page cadeau</small></span><Gift size={30} color="#f28a2e" /></Link>
-      </div>
-      {err && <ErrorBox text={err} />}
-      <button className="lo" onClick={logout} disabled={out.isPending} data-testid="link-logout"><LogOut size={18} />{out.isPending ? 'Déconnexion…' : 'Déconnexion'}</button>
-      <BottomNav />
-    </div>
-  );
-}
+export { My } from './My';
 const AMOUNTS = [3000, 6000, 15000, 40000, 100000];
 export function Recharge() {
   const [amt, setAmt] = useState(''); const [dErr, setDErr] = useState('');
