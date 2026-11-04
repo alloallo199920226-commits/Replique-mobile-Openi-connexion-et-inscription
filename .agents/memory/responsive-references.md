@@ -44,3 +44,9 @@ Use page-unique CSS namespaces for each reconstructed Athlon surface, including 
 **Why:** Page styles are loaded together; reusing generic branded hero/header classes inherited an unrelated vertical transform and animations, clipping the withdrawal title and defeating reduced-motion settings.
 
 **How to apply:** Isolate selectors rather than relying on stylesheet order. Check computed transforms and animations across breakpoints, and ensure reduced-motion rules cover animated descendants as well as the page root.
+
+When a generated public image changes aspect ratio, verify the browser's natural image dimensions against the actual file before adjusting the crop again.
+
+**Why:** A persistent preview browser retained an earlier square portrait after it was replaced by a wide composition, making correct CSS appear to crop the wrong region.
+
+**How to apply:** Use a distinct descriptive asset filename for the new composition, or explicitly clear the cached image before further visual comparisons.

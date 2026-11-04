@@ -11,6 +11,12 @@ The “Mon équipe” member-detail screen also follows the supplied ATHLON WORL
 
 **How to apply:** Keep member deposit totals distinct from referral commissions. Decorative laurels must yield space to large real amounts; do not invent a member-profile route when the existing service provides no member identifier.
 
+The Service client page follows the supplied ATHLON WORLD headset-adviser reference, while actual configured contact destinations and handles remain authoritative.
+
+**Why:** The user's support reconstruction protocol explicitly says to preserve existing contact URLs and never fabricate them; the screenshot's example handle is not a contact-change instruction.
+
+**How to apply:** Keep optional channels, configured availability and custom service imagery. Preserve both password-safety tips and do not extend this rebrand to payment or notification pages.
+
 The login, registration, home, product, “Moi”, “Équipe”, recharge, presence, withdrawal and history pages are explicit exceptions: reproduce the supplied **ATHLON WORLD** marathon references, retaining existing authentication and operational functions.
 
 **Why:** The user chose “Remplacer la connexion Openi”, then supplied registration, home, VIP catalog, account, team, withdrawal and history references with instructions to preserve all real financial data and actions.

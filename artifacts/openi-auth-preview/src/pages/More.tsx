@@ -8,6 +8,7 @@ import { ErrorBox, Loading, Page, photo } from '../lib/ui';
 import { apiGet, dt, errMsg, fcfa, str } from '../lib/api';
 import { useAccount, useConfig } from '../lib/session';
 import { ActivityCard, AthlonHistory, HistoryEmpty, HistoryError, HistoryPager, HistorySkeleton, LegacyBalanceFilters } from './AthlonHistory';
+import AthlonSupport from './AthlonSupport';
 
 const useSite = () => useConfig().data?.site ?? {};
 const lines = (t?: string) => (t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
@@ -43,25 +44,13 @@ export function HistoryPage() {
   </AthlonHistory>;
 }
 export function Support() {
-  const st = useSite();
-  const hrs = st.support_hours;
-  const supportHandle = typeof st.support_url === 'string' ? st.support_url.match(/^https:\/\/t\.me\/([a-zA-Z0-9_]+)\/?$/)?.[1] : null;
-  return (<Page title="Service client">
-    <div className="sec">
-      <h2 style={{ textAlign: 'center', fontWeight: 400, fontSize: 22, margin: '4px 0 16px' }}>Votre conseiller client dédié</h2>
-      <div style={{ display: 'grid', gap: 12, padding: '0 8px' }}>
-        <ContactRow url={st.support_url} label={supportHandle ? `@${supportHandle}` : 'Service client Telegram'} id="link-support-url" />
-        <ContactRow url={st.whatsapp_url} label="Chaîne WhatsApp officielle" id="link-support-whatsapp" />
-        <ContactRow url={st.telegram_group_url} label="Communauté Telegram officielle" id="link-telegram-group" />
-        {st.telegram_channel_url && <ContactRow url={st.telegram_channel_url} label="Chaîne Telegram officielle" id="link-telegram-channel" />}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', textAlign: 'center', margin: '28px 0 14px' }}>
-        {[['Privé', '1 à 1'], ['Rapide', '<1 min'], ['Prioritaire', '24/7']].map(([x, y]) => <div key={x}><div style={{ fontSize: 12 }}>{x}</div><div style={{ fontSize: 18, marginTop: 8 }}>{y}</div></div>)}</div>
-      <img src={https(st.service_image_url) || photo('oe-lifestyle.jpg')} alt="Sportive portant des écouteurs open-ear à clip" style={{ width: '100%', aspectRatio: '1/0.95', objectFit: 'cover', objectPosition: '50% 25%', borderRadius: 14 }} />
-      {hrs && <p style={{ fontSize: 11.5, color: '#777', marginTop: 8 }} data-testid="text-hours">*{hrs}</p>}
-      <h3 style={{ margin: '16px 0 10px', fontSize: 19 }}>CONSEILS :</h3>
-      <p style={{ fontSize: 16, lineHeight: 1.6, color: '#444' }}>1. Si vous avez des questions, n'hésitez pas à contacter notre service client en ligne ; nous sommes à votre entière disposition.</p>
-      <p style={{ fontSize: 16, lineHeight: 1.6, color: '#444' }}>2. Veuillez conserver votre mot de passe en toute sécurité et ne jamais le divulguer. Le personnel officiel ne vous le demandera jamais.</p></div>
-  </Page>);
+  const config = useConfig();
+  return <AthlonSupport
+    loading={config.isLoading}
+    error={config.isError ? errMsg(config.error) : undefined}
+    retry={() => { void config.refetch(); }}
+    site={config.data?.site}
+  />;
 }
 const RULES_LIST = (bonus: number, rates: number[]) => [
   `1. Bonus de bienvenue de ${bonus.toLocaleString('fr-FR')} FCFA, crédité une seule fois à l'inscription. Les commissions d'équipe de ${rates[0] ?? 40} % (niveau 1), ${rates[1] ?? 2} % (niveau 2) et ${rates[2] ?? 1} % (niveau 3) s'appliquent uniquement au premier dépôt approuvé de chaque membre. Les achats de produits ne génèrent aucune commission.`,

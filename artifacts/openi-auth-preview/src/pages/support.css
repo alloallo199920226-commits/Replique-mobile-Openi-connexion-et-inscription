@@ -1,0 +1,261 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+.atsu-page {
+  --atsu-green-deep: #063f24;
+  --atsu-green: #087d32;
+  --atsu-lime: #a8f000;
+  --atsu-acid: #32e900;
+  --atsu-navy: #071c42;
+  --atsu-paper: #f5f8f7;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 50% 32%, #fff 0, #f8fbf9 45%, #edf5f0 100%);
+  color: var(--atsu-navy);
+  font-family: 'DM Sans', 'Trebuchet MS', sans-serif;
+  padding: 0 0 12px;
+}
+
+.atsu-shell {
+  width: min(100%, 480px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  position: relative;
+  overflow: hidden;
+  padding: 0 10px;
+}
+
+.atsu-header {
+  height: 84px;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  z-index: 2;
+  animation: atsu-enter .48s ease-out both;
+}
+
+.atsu-round {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: var(--atsu-navy);
+  background: rgba(255,255,255,.88);
+  border: 1px solid #e7eeea;
+  box-shadow: 0 3px 9px rgba(16, 47, 32, .12);
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  position: relative;
+}
+.atsu-round:focus-visible, .atsu-contact-card:focus-visible, .atsu-state button:focus-visible {
+  outline: 3px solid #32a950;
+  outline-offset: 3px;
+}
+.atsu-brand { display: flex; justify-content: center; min-width: 0; }
+.atsu-brand img { display: block; width: min(100%, 294px); height: 52px; object-fit: contain; }
+.atsu-notice-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  background: #52d400;
+  border: 2px solid #fff;
+}
+
+.atsu-hero {
+  height: clamp(190px, 43vw, 214px);
+  min-height: 190px;
+  position: relative;
+  isolation: isolate;
+  margin: 0 -10px;
+  overflow: hidden;
+  border-radius: 43px 43px 34px 34px / 42px 42px 32px 32px;
+  box-shadow: 0 8px 20px rgba(6, 63, 36, .13);
+  animation: atsu-enter .58s .04s ease-out both;
+}
+.atsu-hero-image, .atsu-hero-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.atsu-hero { background: #063f24; }
+.atsu-hero-image { z-index: -2; left: auto; right: 0; width: 72%; object-fit: cover; object-position: 70% 0%; }
+.atsu-hero-shade { z-index: -1; background: linear-gradient(90deg, rgba(3,45,24,.94) 0%, rgba(4,55,29,.77) 34%, rgba(3,40,23,.08) 72%, rgba(0,34,22,.18) 100%); }
+.atsu-hero-copy {
+  position: absolute;
+  left: clamp(25px, 7vw, 38px);
+  top: 24px;
+  width: 52%;
+  color: #fff;
+  z-index: 1;
+}
+.atsu-hero-heading { display: flex; align-items: center; gap: 9px; }
+.atsu-hero-icon { color: var(--atsu-lime); flex: none; width: clamp(27px, 7.8vw, 37px); }
+.atsu-hero-copy h1 { color: #fff; font-size: clamp(18px, 5vw, 25px); line-height: 1.1; letter-spacing: -.65px; margin: 0; font-weight: 800; white-space: nowrap; }
+.atsu-hero-copy p { font-size: 17px; line-height: 1.18; margin: 13px 0 0; font-weight: 500; letter-spacing: -.2px; }
+.atsu-hero-dash { display: block; width: 49px; height: 4px; border-radius: 4px; background: var(--atsu-lime); margin-top: 9px; }
+.atsu-hero-ribbons { width: 100%; height: 55px; position: absolute; left: 0; bottom: -1px; z-index: 0; }
+
+.atsu-contacts { display: grid; gap: 7px; padding: 0 2px; margin-top: 6px; }
+.atsu-contact-card {
+  min-height: 63px;
+  padding: 8px 13px 8px 12px;
+  display: grid;
+  grid-template-columns: 47px 1px minmax(0, 1fr) 21px;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid #e6efea;
+  border-bottom: 2px solid #6fcb21;
+  border-radius: 30px;
+  background: rgba(255,255,255,.96);
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 3px 8px rgba(15, 49, 34, .11), inset 0 1px 0 rgba(255,255,255,.92);
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+  animation: atsu-enter .44s ease-out both;
+}
+.atsu-contact-card:nth-child(2) { animation-delay: .07s; }
+.atsu-contact-card:nth-child(3) { animation-delay: .14s; }
+.atsu-contact-card:nth-child(4) { animation-delay: .21s; }
+.atsu-contact-card:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(15,49,34,.14); border-color: #a2dc58; }
+.atsu-contact-card.is-disabled { opacity: .58; cursor: not-allowed; }
+.atsu-contact-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: white; }
+.atsu-contact-icon-telegram { background: #169ed0; }
+.atsu-contact-icon-whatsapp { background: #13a853; }
+.atsu-contact-divider { height: 38px; width: 1px; background: #cbd5d2; }
+.atsu-contact-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.atsu-contact-copy strong { font-size: clamp(13px, 3.55vw, 15px); line-height: 1.15; font-weight: 800; letter-spacing: -.35px; color: #071c42; overflow-wrap: anywhere; }
+.atsu-contact-copy > span { font-size: clamp(11px, 3vw, 13px); line-height: 1.2; color: #555d60; overflow-wrap: anywhere; }
+.atsu-contact-arrow { color: #47bc18; transition: transform .2s ease; }
+.atsu-contact-card:hover .atsu-contact-arrow { transform: translateX(3px); }
+
+.atsu-benefits {
+  min-height: 98px;
+  display: grid;
+  grid-template-columns: 25px minmax(0, 1fr) 1px minmax(0, 1fr) 1px minmax(0, 1fr) 25px;
+  align-items: center;
+  margin: 8px 4px 11px;
+  padding: 7px 4px;
+  position: relative;
+  border: 2px solid #9df000;
+  border-radius: 34px;
+  color: #f8fff7;
+  background: linear-gradient(105deg, #05602c 0%, #003a20 48%, #07512b 100%);
+  box-shadow: 0 4px 11px rgba(4, 61, 30, .2), inset 0 1px 0 rgba(255,255,255,.14);
+  animation: atsu-enter .5s .13s ease-out both;
+}
+.atsu-laurel { width: 26px; height: 53px; color: #b7f33a; }
+.atsu-laurel-right { transform: scaleX(-1); }
+.atsu-benefit { display: flex; min-width: 0; height: 80px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--atsu-lime); }
+.atsu-benefit > span { color: white; font-size: 13px; line-height: 1.15; font-weight: 600; }
+.atsu-benefit strong { font-size: 13px; line-height: 1.2; color: #153910; background: linear-gradient(#c8ff13, #a8ec00); border-radius: 999px; min-width: 65px; text-align: center; padding: 3px 9px; box-shadow: inset 0 1px rgba(255,255,255,.38); }
+.atsu-benefit-divider { height: 44px; background: rgba(235,255,233,.72); }
+.atsu-hours {
+  margin: -4px 14px 10px;
+  color: #46584c;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.atsu-hours span { color: #087d32; font-weight: 800; margin-right: 5px; }
+
+.atsu-profile {
+  display: block;
+  width: calc(100% - 2px);
+  height: clamp(128px, 29vw, 145px);
+  margin: 0 auto 10px;
+  object-fit: cover;
+  object-position: 50% 50%;
+  border: 2px solid #9de600;
+  border-radius: 27px;
+  background: #17201c;
+  box-shadow: 0 3px 10px rgba(4,55,27,.13);
+}
+
+.atsu-advice {
+  position: relative;
+  margin: 0 5px;
+  padding: 39px 17px 14px;
+  min-height: 168px;
+  border-radius: 32px 32px 30px 30px;
+  border: 1px solid #e7efea;
+  border-bottom: 3px solid #73ce26;
+  background: rgba(255,255,255,.97);
+  box-shadow: 0 5px 14px rgba(13,50,32,.1);
+}
+.atsu-advice-heading {
+  height: 35px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 19px 0 15px;
+  color: #fff;
+  background: linear-gradient(100deg, #087d32, #159d45);
+  border-radius: 28px 0 26px 0;
+  box-shadow: 0 2px 6px rgba(4,73,33,.15);
+}
+.atsu-advice-heading > span { width: 24px; height: 24px; border: 2px solid #d9ffbf; display: grid; place-items: center; border-radius: 50%; }
+.atsu-advice-heading svg { width: 17px; height: 17px; }
+.atsu-advice-heading h2 { font-size: 17px; line-height: 1; margin: 0; font-weight: 800; letter-spacing: -.2px; }
+.atsu-advice-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.atsu-advice-list li { display: grid; grid-template-columns: 31px minmax(0,1fr); gap: 11px; align-items: start; position: relative; }
+.atsu-advice-list li:first-child::after { content: ''; position: absolute; left: 14px; top: 34px; bottom: -11px; border-left: 1px solid #a7c9b5; }
+.atsu-advice-number { width: 28px; height: 28px; border-radius: 50%; color: white; background: #159644; border: 2px solid #b7f3d0; box-shadow: 0 1px 3px rgba(4,65,29,.17); display: grid; place-items: center; font-size: 15px; font-weight: 800; position: relative; z-index: 1; }
+.atsu-advice-list p { margin: 0; padding-top: 1px; font-size: 13.5px; line-height: 1.32; color: #141b18; }
+.atsu-finish { height: 123px; position: relative; margin: -1px -10px 0; overflow: hidden; }
+.atsu-track-art { width: 100%; height: 100%; display: block; }
+
+.atsu-state {
+  margin: 28px 6px;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  border: 1px solid #d4e7db;
+  border-radius: 20px;
+  color: var(--atsu-green-deep);
+  background: #fff;
+  box-shadow: 0 5px 14px rgba(13,50,32,.09);
+}
+.atsu-state > div { display: grid; gap: 5px; }
+.atsu-state > div span { color: #58625d; font-size: 13px; overflow-wrap: anywhere; }
+.atsu-state button { grid-column: 2; width: fit-content; border: 0; border-radius: 99px; padding: 9px 18px; color: #fff; background: #087d32; font: inherit; font-weight: 700; cursor: pointer; }
+.atsu-loading { display: grid; gap: 9px; padding: 7px 3px; }
+.atsu-skeleton { display: block; border-radius: 26px; background: linear-gradient(100deg,#e4eee8 15%,#f6faf7 35%,#e4eee8 55%); background-size: 220% 100%; animation: atsu-shimmer 1.35s ease-in-out infinite; }
+.atsu-skeleton-hero { height: 204px; border-radius: 38px; }
+.atsu-skeleton-row { height: 63px; }
+
+@keyframes atsu-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes atsu-shimmer { to { background-position: -220% 0; } }
+@media (min-width: 600px) {
+  .atsu-page { padding: 18px 0; }
+  .atsu-shell { min-height: calc(100dvh - 36px); border-radius: 28px; box-shadow: 0 12px 42px rgba(9,59,33,.1); background: rgba(255,255,255,.48); }
+  .atsu-hero { height: 214px; }
+}
+@media (max-width: 360px) {
+  .atsu-header { height: 76px; grid-template-columns: 42px minmax(0,1fr) 42px; gap: 3px; }
+  .atsu-round { width: 38px; height: 38px; }
+  .atsu-brand img { height: 46px; }
+  .atsu-hero-copy { top: 20px; left: 23px; }
+  .atsu-hero-copy p { font-size: 15px; margin-top: 10px; }
+  .atsu-contact-card { grid-template-columns: 40px 1px minmax(0,1fr) 17px; gap: 8px; padding-left: 10px; padding-right: 9px; }
+  .atsu-contact-icon { width: 39px; height: 39px; }
+  .atsu-contact-copy strong { font-size: 12px; }
+  .atsu-contact-copy > span { font-size: 10.5px; }
+  .atsu-benefits { grid-template-columns: 20px minmax(0,1fr) 1px minmax(0,1fr) 1px minmax(0,1fr) 20px; margin-left: 1px; margin-right: 1px; }
+  .atsu-laurel { width: 20px; }
+  .atsu-advice { padding-left: 13px; padding-right: 12px; }
+  .atsu-advice-list { gap: 8px; }
+  .atsu-advice-list p { font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atsu-page *, .atsu-page *::before, .atsu-page *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
