@@ -17,6 +17,12 @@ The Service client page follows the supplied ATHLON WORLD headset-adviser refere
 
 **How to apply:** Keep optional channels, configured availability and custom service imagery. Preserve both password-safety tips and do not extend this rebrand to payment or notification pages.
 
+The account-linking page is an ATHLON WORLD visual exception too, following the supplied “Lier une carte bancaire” reference with real withdrawal-recipient functionality.
+
+**Why:** The user explicitly supplied a page-specific reconstruction protocol requiring existing linking, validation, and deletion behavior to remain functional.
+
+**How to apply:** Keep the five independent Mobile Money operator choices and national-number validation. Require confirmation before deletion, show success only after server confirmation, and never request PIN, CVV or OTP.
+
 The login, registration, home, product, “Moi”, “Équipe”, recharge, presence, withdrawal and history pages are explicit exceptions: reproduce the supplied **ATHLON WORLD** marathon references, retaining existing authentication and operational functions.
 
 **Why:** The user chose “Remplacer la connexion Openi”, then supplied registration, home, VIP catalog, account, team, withdrawal and history references with instructions to preserve all real financial data and actions.

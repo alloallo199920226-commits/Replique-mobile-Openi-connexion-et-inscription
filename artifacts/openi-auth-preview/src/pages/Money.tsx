@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -6,7 +6,7 @@ import {
   useCreateWallet, useDeleteWallet, useGetCountries, useGetOwnedProducts, useGetProducts, useGetWallets,
   usePurchaseProduct, useRequestWithdrawal,
 } from '@workspace/api-client-react';
-import type { Resource } from '@workspace/api-client-react';
+import type { Resource, Wallet } from '@workspace/api-client-react';
 import { ErrorBox, Loading, Modal, Page, photo } from '../lib/ui';
 import { errMsg, fcfa, str } from '../lib/api';
 import { useAccount } from '../lib/session';
@@ -14,6 +14,7 @@ import { clearIdem, idemId, refreshAll } from '../lib/idem';
 import { dialCode } from '../lib/channels';
 import AthlonProducts from './AthlonProducts';
 import AthlonWithdraw from './AthlonWithdraw';
+import AthlonBank, { type BankWallet } from './AthlonBank';
 
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
@@ -64,41 +65,67 @@ export function Products() {
 }
 
 /* ---------- Bank / wallets ---------- */
-const field = (label: string, children: React.ReactNode) => <div style={{ margin: '28px 0' }}><div style={{ fontSize: 19, marginBottom: 6 }}>* {label}</div>{children}</div>;
-const confirmBtn = { background: '#fff', color: '#2c4a73', fontSize: 22, minHeight: 48, marginTop: 24 } as const;
 export function Bank() {
   const qc = useQueryClient(); const a = useAccount();
-  const q = useGetWallets(); const add = useCreateWallet(); const del = useDeleteWallet();
+  const q = useGetWallets({ query: { queryKey: getGetWalletsQueryKey(), staleTime: 0, refetchOnMount: 'always' } }); const add = useCreateWallet(); const del = useDeleteWallet();
   const countries = useGetCountries();
   const c = countries.data?.find((x) => x.code === a.country); const prefix = dialCode(c?.code || a.country);
   const [ch, setCh] = useState(''); const [holder, setHolder] = useState(''); const [num, setNum] = useState(''); const [err, setErr] = useState(''); const [ok, setOk] = useState('');
+  const [toDelete, setToDelete] = useState<BankWallet | null>(null);
+  const submitting = useRef(false); const deleting = useRef(false);
   const submit = (e: FormEvent) => {
-    e.preventDefault(); setErr(''); setOk('');
+    e.preventDefault();
+    if (submitting.current || deleting.current || add.isPending || del.isPending) return;
+    setErr(''); setOk('');
+    if (countries.isLoading || countries.isError || !c) return setErr('Les règles du pays sont indisponibles. Veuillez réessayer.');
     const digits = num.replace(/\D/g, '');
-    if (!ch) return setErr('Sélectionnez la banque ou l\'opérateur.');
+    if (!['Moov', 'MTN', 'Orange', 'Togocom', 'Wave'].includes(ch)) return setErr('Sélectionnez la banque ou l\'opérateur.');
     if (!holder.trim()) return setErr('Le nom du titulaire est requis.');
+    if (holder.trim().length > 120) return setErr('Le nom du titulaire ne doit pas dépasser 120 caractères.');
     if (!digits || (c?.length && digits.length !== c.length)) return setErr(`Saisissez un numéro de compte valide${c?.length ? ` de ${c.length} chiffres` : ''}.`);
-    add.mutate({ data: { operator: ch as 'Moov' | 'MTN' | 'Orange' | 'Togocom' | 'Wave', phone: `${prefix}${digits}`, holder: holder.trim() } }, { onSuccess: () => { setHolder(''); setNum(''); setOk('Compte enregistré.'); qc.invalidateQueries({ queryKey: getGetWalletsQueryKey() }); }, onError: (e2) => setErr(errMsg(e2)) });
+    submitting.current = true;
+    add.mutate({ data: { operator: ch as 'Moov' | 'MTN' | 'Orange' | 'Togocom' | 'Wave', phone: `${prefix}${digits}`, holder: holder.trim() } }, {
+      onSuccess: (wallet) => {
+        qc.setQueryData<Wallet[]>(getGetWalletsQueryKey(), (old) => [wallet, ...(old || []).filter((w) => w.id !== wallet.id)]);
+        setHolder(''); setNum(''); setOk('Compte enregistré.');
+        void qc.invalidateQueries({ queryKey: getGetWalletsQueryKey() });
+      },
+      onError: (e2) => setErr(errMsg(e2)),
+      onSettled: () => { submitting.current = false; },
+    });
   };
-  const remove = (id: string) => { setErr(''); setOk(''); del.mutate({ id }, { onSuccess: () => { setOk('Compte supprimé.'); qc.invalidateQueries({ queryKey: getGetWalletsQueryKey() }); }, onError: (e2) => setErr(errMsg(e2)) }); };
-  return (<Page title="Lier une carte bancaire" theme="slatebg" back="/my">
-    <img src={photo('oe-dark.jpg')} alt="Écouteurs open-ear à clip noirs" style={{ width: '100%', height: 'clamp(150px,45vw,200px)', objectFit: 'cover', objectPosition: '50% 55%' }} />
-    <form onSubmit={submit} style={{ padding: '10px 32px' }}>
-      {field("Sélectionner l'opérateur", <><label htmlFor="bank" className="sr-only">Opérateur</label>
-        <select id="bank" className="under" value={ch} onChange={(e) => setCh(e.target.value)} data-testid="select-bank"><option value="">Veuillez sélectionner</option>{['Moov', 'MTN', 'Orange', 'Togocom', 'Wave'].map((operator) => <option key={operator} value={operator}>{operator}</option>)}</select></>)}
-      {field('Nom du titulaire', <><label htmlFor="holder" className="sr-only">Nom du titulaire</label><input id="holder" className="under" placeholder="Veuillez saisir le nom du titulaire" value={holder} onChange={(e) => setHolder(e.target.value)} autoComplete="off" data-testid="input-holder" /></>)}
-      {field('Compte bancaire', <><label htmlFor="wphone" className="sr-only">Compte</label><input id="wphone" className="under" inputMode="numeric" placeholder="Veuillez saisir le numéro de compte" value={num} onChange={(e) => setNum(e.target.value)} autoComplete="off" data-testid="input-wallet-phone" /></>)}
-      <button type="submit" disabled={add.isPending} className="btn full" style={confirmBtn} data-testid="button-confirm">{add.isPending ? 'Envoi…' : 'Confirmer'}</button>
-    </form>
-    {err && <p className="err" role="alert" style={{ color: '#ffd0c8', padding: '0 32px' }} data-testid="status-wallet-error">{err}</p>}
-    {ok && <p role="status" style={{ padding: '0 32px' }} data-testid="status-wallet-ok">{ok}</p>}
-    <div style={{ padding: '10px 32px' }}>
-      {q.isLoading && <Loading />}
-      {q.isError && <ErrorBox text={`Comptes indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
-      {q.isSuccess && q.data.length === 0 && <p style={{ opacity: .8 }} data-testid="text-no-wallet">Aucun compte enregistré.</p>}
-      {q.data?.map((w) => <div key={w.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #fff4' }} data-testid={`wallet-${w.id}`}><div>{w.operator}<br /><b>{w.phone}</b><br /><span style={{ fontSize: 13 }}>{w.holder}</span></div><button className="btn wh" disabled={del.isPending} onClick={() => remove(w.id)} data-testid={`button-delete-${w.id}`}>Supprimer</button></div>)}
-    </div>
-  </Page>);
+  const remove = () => {
+    if (!toDelete || deleting.current || submitting.current || del.isPending || add.isPending) return;
+    deleting.current = true; setErr(''); setOk('');
+    const id = toDelete.id;
+    del.mutate({ id }, {
+      onSuccess: () => {
+        qc.setQueryData<Wallet[]>(getGetWalletsQueryKey(), (old) => old?.filter((w) => w.id !== id));
+        setToDelete(null); setOk('Compte supprimé.');
+        void qc.invalidateQueries({ queryKey: getGetWalletsQueryKey() });
+      },
+      onError: (e2) => { setErr(errMsg(e2)); setToDelete(null); },
+      onSettled: () => { deleting.current = false; },
+    });
+  };
+  return <AthlonBank operator={ch} onOperatorChange={setCh} holder={holder} onHolderChange={setHolder} phone={num} onPhoneChange={setNum}
+    prefix={prefix} countryLoading={countries.isLoading} countryError={countries.isError ? errMsg(countries.error) : countries.isSuccess && !c ? 'Pays du compte indisponible.' : undefined}
+    onRetryCountries={() => { void countries.refetch(); }} wallets={q.data || []} walletsLoading={q.isLoading}
+    walletsError={q.isError ? errMsg(q.error) : undefined} onRetryWallets={() => { void q.refetch(); }}
+    pending={add.isPending} deletingId={del.isPending ? toDelete?.id : undefined} error={err} success={ok}
+    onSubmit={submit} onRequestDelete={(wallet) => { if (!add.isPending && !del.isPending) { setErr(''); setOk(''); setToDelete(wallet); } }}>
+    {toDelete && <Modal label="Supprimer ce compte ?" onClose={() => { if (!del.isPending) setToDelete(null); }}>
+      <div className="body" style={{ padding: 20, color: '#101b49' }}>
+        <h2 style={{ margin: '0 0 12px', fontSize: 20 }}>Supprimer ce compte ?</h2>
+        <p style={{ overflowWrap: 'anywhere' }}>{toDelete.operator} — {toDelete.phone}</p>
+        <p>Ce compte ne sera plus proposé pour vos prochains retraits. Vos opérations existantes ne sont pas modifiées.</p>
+        <div style={{ display: 'grid', gap: 10 }}>
+          <button type="button" className="btn full" onClick={remove} disabled={del.isPending} data-testid="button-confirm-delete">{del.isPending ? 'Suppression…' : 'Confirmer la suppression'}</button>
+          <button type="button" className="btn full wh" onClick={() => setToDelete(null)} disabled={del.isPending} data-testid="button-cancel-delete">Annuler</button>
+        </div>
+      </div>
+    </Modal>}
+  </AthlonBank>;
 }
 
 /* ---------- Withdraw ---------- */
