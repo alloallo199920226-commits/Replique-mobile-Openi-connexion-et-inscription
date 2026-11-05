@@ -21,9 +21,9 @@ Rechercher les ajouts dans les premières versions du projet plutôt que demande
 
 **How to apply:** Comparer l’historique de la page à sa première implémentation, pas uniquement à la dernière modification de marque. Distinguer les ajouts de présentation des contrôles de paiement présents dès l’origine.
 
-La référence initiale du paiement manuel est l’archive HTML fournie, pas sa première adaptation React. L’utilisateur demande explicitement de retirer le formulaire de preuve/référence, les demandes récentes et l’avertissement inférieur de la confirmation, et de rétablir « Obtenir le résultat » avec le message d’origine lorsqu’aucun USSD n’est configuré.
+La référence initiale du paiement manuel est l’archive HTML fournie, pas sa première adaptation React. L’utilisateur demande explicitement de retirer le formulaire de preuve/référence, les demandes récentes et l’avertissement inférieur de la confirmation, et de rétablir « Obtenir le résultat ». Sans USSD, afficher les consignes : copier le numéro de réception, envoyer l’argent depuis l’application ou le menu Mobile Money du téléphone, revenir et cliquer sur « Obtenir le résultat » ; ne pas présenter ce parcours comme bloqué par une configuration manquante.
 
-**Why:** L’utilisateur a désigné précisément ces blocs sur une capture, après que la comparaison limitée à l’adaptation React les avait conservés à tort comme éléments d’origine.
+**Why:** L’utilisateur a désigné précisément ces blocs sur une capture, après que la comparaison limitée à l’adaptation React les avait conservés à tort comme éléments d’origine. Il a ensuite précisé lui-même les instructions de transfert attendues en l’absence de code USSD.
 
 **How to apply:** Préserver les contrôles côté serveur pour les demandes existantes ; ne jamais inventer de référence ou de demande pour remplacer le formulaire supprimé. Le bouton d’origine est informatif : ne pas annoncer un paiement confirmé ni un crédit sans preuve du serveur.
 

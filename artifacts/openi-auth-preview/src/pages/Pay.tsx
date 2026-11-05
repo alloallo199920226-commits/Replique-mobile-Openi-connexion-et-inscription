@@ -163,13 +163,13 @@ export function DepositConfirmation() {
             {ussd ? <a className="deposit-action deposit-action--primary" href={`tel:${ussd.replace(/#/g, '%23')}`} data-testid="link-dial">{t.dial}</a> : <span className="deposit-action deposit-action--primary" aria-disabled="true">{t.dial}</span>}
             <button className="deposit-action" type="button" disabled={!ussd} onClick={() => copy(ussd, 'cCode')}>{t.copyCode}</button>
           </div>
-          {!ussd && <p className="deposit-ussd-note" role="status" data-testid="status-ussd-unconfigured">{t.dialError}</p>}
+          {!ussd && <p className="deposit-ussd-note" role="status" data-testid="status-ussd-unconfigured">{t.appPaymentHow}</p>}
           {msg && <p className="deposit-ussd-note" role="status">{msg === 'denied' ? t.copyDenied : t.copied(t[msg])}</p>}
           <p className="deposit-ussd-note">{t.noPin}</p>
         </section>
         <section className="deposit-validation" aria-label={t.result}>
           <button className="deposit-result" type="button" onClick={() => setResultShown(true)} data-testid="button-deposit-result">{t.result}</button>
-          {resultShown && <p className="deposit-result-message" role="status" aria-live="polite" data-testid="status-deposit-result">{ussd ? t.manualDetails : t.noPayment}</p>}
+          {resultShown && <p className="deposit-result-message" role="status" aria-live="polite" data-testid="status-deposit-result">{t.manualDetails}</p>}
         </section>
         <div className="deposit-payer-card"><div><span className="deposit-payer-label">{t.payerUsed}</span><strong className="deposit-payer-value" data-testid="text-payer">{draft.payer_phone}</strong></div><Link className="deposit-modify" href="/choisir-operateur" data-testid="link-modify">{t.modify}</Link></div>
       </div>
