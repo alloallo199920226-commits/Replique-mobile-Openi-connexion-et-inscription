@@ -65,6 +65,12 @@ def provider_request(method, path, body=None, payment_id=None):
         raise ProviderError("gateway_non_json")
     if response.status_code in (401, 403):
         raise ProviderError("provider_authentication")
+    if response.status_code == 429:
+        raise ProviderError("provider_rate_limited")
+    if response.status_code >= 500:
+        raise ProviderError("provider_unavailable")
+    if response.status_code in (400, 422):
+        raise ProviderError("provider_validation")
     if not response.ok or not isinstance(payload, dict) or payload.get("success") is False:
         raise ProviderError("provider_rejected")
     return payload
@@ -146,7 +152,10 @@ def process_payment(payment_id, retry=False, otp=None):
             require(not p["reference"] and p["status"] == "otp_required",
                     "Aucun code OTP n’est attendu pour ce paiement.", 409)
             require(p["attempts"] < 10, "Trop de tentatives OTP. Contactez le service client.", 429)
-        if not p["reference"] and p["attempts"] and not otp and (not retry or p["attempts"] >= 3):
+        # A GET must never re-initiate. An explicit retry keeps the original
+        # provider idempotency key and payload, even after three failed calls.
+        # Otherwise the UI's safe-retry button silently becomes a no-op.
+        if not p["reference"] and p["attempts"] and not otp and not retry:
             return public_payment(p)
         conn.execute("UPDATE op_payment_requests SET locked_until=now()+interval '45 seconds',checked_at=now(),attempts=attempts+%s WHERE id=%s",
                      (0 if p["reference"] else 1, payment_id))

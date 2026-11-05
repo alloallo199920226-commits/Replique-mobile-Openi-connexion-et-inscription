@@ -22,6 +22,19 @@ const POLL_MS = 5000; const POLL_MAX = 180_000;
 const OPEN = ['pending', 'processing', 'settling', 'unknown', 'otp_required'];
 const POLLING = ['pending', 'processing', 'settling', 'unknown'];
 
+function initiationIssue(code: string | null | undefined, lang: PayLang) {
+  const messages: Record<string, [string, string]> = {
+    provider_rejected: ['Le service de paiement a refusé la demande. Aucun envoi de prompt n’a été confirmé.', 'The payment service rejected the request. Delivery of a phone prompt has not been confirmed.'],
+    provider_validation: ['Le service de paiement a refusé les informations envoyées. Contactez le service client pour vérifier le numéro et l’opérateur.', 'The payment service rejected the submitted details. Contact support to check the number and operator.'],
+    provider_authentication: ['La connexion au service de paiement a été refusée. Le service client doit vérifier la configuration.', 'The connection to the payment service was refused. Support must check the configuration.'],
+    provider_rate_limited: ['Le service de paiement limite temporairement les demandes. Patientez avant de relancer.', 'The payment service is temporarily limiting requests. Wait before retrying.'],
+    provider_unavailable: ['Le service de paiement est temporairement indisponible. Aucun envoi de prompt n’a été confirmé.', 'The payment service is temporarily unavailable. Delivery of a phone prompt has not been confirmed.'],
+    network_uncertain: ['La connexion a été interrompue. L’envoi du prompt n’est pas confirmé ; relancez uniquement cette même demande.', 'The connection was interrupted. Prompt delivery is unconfirmed; retry only this same request.'],
+    integration_key_changed: ['Cette ancienne demande nécessite une vérification du service client avant toute nouvelle tentative.', 'This older request needs support verification before another attempt.'],
+  };
+  return code && messages[code] ? messages[code][lang === 'fr' ? 0 : 1] : null;
+}
+
 const D = {
   fr: {
     title: 'Paiement direct', sub: 'Paiement Mobile Money direct', amount: 'Montant du paiement', pick: 'Choisissez votre opérateur Mobile Money',
@@ -200,7 +213,12 @@ export function DirectPay() {
       {polling && timedOut && <p className="sp-notice">{t.timeout}</p>}
       {req.reference && OPEN.includes(req.status) && (timedOut || !polling) && <button type="button" className="sp-primary" disabled={one.isFetching} onClick={() => { setTimedOut(false); one.refetch(); }}>{one.isFetching ? t.checking : t.check}</button>}
       {req.status === 'successful' && !req.credited_at && <button type="button" className="sp-primary" disabled={one.isFetching} onClick={() => { setTimedOut(false); one.refetch(); }}>{t.check}</button>}
-      {unknownNoRef && <><p className="sp-notice">{t.safeNote}</p><button type="button" className="sp-primary" disabled={retry.isPending} onClick={() => doRetry(false)}>{t.safeRetry}</button></>}
+      {unknownNoRef && <>
+        {initiationIssue(req?.error_code, lang) && <p className="sp-notice" role="alert" data-testid="status-initiation-issue">{initiationIssue(req?.error_code, lang)}</p>}
+        <p className="sp-notice">{t.safeNote}</p>
+        <button type="button" className="sp-primary" disabled={retry.isPending || req?.error_code === 'integration_key_changed'} onClick={() => doRetry(false)}>{t.safeRetry}</button>
+        <Link className="sp-manual-link" href="/support">{lang === 'fr' ? 'Contacter le service client' : 'Contact support'}</Link>
+      </>}
       {otpReq && <form onSubmit={(e) => { e.preventDefault(); if (otp.trim()) doRetry(true); }} autoComplete="off">
         <label className="sp-phone-label" htmlFor="direct-otp">{t.otpLabel}</label>
         <div className="sp-phone"><input id="direct-otp" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 16))}

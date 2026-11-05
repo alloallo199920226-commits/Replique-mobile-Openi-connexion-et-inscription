@@ -15,6 +15,7 @@ import { dialCode } from '../lib/channels';
 import AthlonProducts from './AthlonProducts';
 import AthlonWithdraw from './AthlonWithdraw';
 import AthlonBank, { type BankWallet } from './AthlonBank';
+import AthlonPurchaseModal from '../components/AthlonPurchaseModal';
 
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
@@ -26,16 +27,20 @@ export function Products() {
   const q = useGetProducts({ query: { staleTime: 30_000, refetchOnMount: 'always', queryKey: getGetProductsQueryKey() } });
   const [sel, setSel] = useState<Resource | null>(null); const [err, setErr] = useState('');
   const mut = usePurchaseProduct();
+  const purchasing = useRef(false);
   const list = (q.data || []).filter((p) => p.active).sort((x, y) => num(x.data.price) - num(y.data.price));
   const buy = () => {
-    if (!sel || mut.isPending) return; setErr('');
+    if (!sel || mut.isPending || purchasing.current) return; setErr('');
     const price = num(sel.data.price);
+    if (a.balance < price) return setErr('Solde insuffisant : rechargez votre compte pour acheter ce produit.');
     const sig = `${sel.id}|${price}`;
     let client_request_id: string;
     try { client_request_id = idemId(a.id, 'purchase', sig); } catch (e) { return setErr((e as Error).message); }
+    purchasing.current = true;
     mut.mutate({ data: { product_id: sel.id, client_request_id, expected_price: price } }, {
       onSuccess: () => { clearIdem(a.id, 'purchase', sig); setSel(null); refreshAll(qc).finally(() => nav('/products/active')); },
       onError: (e) => setErr(`${errMsg(e)} Vous pouvez réessayer : la même demande ne sera jamais débitée deux fois.`),
+      onSettled: () => { purchasing.current = false; },
     });
   };
   const short = sel ? a.balance < num(sel.data.price) : false;
@@ -44,23 +49,10 @@ export function Products() {
     loading={q.isLoading}
     error={q.isError ? `Produits indisponibles : ${errMsg(q.error)}` : ''}
     retry={() => q.refetch()}
-    onSelect={(product) => { setErr(''); setSel(product); }}
+    onSelect={(product) => { if (!purchasing.current && !mut.isPending) { setErr(''); setSel(product); } }}
   >
-    {sel && <Modal onClose={() => { if (!mut.isPending) setSel(null); }} label="Confirmer l'achat">
-      <div className="body" style={{ paddingTop: 20 }}>
-        <h2 style={{ margin: '0 0 8px', fontSize: 18 }}>Confirmer l'achat</h2>
-        <p style={{ margin: '4px 0' }}><b>{str(sel.data.name)}</b></p>
-        <p style={{ margin: '4px 0' }}>Prix : <b data-testid="text-confirm-price">{fcfa(num(sel.data.price))}</b></p>
-        {sel.data.daily_income != null && <p style={{ margin: '4px 0' }}>Revenu : {fcfa(num(sel.data.daily_income))} par jour, premier versement 24 h après l'achat, pendant {str(sel.data.duration_days)} jours.</p>}
-        <p style={{ margin: '4px 0' }}>Votre solde : {fcfa(a.balance)}</p>
-        {short && <p className="err" role="alert" style={{ margin: '6px 0' }} data-testid="status-insufficient">Solde insuffisant : rechargez votre compte pour acheter ce produit.</p>}
-        {err && <p className="err" role="alert" style={{ margin: '6px 0' }} data-testid="status-purchase-error">{err}</p>}
-      </div>
-      <div style={{ padding: '8px 16px 16px', display: 'grid', gap: 8 }}>
-        <button className="btn full" onClick={buy} disabled={mut.isPending || short} data-testid="button-confirm-purchase">{mut.isPending ? 'Achat en cours…' : 'Confirmer l\'achat'}</button>
-        {short && <Link href="/recharge" className="btn full wh" data-testid="link-recharge">Recharger</Link>}
-        <button className="btn full wh" onClick={() => setSel(null)} disabled={mut.isPending} data-testid="button-cancel-purchase">Annuler</button>
-      </div></Modal>}
+    {sel && <AthlonPurchaseModal product={sel} balance={a.balance} pending={mut.isPending} short={short} error={err}
+      onConfirm={buy} onCancel={() => { if (!mut.isPending && !purchasing.current) setSel(null); }} />}
   </AthlonProducts>);
 }
 

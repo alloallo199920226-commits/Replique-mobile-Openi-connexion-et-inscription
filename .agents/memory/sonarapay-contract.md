@@ -5,6 +5,12 @@ description: Differences between the supplied guide and actual authenticated pay
 
 Treat the authenticated payment-detail transaction status as authoritative, not the nested raw operator response.
 
+The SDK contract states that repeating the same `Idempotency-Key` returns the already-created payment. A recovery retry must retain that key and the original payer/operator/amount; it must not manufacture a fresh order to obtain another prompt.
+
+**Why:** The owner reported missing prompts, and an unresolved request may already exist at the provider even when no reference reached the application. Replacing its identity risks a duplicate charge.
+
+**How to apply:** Keep explicit customer recovery distinct from passive status checks, retain integration-identity checks, and never treat transport uncertainty as proof that a payment failed or a prompt was delivered.
+
 **Why:** An actual failed payment still contained an initial raw operator acknowledgement reporting pending and asking the customer to validate. The provider's final failure reason was null, so neither a precise failure cause nor delivery of the phone prompt could be established from that acknowledgement.
 
 **How to apply:** Never credit from the raw acknowledgement or claim that a handset prompt arrived. If SonaraPay supplies no failure reason, report that uncertainty instead of guessing insufficient funds or user rejection.

@@ -1,0 +1,91 @@
+"""Local-only payment transport/retry regression tests; no database or network."""
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock, patch
+
+from backend import sonarapay as sp
+
+
+class PaymentTransportTests(unittest.TestCase):
+    def test_safe_http_error_categories(self):
+        for status, code in [(400, "provider_validation"), (422, "provider_validation"),
+                             (401, "provider_authentication"), (403, "provider_authentication"),
+                             (429, "provider_rate_limited"), (500, "provider_unavailable"),
+                             (503, "provider_unavailable")]:
+            response = MagicMock(status_code=status, ok=False)
+            response.headers = {"Content-Type": "application/json"}
+            response.json.return_value = {"success": False, "error": "sensitive provider details"}
+            with self.subTest(status=status), patch.object(sp, "SONARAPAY_ENABLED", True), \
+                    patch.object(sp, "sdk_key", return_value="synthetic-test-key"), \
+                    patch.object(sp, "transport") as transport:
+                transport.request.return_value = response
+                with self.assertRaises(sp.ProviderError) as caught:
+                    sp.provider_request("POST", "/api/public/v1/payments", {}, "same-request")
+                self.assertEqual(caught.exception.code, code)
+                self.assertNotIn("sensitive", str(caught.exception))
+                self.assertEqual(transport.request.call_args.kwargs["headers"]["Idempotency-Key"], "same-request")
+
+
+class ExplicitRetryTests(unittest.TestCase):
+    def payment(self, attempts=3, **overrides):
+        payment = dict(id="synthetic-request", user_id="synthetic-user", amount=3000,
+                       country_code="BJ", currency="XOF", operator="mtn_bj",
+                       payer_phone="+2290100000000", reference=None, status="unknown",
+                       credited_at=None, checked_at=None, locked_until=None,
+                       attempts=attempts, key_fingerprint="test-fingerprint", ussd=None,
+                       error_code="provider_rejected", created_at=datetime.now(timezone.utc))
+        return {**payment, **overrides}
+
+    def run_request(self, payment, retry):
+        with patch.object(sp, "transaction") as transaction, \
+                patch.object(sp, "row", return_value=payment), \
+                patch.object(sp, "configured", return_value=True), \
+                patch.object(sp, "sdk_key", return_value="synthetic-test-key"), \
+                patch.object(sp, "digest", return_value="test-fingerprint"), \
+                patch.object(sp, "settle", return_value={"status": "pending"}) as settle, \
+                patch.object(sp, "provider_request") as provider:
+            transaction.return_value.__enter__.return_value = MagicMock()
+            provider.side_effect = [
+                {"transaction": {"reference": "synthetic-reference", "status": "pending"}},
+                {"transaction": {"reference": "synthetic-reference", "status": "pending"}},
+            ]
+            result = sp.process_payment(payment["id"], retry=retry)
+            return result, list(provider.call_args_list), settle.call_count
+
+    def test_explicit_retry_after_three_attempts_keeps_original_key_and_payload(self):
+        for attempts in (3, 4, 20):
+            with self.subTest(attempts=attempts):
+                payment = self.payment(attempts)
+                result, calls, settled = self.run_request(payment, retry=True)
+                self.assertEqual(result["status"], "pending")
+                self.assertEqual(len(calls), 2)
+                args = calls[0].args
+                self.assertEqual(args[0], "POST")
+                self.assertEqual(args[3], payment["id"])
+                self.assertEqual(args[2]["customerPhone"], "+2290100000000")
+                self.assertEqual(args[2]["operatorId"], "mtn_bj")
+                self.assertEqual(args[2]["amount"], 3000)
+                self.assertEqual(settled, 1)
+
+    def test_get_never_reinitiates_after_three_attempts(self):
+        _, calls, settled = self.run_request(self.payment(), retry=False)
+        self.assertEqual(calls, [])
+        self.assertEqual(settled, 0)
+
+    def test_lock_cooldown_and_rotated_key_block_resubmission(self):
+        now = datetime.now(timezone.utc)
+        for overrides in ({"locked_until": now + timedelta(seconds=40)},
+                          {"checked_at": now},
+                          {"key_fingerprint": "previous-key"}):
+            with self.subTest(overrides=overrides):
+                _, calls, _ = self.run_request(self.payment(**overrides), retry=True)
+                self.assertEqual(calls, [])
+
+    def test_known_reference_is_only_verified_never_recreated(self):
+        _, calls, _ = self.run_request(self.payment(reference="existing-reference"), retry=True)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0].args[0], "GET")
+
+
+if __name__ == "__main__":
+    unittest.main()
