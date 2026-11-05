@@ -15,6 +15,12 @@ Pour les pages de paiement, garder leur forme initiale et les harmoniser uniquem
 
 **How to apply:** Retrouver la présentation de référence avant de modifier ces pages. Ne pas inventer de sections ou de parcours, ni supprimer au hasard une vérification de paiement lorsque les options contestées ne sont pas identifiées.
 
+Rechercher les ajouts dans les premières versions du projet plutôt que demander à l’utilisateur d’énumérer les anciennes options.
+
+**Why:** À la demande de préciser les éléments ajoutés, l’utilisateur a répondu : « J’ignore tu devrai les retrouver ».
+
+**How to apply:** Comparer l’historique de la page à sa première implémentation, pas uniquement à la dernière modification de marque. Distinguer les ajouts de présentation des contrôles de paiement présents dès l’origine.
+
 The “Mon équipe” member-detail screen also follows the supplied ATHLON WORLD reference: level selection, masked members and a stadium-track end state, without replacing real values with the reference's examples.
 
 **Why:** The user supplied a separate member-detail reconstruction protocol, explicitly preserving existing API data and business rules.

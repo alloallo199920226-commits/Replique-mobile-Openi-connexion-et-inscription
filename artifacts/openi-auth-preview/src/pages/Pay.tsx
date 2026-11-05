@@ -53,8 +53,8 @@ function useClock(deadline: number) {
   return `${String(Math.floor(left / 60000)).padStart(2, '0')}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`;
 }
 
-function ManualChooseOperator({ onDirect }: { onDirect?: () => void }) {
-  const { t, lang } = usePayLang(); useTitle(t.titleOp);
+function ManualChooseOperator() {
+  const { t } = usePayLang(); useTitle(t.titleOp);
   const a = useAccount(); const [, nav] = useLocation();
   const loaded = useMemo(() => loadDraft(a.id), [a.id]); const draft = loaded.draft;
   const { q, list } = useChannels();
@@ -66,7 +66,7 @@ function ManualChooseOperator({ onDirect }: { onDirect?: () => void }) {
   const [err, setErr] = useState<PayIssue | null>(null);
   const clock = useClock((draft?.created_at ?? 0) + DRAFT_TTL);
   const chosen = list.find((r) => r.id === sel) || list[0];
-  if (!draft) return <PaymentFrame className="deposit-page deposit-page--operator" step="operator-missing"><main className="oep-page"><section className="deposit-card"><div className="deposit-missing" role="alert"><p data-testid="status-draft-error">{draftError(loaded.error, t) || t.missingOp}</p><Link href="/recharge" data-testid="link-back-recharge">{t.backToRecharge}</Link></div></section></main></PaymentFrame>;
+  if (!draft) return <PaymentFrame className="deposit-page deposit-page--operator" step="operator-missing" showLanguageBar={false}><main className="oep-page"><section className="deposit-card"><div className="deposit-missing" role="alert"><p data-testid="status-draft-error">{draftError(loaded.error, t) || t.missingOp}</p><Link href="/recharge" data-testid="link-back-recharge">{t.backToRecharge}</Link></div></section></main></PaymentFrame>;
   const submit = (e: FormEvent) => {
     e.preventDefault(); setErr(null);
     const digits = phone.replace(/\D/g, '');
@@ -76,7 +76,7 @@ function ManualChooseOperator({ onDirect }: { onDirect?: () => void }) {
     nav('/confirmation-depot');
   };
   return (
-    <PaymentFrame className="deposit-page deposit-page--operator" step="operator">
+    <PaymentFrame className="deposit-page deposit-page--operator" step="operator" showLanguageBar={false}>
       <main className="oep-page">
         <Link className="oep-back" href="/recharge" aria-label={t.backRecharge} data-testid="link-back"><Back /></Link>
         <Top sub={t.subOp} alt={t.topImg} />
@@ -84,7 +84,7 @@ function ManualChooseOperator({ onDirect }: { onDirect?: () => void }) {
         <section className="deposit-card" aria-labelledby="deposit-title">
           <div className="deposit-content">
             <header className="deposit-card-header">
-              <span className="oep-mark oep-mark--sm"><Wave /></span><h1 className="deposit-brand" id="deposit-title"><span>ATHLON WORLD</span> <em>Pay</em><small>{t.tagline}</small></h1>
+              <h1 className="deposit-brand" id="deposit-title"><span>ATHLON WORLD</span> <em>Pay</em><small>{t.tagline}</small></h1>
               <div className="deposit-heading-tools"><span className="deposit-timer" aria-label={t.timeLeft} data-testid="text-timer">{clock}</span></div>
               <Link className="deposit-close" href="/recharge" aria-label={t.close}>×</Link>
             </header>
@@ -103,7 +103,6 @@ function ManualChooseOperator({ onDirect }: { onDirect?: () => void }) {
                 <div className="deposit-phone-wrap"><span className="deposit-phone-prefix">{prefix}</span>
                   <input className="deposit-phone-input" id="deposit-phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder={t.phonePh} maxLength={24} value={phone} onChange={(e) => setPhone(e.target.value)} data-testid="input-payer-phone" /></div>
                 <p className="deposit-form-warning">{t.phoneWarn}</p>
-                {onDirect && <button type="button" className="oep-allreq" onClick={onDirect} data-testid="button-direct">{lang === 'fr' ? 'Paiement direct' : 'Direct payment'}</button>}
                 <button className="deposit-submit" type="submit" disabled={!chosen} data-testid="button-submit"><span>{t.submit}</span> <span aria-hidden="true">→</span></button>
                 {err && <p className="deposit-form-status" role="alert" data-testid="status-error">{issueText(err, t, c?.length, prefix)}</p>}
               </form>
@@ -120,12 +119,11 @@ export function ChooseOperator() {
   const cfg = useConfig();
   const ops = useGetSonaraOperators({ query: { queryKey: getGetSonaraOperatorsQueryKey(), staleTime: 30_000 } });
   const search = useSearch();
-  const [, navigate] = useLocation();
   const manual = new URLSearchParams(search).get('mode') === 'manual';
   const hasDirect = !!cfg.data?.sonar_configured && (ops.data?.length ?? 0) > 0;
   if (!manual && (cfg.isLoading || ops.isLoading)) return <PaymentFrame className="deposit-page" step="operator-loading"><main className="oep-page"><section className="deposit-card"><div className="skel" style={{ height: 160 }} /></section></main></PaymentFrame>;
   if (hasDirect && !manual) return <DirectPay />;
-  return <ManualChooseOperator onDirect={hasDirect ? () => navigate('/choisir-operateur') : undefined} />;
+  return <ManualChooseOperator />;
 }
 
 export function DepositConfirmation() {
@@ -138,7 +136,7 @@ export function DepositConfirmation() {
   const [ref, setRef] = useState(''); const [msg, setMsg] = useState<CopyKey | 'denied' | null>(null); const [err, setErr] = useState<PayIssue | null>(null);
   const clock = useClock((draft?.created_at ?? 0) + DRAFT_TTL);
   const copy = async (txt: string, label: CopyKey) => { try { await navigator.clipboard.writeText(txt); setMsg(label); } catch { setMsg('denied'); } };
-  const wrap = (children: React.ReactNode, step = 'confirmation') => <PaymentFrame className="deposit-page deposit-page--confirmation" step={step}><main className="oep-page oep-page--confirm">{children}</main></PaymentFrame>;
+  const wrap = (children: React.ReactNode, step = 'confirmation') => <PaymentFrame className="deposit-page deposit-page--confirmation" step={step} showLanguageBar={false}><main className="oep-page oep-page--confirm">{children}</main></PaymentFrame>;
   if (!draft) return wrap(<section className="deposit-card"><div className="deposit-missing" role="alert"><p data-testid="status-draft-error">{draftError(loaded.error, t) || t.missingConf}</p><Link href="/recharge/history" data-testid="link-history">{t.seeRequests}</Link><br /><Link href="/recharge">{t.backToRecharge}</Link></div></section>, 'confirmation-missing');
   if (q.isLoading) return wrap(<section className="deposit-card"><div className="skel" style={{ height: 160 }} /></section>, 'confirmation-loading');
   if (!ch || !draft.payer_phone) return wrap(<section className="deposit-card"><div className="deposit-missing" role="alert"><p>{t.chooseFirst}</p><Link href="/choisir-operateur" data-testid="link-choose">{t.chooseOp}</Link></div></section>, 'confirmation-no-channel');
@@ -171,7 +169,7 @@ export function DepositConfirmation() {
           <div className="deposit-detail-card"><span className="deposit-detail-label">{t.merchantAcct}</span><strong className="deposit-detail-value" data-testid="text-account">{account}</strong><button className="deposit-copy" type="button" onClick={() => copy(account, 'cAcct')} data-testid="copy-account">{t.copy}</button></div>
           <div className="deposit-detail-card"><span className="deposit-detail-label">{t.amount}</span><strong className="deposit-detail-value" data-testid="text-amount">{fcfa(draft.amount)}</strong><button className="deposit-copy" type="button" onClick={() => copy(String(draft.amount), 'cAmt')} data-testid="copy-amount">{t.copy}</button></div>
         </div>
-        {ussd ? <section className="deposit-ussd-card" aria-labelledby="ussd-heading">
+        <section className="deposit-ussd-card" aria-labelledby="ussd-heading">
           <h2 className="deposit-ussd-heading" id="ussd-heading">{t.ussd}</h2>
           <p className="deposit-ussd-instructions">{t.ussdHow}</p>
           <div className="signature-code-wrap"><div className="deposit-ussd-code" data-testid="text-ussd">{ussd || t.noCode}</div>
@@ -182,11 +180,7 @@ export function DepositConfirmation() {
           </div>
           {msg && <p className="deposit-ussd-note" role="status">{msg === 'denied' ? t.copyDenied : t.copied(t[msg])}</p>}
           <p className="deposit-ussd-note">{t.noPin}</p>
-        </section> : <section className="deposit-ussd-card" data-testid="manual-app-instructions">
-          <h2 className="deposit-ussd-heading">{t.appPayment}</h2>
-          <p className="deposit-ussd-instructions">{t.appPaymentHow}</p>
-          <p className="deposit-ussd-note">{t.noPin}</p>
-        </section>}
+        </section>
         <form className="deposit-validation" onSubmit={submit} aria-label={t.valForm}>
           <h2 className="deposit-validation-title">{t.valForm}</h2>
           <p className="deposit-validation-status">{t.valInfo}</p>
@@ -196,7 +190,7 @@ export function DepositConfirmation() {
           {err && <p className="deposit-result-message" role="alert" data-testid="status-error">{issueText(err, t)}</p>}
         </form>
         <div className="deposit-payer-card"><div><span className="deposit-payer-label">{t.payerUsed}</span><strong className="deposit-payer-value" data-testid="text-payer">{draft.payer_phone}</strong></div><Link className="deposit-modify" href="/choisir-operateur" data-testid="link-modify">{t.modify}</Link></div>
-        <div className="oep-recent"><h3>{t.recent}</h3><ManualDepositList limit={1} lang={lang} /><Link href="/recharge/history" className="oep-allreq" data-testid="link-history-all">{t.allRequests}</Link></div>
+        <div className="oep-recent"><h3>{t.recent}</h3><ManualDepositList limit={3} lang={lang} /></div>
         <p className="deposit-notice"><strong>{t.manualB}</strong> <span>{t.manualN}</span></p>
       </div>
     </div></section>
