@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from psycopg.types.json import Jsonb
 from .db import transaction, uid, row, rows, lock, ledger, balance
-from .errors import require, identifier, money, text
+from .errors import require, identifier, money, withdrawal_money, text
 from .security import require_user, require_admin, normalize
 from .accounting import approve_deposit, audit
 from .rewards import settle_rewards, settle_related, task_status, claim_task
@@ -137,7 +137,7 @@ def manual_deposits():
 def withdrawal():
     user, data = require_user(), request.get_json()
     key, wallet_id = identifier(data.get("client_request_id")), identifier(data.get("wallet_id"))
-    amount = money(data.get("amount"))
+    amount = withdrawal_money(data.get("amount"))
     with transaction() as conn:
         user = locked_user(conn, user["id"])
         old = row(conn, "SELECT * FROM op_withdrawals WHERE user_id=%s AND client_request_id=%s", (user["id"], key))

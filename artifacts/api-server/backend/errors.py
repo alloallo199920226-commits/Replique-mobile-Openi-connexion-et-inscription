@@ -14,6 +14,14 @@ def money(value):
     return value
 
 
+def withdrawal_money(value):
+    # Withdrawals have no business maximum. The signed BIGINT ceiling is only
+    # the storage limit; actual requests remain bounded by the user's balance.
+    require(type(value) is int and 0 < value <= 9_223_372_036_854_775_807,
+            "Montant de retrait entier positif requis.")
+    return value
+
+
 def text(value, name, maximum=256):
     require(isinstance(value, str) and bool(value.strip()) and len(value) <= maximum, f"{name} invalide.")
     return value.strip()
