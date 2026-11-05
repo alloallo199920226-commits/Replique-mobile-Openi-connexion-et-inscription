@@ -9,6 +9,12 @@ The visible platform now uses **ATHLON WORLD** everywhere, including secondary a
 
 **How to apply:** Use the approved running identity consistently while preserving configured content/contact links, real data, authentication, financial rules and administrative workflows. Historical page-specific instructions below still apply where they do not conflict with this broader visual harmonization.
 
+Pour les pages de paiement, garder leur forme initiale et les harmoniser uniquement avec le rebranding, sans ajouter d’options.
+
+**Why:** L’utilisateur a corrigé explicitement la portée du rebranding : « garde sa forme initial puis tu l'harmonise juste avec la nouvelle rebranding » et signale des options qui n’existaient pas.
+
+**How to apply:** Retrouver la présentation de référence avant de modifier ces pages. Ne pas inventer de sections ou de parcours, ni supprimer au hasard une vérification de paiement lorsque les options contestées ne sont pas identifiées.
+
 The “Mon équipe” member-detail screen also follows the supplied ATHLON WORLD reference: level selection, masked members and a stadium-track end state, without replacing real values with the reference's examples.
 
 **Why:** The user supplied a separate member-detail reconstruction protocol, explicitly preserving existing API data and business rules.
