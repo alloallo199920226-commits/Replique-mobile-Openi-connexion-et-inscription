@@ -108,9 +108,11 @@ def manual_deposits():
         key, channel_id = identifier(data.get("client_request_id")), identifier(data.get("channel_id"))
         amount = money(data.get("amount"))
         payer = normalize(user["country"], data.get("payer_phone"))
-        reference = text(data.get("receipt_reference"), "Référence réelle du transfert", 160).upper()
-        require(len(reference) >= 3, "Référence réelle du transfert requise.")
-        lock(conn, f"deposit:{reference.casefold()}")
+        reference = data.get("receipt_reference")
+        if reference is not None:
+            reference = text(reference, "Référence réelle du transfert", 160).upper()
+            require(len(reference) >= 3, "Référence réelle du transfert requise.")
+        lock(conn, f"deposit:{reference.casefold()}" if reference else f"manual-request:{user['id']}:{key}")
         locked_user(conn, user["id"])
         old = row(conn, "SELECT * FROM op_manual_deposits WHERE user_id=%s AND client_request_id=%s", (user["id"], key))
         if old:
@@ -217,7 +219,10 @@ def review_deposit(request_id, data=None):
             require(deposit["status"] == target, "Cette demande a déjà été traitée.", 409)
             return jsonify(deposit)
         if target == "successful":
-            approved = approve_deposit(conn, deposit["user_id"], deposit["amount"], deposit["receipt_reference"], "manual", admin=admin)
+            # This is an internal accounting identifier, never a fabricated
+            # operator receipt. Approval still requires actual funds_received.
+            accounting_reference = deposit["receipt_reference"] or f"MANUAL-REQUEST:{deposit['id']}"
+            approved = approve_deposit(conn, deposit["user_id"], deposit["amount"], accounting_reference, "manual", admin=admin)
             # A direct admin approval of this reference may already exist. It must match.
             require(approved, "Validation impossible.", 409)
         result = row(conn, "UPDATE op_manual_deposits SET status=%s,note=%s,reviewed_at=now() WHERE id=%s RETURNING *",

@@ -17,7 +17,7 @@ export function ManualDepositList({ limit, lang = 'fr', hideWhenEmpty = false, h
     {rows.map((d) => { const [l, c] = depStatusL(d.status, lang); const op = str((d.snapshot as Record<string, unknown>)?.operator);
     return <div key={d.id} className="card" style={{ fontSize: 13.5 }} data-testid={`manual-deposit-${d.id}`}>
       <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{fcfa(d.amount)}</b><b style={{ color: c }} data-testid={`status-deposit-${d.id}`}>{l}</b></div>
-      <div style={{ color: '#666', marginTop: 4 }}>{op && `${op} - `}{t.ref} {d.receipt_reference}</div>
+      <div style={{ color: '#666', marginTop: 4 }}>{op && `${op} - `}{t.ref} {d.receipt_reference || d.id}</div>
       <div style={{ color: '#888' }}>{dt(d.created_at)}</div>
       {d.status === 'rejected' && d.note && <div style={{ color: '#a12a1c', marginTop: 4 }}>{t.reason} : {d.note}</div>}
     </div>; })}</div>;

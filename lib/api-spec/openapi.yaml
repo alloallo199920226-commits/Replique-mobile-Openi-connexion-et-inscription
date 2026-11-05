@@ -975,13 +975,13 @@ components:
         unit: {type: string}
     ManualDepositInput:
       type: object
-      required: [client_request_id, amount, channel_id, payer_phone, receipt_reference]
+      required: [client_request_id, amount, channel_id, payer_phone]
       properties:
         client_request_id: {type: string, format: uuid}
-        amount: {type: integer, minimum: 500, maximum: 500000000}
+        amount: {type: integer, minimum: 300, maximum: 500000000}
         channel_id: {type: string, format: uuid}
         payer_phone: {type: string}
-        receipt_reference: {type: string, minLength: 3, maxLength: 160}
+        receipt_reference: {type: [string, "null"], minLength: 3, maxLength: 160}
     ManualDeposit:
       type: object
       required: [id, user_id, amount, channel_id, snapshot, payer_phone, receipt_reference, status, created_at]
@@ -993,7 +993,7 @@ components:
         amount: {type: integer}
         snapshot: {$ref: '#/components/schemas/Result'}
         payer_phone: {type: string}
-        receipt_reference: {type: string}
+        receipt_reference: {type: [string, "null"]}
         status: {type: string, enum: [pending, successful, rejected]}
         created_at: {type: string}
         note: {type: [string, "null"]}

@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
-import { getGetSonaraOperatorsQueryKey, useGetCountries, useGetSonaraOperators } from '@workspace/api-client-react';
-import type { Resource } from '@workspace/api-client-react';
+import { getGetSonaraOperatorsQueryKey, useCreateManualDeposit, useGetCountries, useGetSonaraOperators } from '@workspace/api-client-react';
+import type { ManualDeposit, Resource } from '@workspace/api-client-react';
 import '../styles/payment.css';
 import { BASE, useTitle } from '../lib/ui';
 import { errMsg, fcfa, str } from '../lib/api';
 import { useAccount, useConfig } from '../lib/session';
 import { DirectPay } from './DirectPay';
-import { DRAFT_TTL, loadDraft, writeDraft, StoreError } from '../lib/idem';
+import { clearDraft, DRAFT_TTL, idemId, loadDraft, refreshAll, writeDraft, StoreError } from '../lib/idem';
 import { dialCode, norm, ussdFor, useChannels } from '../lib/channels';
 import { PaymentFrame } from '../components/PaymentFrame';
 import { usePayLang } from '../lib/payI18n';
+import { useQueryClient } from '@tanstack/react-query';
 
 type PayText = ReturnType<typeof usePayLang>['t'];
 type PayIssue = { key: 'noOperator' | 'phoneInvalid' | 'refInvalid' | 'storageError' | 'server'; detail?: string };
@@ -127,12 +128,26 @@ export function ChooseOperator() {
 export function DepositConfirmation() {
   const { t } = usePayLang(); useTitle(t.titleConf);
   const a = useAccount();
+  const qc = useQueryClient(); const [, nav] = useLocation();
   const loaded = loadDraft(a.id); const draft = loaded.draft;
   const { q, list } = useChannels();
   const ch = list.find((r) => r.id === draft?.channel_id);
   const [msg, setMsg] = useState<CopyKey | 'denied' | null>(null);
-  const [resultShown, setResultShown] = useState(false);
+  const mut = useCreateManualDeposit();
+  const submitting = useRef(false);
+  const [saved, setSaved] = useState<ManualDeposit | null>(null);
+  const [submitError, setSubmitError] = useState('');
+  const [seconds, setSeconds] = useState(10);
   const clock = useClock((draft?.created_at ?? 0) + DRAFT_TTL);
+  useEffect(() => {
+    if (!saved) return;
+    const tick = window.setInterval(() => setSeconds((n) => Math.max(0, n - 1)), 1000);
+    const redirect = window.setTimeout(() => {
+      clearDraft(a.id);
+      nav('/');
+    }, 10_000);
+    return () => { window.clearInterval(tick); window.clearTimeout(redirect); };
+  }, [saved, a.id, nav]);
   const copy = async (txt: string, label: CopyKey) => { try { await navigator.clipboard.writeText(txt); setMsg(label); } catch { setMsg('denied'); } };
   const wrap = (children: React.ReactNode, step = 'confirmation') => <PaymentFrame className="deposit-page deposit-page--confirmation" step={step} showLanguageBar={false}><main className="oep-page oep-page--confirm">{children}</main></PaymentFrame>;
   if (!draft) return wrap(<section className="deposit-card"><div className="deposit-missing" role="alert"><p data-testid="status-draft-error">{draftError(loaded.error, t) || t.missingConf}</p><Link href="/recharge/history" data-testid="link-history">{t.seeRequests}</Link><br /><Link href="/recharge">{t.backToRecharge}</Link></div></section>, 'confirmation-missing');
@@ -140,6 +155,32 @@ export function DepositConfirmation() {
   if (!ch || !draft.payer_phone) return wrap(<section className="deposit-card"><div className="deposit-missing" role="alert"><p>{t.chooseFirst}</p><Link href="/choisir-operateur" data-testid="link-choose">{t.chooseOp}</Link></div></section>, 'confirmation-no-channel');
   const ussd = ussdFor(ch, draft.amount).trim();
   const merchant = str(ch.data.beneficiary); const account = str(ch.data.merchant_account);
+  const submit = () => {
+    if (submitting.current || saved) return;
+    submitting.current = true;
+    setSubmitError('');
+    try {
+      const body = { amount: draft.amount, channel_id: ch.id, payer_phone: draft.payer_phone! };
+      // Retain the identity through lost responses/reloads; a new draft is a
+      // separate declaration even for the same payer/operator/amount.
+      const sig = JSON.stringify({ ...body, created_at: draft.created_at });
+      const client_request_id = idemId(a.id, 'deposit', sig);
+      mut.mutate({ data: { ...body, client_request_id } }, {
+        onSuccess: (deposit) => {
+          setSaved(deposit);
+          setSeconds(10);
+          void refreshAll(qc);
+        },
+        onError: (error) => {
+          submitting.current = false;
+          setSubmitError(errMsg(error));
+        },
+      });
+    } catch (error) {
+      submitting.current = false;
+      setSubmitError(error instanceof Error ? error.message : t.errPrefix);
+    }
+  };
   return wrap(<>
     <Top sub={t.subConf} alt={t.topImg} />
     <section className="deposit-card"><div className="deposit-content">
@@ -170,8 +211,9 @@ export function DepositConfirmation() {
         </section>}
         {msg && <p className="deposit-ussd-note" role="status">{msg === 'denied' ? t.copyDenied : t.copied(t[msg])}</p>}
         <section className="deposit-validation" aria-label={t.result}>
-          <button className="deposit-result" type="button" onClick={() => setResultShown(true)} data-testid="button-deposit-result">{t.result}</button>
-          {resultShown && <p className="deposit-result-message" role="status" aria-live="polite" data-testid="status-deposit-result">{t.manualDetails}</p>}
+          <button className="deposit-result" type="button" onClick={submit} disabled={mut.isPending || !!saved} data-testid="button-deposit-result">{mut.isPending ? t.sending : t.result}</button>
+          {saved && <p className="deposit-result-message" role="status" aria-live="polite" data-testid="status-deposit-result">{t.requestRegistered} {saved.status === 'successful' ? t.stOk : saved.status === 'rejected' ? t.stNo : t.stWait}. {t.redirectHome(seconds)}</p>}
+          {submitError && <p className="deposit-result-message" role="alert" data-testid="status-error">{submitError} {t.retrySafe}</p>}
         </section>
         <div className="deposit-payer-card"><div><span className="deposit-payer-label">{t.payerUsed}</span><strong className="deposit-payer-value" data-testid="text-payer">{draft.payer_phone}</strong></div><Link className="deposit-modify" href="/choisir-operateur" data-testid="link-modify">{t.modify}</Link></div>
       </div>

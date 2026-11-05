@@ -325,7 +325,7 @@ export interface TaskStatus {
 export interface ManualDepositInput {
   client_request_id: string;
   /**
-     * @minimum 500
+     * @minimum 300
      * @maximum 500000000
      */
   amount: number;
@@ -334,8 +334,9 @@ export interface ManualDepositInput {
   /**
      * @minLength 3
      * @maxLength 160
+     * @nullable
      */
-  receipt_reference: string;
+  receipt_reference?: string | null;
 }
 
 export type ManualDepositStatus = typeof ManualDepositStatus[keyof typeof ManualDepositStatus];
@@ -355,7 +356,8 @@ export interface ManualDeposit {
   amount: number;
   snapshot: Result;
   payer_phone: string;
-  receipt_reference: string;
+  /** @nullable */
+  receipt_reference: string | null;
   status: ManualDepositStatus;
   created_at: string;
   /** @nullable */

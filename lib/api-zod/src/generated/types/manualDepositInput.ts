@@ -9,7 +9,7 @@
 export interface ManualDepositInput {
   client_request_id: string;
   /**
-     * @minimum 500
+     * @minimum 300
      * @maximum 500000000
      */
   amount: number;
@@ -18,6 +18,7 @@ export interface ManualDepositInput {
   /**
      * @minLength 3
      * @maxLength 160
+     * @nullable
      */
-  receipt_reference: string;
+  receipt_reference?: string | null;
 }

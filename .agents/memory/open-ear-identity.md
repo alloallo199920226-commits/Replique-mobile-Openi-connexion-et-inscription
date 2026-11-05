@@ -25,7 +25,7 @@ La référence initiale du paiement manuel est l’archive HTML fournie, pas sa 
 
 **Why:** L’utilisateur a désigné précisément ces blocs sur une capture, après que la comparaison limitée à l’adaptation React les avait conservés à tort comme éléments d’origine. Il a ensuite précisé lui-même les instructions de transfert attendues en l’absence de code USSD.
 
-**How to apply:** Préserver les contrôles côté serveur pour les demandes existantes ; ne jamais inventer de référence ou de demande pour remplacer le formulaire supprimé. Le bouton d’origine est informatif : ne pas annoncer un paiement confirmé ni un crédit sans preuve du serveur.
+**How to apply:** Préserver les contrôles côté serveur pour les demandes existantes ; ne jamais inventer de référence de transfert pour remplacer le formulaire supprimé. L’utilisateur a ensuite précisé que « Obtenir le résultat » doit réellement enregistrer la déclaration de dépôt dans l’administration puis rediriger vers l’accueil après 10 secondes. Déclencher ce délai uniquement après succès de l’enregistrement, rester sur place en cas d’erreur et conserver l’identité de la demande lors d’une relance. La déclaration est en attente : elle ne prouve pas le paiement et ne crédite jamais automatiquement le compte.
 
 The “Mon équipe” member-detail screen also follows the supplied ATHLON WORLD reference: level selection, masked members and a stadium-track end state, without replacing real values with the reference's examples.
 

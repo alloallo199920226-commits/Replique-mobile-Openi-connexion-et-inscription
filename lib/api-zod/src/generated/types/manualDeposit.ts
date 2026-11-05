@@ -16,7 +16,8 @@ export interface ManualDeposit {
   amount: number;
   snapshot: Result;
   payer_phone: string;
-  receipt_reference: string;
+  /** @nullable */
+  receipt_reference: string | null;
   status: ManualDepositStatus;
   created_at: string;
   /** @nullable */

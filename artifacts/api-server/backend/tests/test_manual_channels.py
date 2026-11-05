@@ -4,6 +4,58 @@ from backend.db import uid
 
 
 class ManualChannelsTests(fixtures.PlatformTestCase):
+    channel_fixture = fixtures.PlatformTests.channel_fixture
+    parallel_requests = fixtures.PlatformTests.parallel_requests
+
+    def test_declaration_without_receipt_is_pending_idempotent_and_visible(self):
+        account = self.register("+229")
+        channel_id = self.channel_fixture("+229")
+        before = self.req("GET", "/me").json["balance"]
+        body = {"client_request_id": uid(), "channel_id": channel_id, "amount": 300,
+                "payer_phone": account["phone"]}
+        created = self.req("POST", "/manual-deposits", body)
+        self.assertEqual(created.status_code, 200, created.json)
+        self.assertEqual(created.json["status"], "pending")
+        self.assertIsNone(created.json["receipt_reference"])
+        repeated = self.parallel_requests("/manual-deposits", [body] * 4)
+        self.assertTrue(all(r.status_code == 200 and r.json["id"] == created.json["id"]
+                            for r in repeated), [r.json for r in repeated])
+        self.assertEqual(len(self.req("GET", "/manual-deposits").json), 1)
+        self.assertEqual(self.req("GET", "/me").json["balance"], before)
+        self.assertEqual(self.req("POST", "/manual-deposits", {**body, "amount": 301}).status_code, 409)
+        # A deliberate new declaration is independent of the preceding one.
+        another = self.req("POST", "/manual-deposits", {**body, "client_request_id": uid()})
+        self.assertEqual(another.status_code, 200, another.json)
+        self.assertNotEqual(another.json["id"], created.json["id"])
+        admin = self.admin()
+        finance = self.req("GET", "/admin/finance", client=admin)
+        self.assertEqual(finance.status_code, 200, finance.json)
+        self.assertIn(created.json["id"], [d["id"] for d in finance.json["deposits"]])
+        queue = self.req("GET", "/archive-admin/transaction-history?type=deposit&status=pending", client=admin)
+        self.assertEqual(queue.status_code, 200, queue.json)
+        self.assertEqual(queue.json["total"], 2, queue.json)
+        self.assertIn(created.json["id"], [d["id"] for d in queue.json["transactions"]])
+        path = f"/admin/manual-deposits/{created.json['id']}"
+        self.assertEqual(self.req("POST", path, {"decision": "approve"}, client=admin).status_code, 400)
+        for _ in range(2):
+            approved = self.req("POST", path, {"decision": "approve", "funds_received": True}, client=admin)
+            self.assertEqual(approved.status_code, 200, approved.json)
+        self.assertEqual(self.req("GET", "/me").json["balance"], before + 300)
+        # One settled request plus the other pending declaration, no double row.
+        history = self.req("GET", "/transaction-history?kind=deposit").json
+        self.assertEqual(history["total"], 2, history)
+        archive = self.req("GET", "/archive-admin/transaction-history?type=deposit", client=admin).json
+        self.assertEqual(archive["total"], 2, archive)
+
+    def test_bad_provided_receipt_is_still_rejected(self):
+        account = self.register("+229")
+        channel_id = self.channel_fixture("+229")
+        for receipt in ("", "AB", 123):
+            response = self.req("POST", "/manual-deposits", {
+                "client_request_id": uid(), "channel_id": channel_id, "amount": 300,
+                "payer_phone": account["phone"], "receipt_reference": receipt})
+            self.assertEqual(response.status_code, 400, response.json)
+
     def test_wave_ci_without_ussd_can_be_created_edited_and_used(self):
         account = self.register("+225")
         admin = self.admin()

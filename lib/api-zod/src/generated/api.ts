@@ -121,7 +121,7 @@ export const GetManualDepositsResponseItem = zod.object({
   "amount": zod.number().int(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
   "payer_phone": zod.string(),
-  "receipt_reference": zod.string(),
+  "receipt_reference": zod.string().nullable(),
   "status": zod.enum(['pending', 'successful', 'rejected']),
   "created_at": zod.string(),
   "note": zod.string().nullish()
@@ -129,7 +129,7 @@ export const GetManualDepositsResponseItem = zod.object({
 export const GetManualDepositsResponse = zod.array(GetManualDepositsResponseItem)
 
 
-export const createManualDepositBodyAmountMin = 500;
+export const createManualDepositBodyAmountMin = 300;
 export const createManualDepositBodyAmountMax = 500000000;
 
 export const createManualDepositBodyReceiptReferenceMin = 3;
@@ -142,7 +142,7 @@ export const CreateManualDepositBody = zod.object({
   "amount": zod.number().int().min(createManualDepositBodyAmountMin).max(createManualDepositBodyAmountMax),
   "channel_id": zod.string().uuid(),
   "payer_phone": zod.string(),
-  "receipt_reference": zod.string().min(createManualDepositBodyReceiptReferenceMin).max(createManualDepositBodyReceiptReferenceMax)
+  "receipt_reference": zod.string().min(createManualDepositBodyReceiptReferenceMin).max(createManualDepositBodyReceiptReferenceMax).nullish()
 })
 
 export const CreateManualDepositResponse = zod.object({
@@ -153,7 +153,7 @@ export const CreateManualDepositResponse = zod.object({
   "amount": zod.number().int(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
   "payer_phone": zod.string(),
-  "receipt_reference": zod.string(),
+  "receipt_reference": zod.string().nullable(),
   "status": zod.enum(['pending', 'successful', 'rejected']),
   "created_at": zod.string(),
   "note": zod.string().nullish()
@@ -210,7 +210,7 @@ export const GetAdminFinanceResponse = zod.object({
   "amount": zod.number().int(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
   "payer_phone": zod.string(),
-  "receipt_reference": zod.string(),
+  "receipt_reference": zod.string().nullable(),
   "status": zod.enum(['pending', 'successful', 'rejected']),
   "created_at": zod.string(),
   "note": zod.string().nullish()
@@ -260,7 +260,7 @@ export const ReviewManualDepositResponse = zod.object({
   "amount": zod.number().int(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
   "payer_phone": zod.string(),
-  "receipt_reference": zod.string(),
+  "receipt_reference": zod.string().nullable(),
   "status": zod.enum(['pending', 'successful', 'rejected']),
   "created_at": zod.string(),
   "note": zod.string().nullish()
