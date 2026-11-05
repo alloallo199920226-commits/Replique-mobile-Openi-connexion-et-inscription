@@ -1003,7 +1003,7 @@ components:
       properties:
         client_request_id: {type: string, format: uuid}
         wallet_id: {type: string, format: uuid}
-        amount: {type: integer, minimum: 2300, maximum: 500000000}
+        amount: {type: integer, format: int64, minimum: 1500, description: "Sans plafond commercial ; montant couvert par le solde disponible."}
     Withdrawal:
       type: object
       required: [id, user_id, amount, received_amount, fee, snapshot, status, created_at]

@@ -111,6 +111,7 @@ export default function AthlonWithdraw(props: Props) {
           <div className="aw-net-label"><span className="aw-mini-coin"><Coins size={17} /></span><span data-testid="text-net">Montant reçu : <strong>FCFA {net.toLocaleString('en-US')}.00</strong></span></div>
           <span className="aw-minimum">Minimum FCFA 1,500</span>
         </div>
+        <p className="aw-fee-note" data-testid="text-withdrawal-unlimited">Retraits illimités : aucun plafond de montant ni limite de nombre, dans la limite de votre solde disponible.</p>
         {gross > 0 && <p className="aw-fee-note">Frais retenus : {formatAmount(gross - net)}</p>}
         {blocked && <Status kind="error" testId="status-blocked">Les retraits sont indisponibles pour ce compte.</Status>}
         {eligibilityLoading && <div className="aw-query-note" role="status" aria-busy="true" data-testid="status-eligibility-loading"><span className="aw-skeleton-line" />Vérification de l’éligibilité au retrait…</div>}
@@ -131,6 +132,7 @@ export default function AthlonWithdraw(props: Props) {
         <div className="aw-instructions-head"><span><Info size={18} /></span><h2 id="instructions-title">Instructions de retrait</h2><svg viewBox="0 0 140 46" aria-hidden="true"><path d="M0 38C50 2 93 2 140 0C93 13 54 25 0 46Z" /><path d="M0 45C57 16 98 12 140 5" /></svg></div>
         <ol>
           <li>Le montant minimum de retrait est de 1 500 FCFA.</li>
+          <li>Aucun plafond de montant ni limite du nombre de retraits. Chaque demande doit être couverte par votre solde disponible.</li>
           <li>Des frais de 20 % sont retenus, arrondis à l'entier inférieur. Le montant reçu correspond au montant demandé moins ces frais.</li>
           <li>Le montant demandé est retenu immédiatement sur votre solde ; le versement est effectué manuellement après vérification par un administrateur.</li>
           <li>Si la demande est rejetée, la totalité des fonds est restituée à votre solde.</li>

@@ -25,6 +25,7 @@ class FinancialPolicyTests(fixtures.PlatformTestCase):
             {"depositMin": 300, "withdrawalMin": 1500, "signupBonus": 1500, "checkinBonus": 200},
         )
         self.assertEqual(config["withdrawalFeePercent"], 20)
+        self.assertIsNone(config["maxWithdrawals"])
 
     def test_new_account_bonus_does_not_rewrite_existing_bonus(self):
         old = self.register()
@@ -123,3 +124,35 @@ class FinancialPolicyTests(fixtures.PlatformTestCase):
         replay = self.req("POST", "/withdrawals", body)
         self.assertEqual(replay.json["id"], accepted.json["id"])
         self.assertEqual(self.req("GET", "/me").json["balance"], 9500)
+
+    def test_multiple_large_withdrawals_have_no_business_cap(self):
+        from backend.accounting import admin_adjust
+        account, body = self.withdrawal_fixture()
+        product = self.product_fixture(price=500)
+        self.assertEqual(self.req("POST", "/purchases", {
+            "product_id": product, "client_request_id": uid()}).status_code, 200)
+        with transaction() as conn:
+            for _ in range(3):
+                admin_adjust(conn, "isolated-test", account["id"], 500_000_000, "credit", uid())
+        before = self.req("GET", "/me").json["balance"]
+        for _ in range(2):
+            payload = {**body, "amount": 600_000_003, "client_request_id": uid()}
+            response = self.req("POST", "/withdrawals", payload)
+            self.assertEqual(response.status_code, 200, response.json)
+            self.assertEqual((response.json["fee"], response.json["received_amount"]),
+                             (120_000_000, 480_000_003))
+            self.assertEqual(self.req("POST", "/withdrawals", payload).json["id"], response.json["id"])
+        self.assertEqual(self.req("GET", "/me").json["balance"], before - 1_200_000_006)
+        rejected = self.req("POST", "/withdrawals", {
+            **body, "amount": before, "client_request_id": uid()})
+        self.assertEqual(rejected.status_code, 409, rejected.json)
+        self.assertEqual(rejected.json["code"], "insufficient_funds")
+
+    def test_invalid_withdrawal_numbers_do_not_create_holds(self):
+        self.register()
+        before = self.req("GET", "/me").json["balance"]
+        for amount in (True, "1500", 1500.5, 0, -1500, 2**63):
+            response = self.req("POST", "/withdrawals", {
+                "amount": amount, "wallet_id": uid(), "client_request_id": uid()})
+            self.assertEqual(response.status_code, 400, response.json)
+        self.assertEqual(self.req("GET", "/me").json["balance"], before)

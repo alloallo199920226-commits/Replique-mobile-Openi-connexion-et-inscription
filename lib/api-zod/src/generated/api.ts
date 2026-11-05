@@ -160,15 +160,14 @@ export const CreateManualDepositResponse = zod.object({
 })
 
 
-export const requestWithdrawalBodyAmountMin = 2300;
-export const requestWithdrawalBodyAmountMax = 500000000;
+export const requestWithdrawalBodyAmountMin = 1500;
 
 
 
 export const RequestWithdrawalBody = zod.object({
   "client_request_id": zod.string().uuid(),
   "wallet_id": zod.string().uuid(),
-  "amount": zod.number().int().min(requestWithdrawalBodyAmountMin).max(requestWithdrawalBodyAmountMax)
+  "amount": zod.number().int().min(requestWithdrawalBodyAmountMin).describe('Sans plafond commercial ; montant couvert par le solde disponible.')
 })
 
 export const RequestWithdrawalResponse = zod.object({

@@ -10,8 +10,8 @@ export interface WithdrawalInput {
   client_request_id: string;
   wallet_id: string;
   /**
-     * @minimum 2300
-     * @maximum 500000000
+     * Sans plafond commercial ; montant couvert par le solde disponible.
+     * @minimum 1500
      */
-  amount: number;
+  amount: bigint;
 }

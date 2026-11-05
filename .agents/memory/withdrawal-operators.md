@@ -3,6 +3,12 @@ name: Withdrawal operators
 description: Separation of withdrawal recipients from deposit collection configuration.
 ---
 
+Les retraits doivent être illimités en nombre et sans plafond commercial de montant, dans la limite du solde disponible.
+
+**Why:** L’utilisateur a demandé « Rend les retrai illimité et corrige le frontend », puis confirmé « Illimité ».
+
+**How to apply:** Ne pas réintroduire de plafond journalier ou de plafond commercial par retrait. Préserver le minimum, les frais, l’éligibilité, les horaires, les réservations atomiques et la validation réelle des versements. Vérifier séparément les contraintes de production avant d’annoncer la correction en ligne.
+
 Allow users to link Moov, MTN, Orange, Togocom and Wave withdrawal recipients without requiring an active merchant deposit channel.
 
 **Why:** The owner requested these choices on the account-linking page; deposit collection configuration should not make manual withdrawal recipients unavailable.

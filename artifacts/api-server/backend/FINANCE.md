@@ -37,6 +37,8 @@
   du compte. Aucune donnée bancaire fictive préchargée.
 - Retrait (règles du ZIP adoptées par le propriétaire) : produit acheté encore
   valide ou VIP administratif actif obligatoire, minimum 1 500 FCFA, frais de 20 %.
+  Aucun plafond commercial de montant ni limite de nombre de demandes :
+  le solde disponible couvre chaque réservation, même en concurrence.
   Frais = montant × 20 // 100 ; net = montant − frais. Horaires normaux :
   10 h–18 h, Africa/Casablanca, sauf dérogation administrative auditée.
   Les demandes déjà enregistrées conservent leur net et leurs frais initiaux.

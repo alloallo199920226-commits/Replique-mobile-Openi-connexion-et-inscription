@@ -121,32 +121,40 @@ export function Bank() {
 }
 
 /* ---------- Withdraw ---------- */
-const MIN = 1500; const netOf = (g: number) => g - Math.floor((g * 20) / 100);
+const MIN = 1500;
+// Avoid floating-point rounding of fees for large, exactly representable FCFA.
+const netOf = (g: number) => Number(BigInt(g) - BigInt(g) * 20n / 100n);
 export function Withdraw() {
   const a = useAccount(); const qc = useQueryClient();
   const wq = useGetWallets(); const owned = useGetOwnedProducts({ query: { queryKey: getGetOwnedProductsQueryKey(), staleTime: 0, refetchOnMount: 'always' } });
   const mut = useRequestWithdrawal();
+  const submitting = useRef(false);
   const [wid, setWid] = useState(''); const [amt, setAmt] = useState(''); const [err, setErr] = useState(''); const [done, setDone] = useState<{ amount: number; net: number } | null>(null);
   useEffect(() => { if (!wid && wq.data?.length === 1) setWid(wq.data[0].id); }, [wq.data, wid]);
-  const g = Number(amt) || 0; const net = netOf(g);
+  const parsed = Number(amt);
+  const validAmount = Number.isSafeInteger(parsed) && parsed > 0;
+  const g = validAmount ? parsed : 0; const net = netOf(g);
   const hasProduct = owned.data?.items.some((p) => new Date(p.created_at).getTime() + Number(p.snapshot.duration_days) * 86400000 > Date.now())
     || a.vip?.some((v) => !v.revoked_at && new Date(String(v.expires_at)).getTime() > Date.now());
   const blocked = a.blocked || a.banned || a.withdrawals_blocked;
   const msgs: string[] = [];
   if (!wid) msgs.push('Sélectionnez un compte de retrait.');
+  if (amt && !validAmount) msgs.push('Saisissez un montant entier valide.');
   if (g < MIN) msgs.push(`Le montant minimum est de ${fcfa(MIN)}.`);
   else if (g > a.balance) msgs.push('Solde insuffisant.');
   if (owned.isSuccess && !hasProduct) msgs.push('Un produit acheté encore valide ou un VIP administratif actif est nécessaire.');
   const can = msgs.length === 0 && !blocked && !mut.isPending && owned.isSuccess;
   const submit = (e: FormEvent) => {
     e.preventDefault(); setErr('');
-    if (!can) return;
+    if (!can || submitting.current) return;
     const sig = `${wid}|${g}`;
     let client_request_id: string;
     try { client_request_id = idemId(a.id, 'withdraw', sig); } catch (e2) { return setErr((e2 as Error).message); }
+    submitting.current = true;
     mut.mutate({ data: { client_request_id, wallet_id: wid, amount: g } }, {
       onSuccess: (r) => { clearIdem(a.id, 'withdraw', sig); setDone({ amount: r.amount, net: r.received_amount }); setAmt(''); refreshAll(qc); },
       onError: (e2) => setErr(`${errMsg(e2)} Vous pouvez réessayer : une même demande ne sera jamais débitée deux fois.`),
+      onSettled: () => { submitting.current = false; },
     });
   };
   return <AthlonWithdraw
@@ -158,7 +166,7 @@ export function Withdraw() {
     walletError={wq.isError ? `Comptes indisponibles : ${errMsg(wq.error)}` : ''}
     retryWallets={() => wq.refetch()}
     amount={amt}
-    onAmountChange={(value) => setAmt(value.replace(/\D/g, '').slice(0, 9))}
+    onAmountChange={(value) => setAmt(value.replace(/\D/g, ''))}
     net={net}
     gross={g}
     blocked={blocked}
