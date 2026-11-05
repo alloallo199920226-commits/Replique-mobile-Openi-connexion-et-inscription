@@ -1,4 +1,10 @@
-# Revue des crédits et des secrets
+# Revue historique des crédits et des secrets
+
+> Le rapport courant du 5 novembre 2026 est disponible dans
+> [reports/security-audit-2026-11-05.html](../../../reports/security-audit-2026-11-05.html),
+> avec les corrections, tests, scans finaux et écarts encore présents en production.
+> Les observations ci-dessous sont historiques : notamment, les anciennes limites
+> de dépendances ne décrivent plus le lockfile actuel.
 
 ## Vérifications effectuées
 

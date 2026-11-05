@@ -29,7 +29,7 @@ export const PurgeUsersBody = zod.object({
   "confirmation": zod.enum(['SUPPRIMER TOUS LES UTILISATEURS']),
   "acknowledgeLoss": zod.literal(true),
   "confirmationToken": zod.string().max(purgeUsersBodyConfirmationTokenMax),
-  "requestId": zod.string().uuid()
+  "requestId": zod.uuid()
 })
 
 export const PurgeUsersResponse = zod.record(zod.string(), zod.unknown())
@@ -73,25 +73,25 @@ export const DeleteImportedAdministrationResponse = zod.record(zod.string(), zod
 
 
 export const PurchaseProductBody = zod.object({
-  "product_id": zod.string().uuid(),
-  "client_request_id": zod.string().uuid(),
-  "expected_price": zod.number().int().min(1).optional()
+  "product_id": zod.uuid(),
+  "client_request_id": zod.uuid(),
+  "expected_price": zod.int().min(1).optional()
 })
 
 export const PurchaseProductResponse = zod.object({
   "id": zod.string(),
   "product_id": zod.string(),
-  "amount": zod.number().int(),
+  "amount": zod.int(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
   "created_at": zod.string(),
-  "balance": zod.number().int()
+  "balance": zod.int()
 })
 
 
 export const GetAttendanceResponse = zod.object({
-  "daily_amount": zod.number().int(),
-  "total": zod.number().int(),
-  "days": zod.number().int(),
+  "daily_amount": zod.int(),
+  "total": zod.int(),
+  "days": zod.int(),
   "checked_in": zod.boolean(),
   "day": zod.string(),
   "timezone": zod.string()
@@ -99,9 +99,9 @@ export const GetAttendanceResponse = zod.object({
 
 
 export const CheckInResponse = zod.object({
-  "daily_amount": zod.number().int(),
-  "total": zod.number().int(),
-  "days": zod.number().int(),
+  "daily_amount": zod.int(),
+  "total": zod.int(),
+  "days": zod.int(),
   "checked_in": zod.boolean(),
   "day": zod.string(),
   "timezone": zod.string()
@@ -109,13 +109,13 @@ export const CheckInResponse = zod.object({
 
 
 export const GetTasksResponse = zod.object({
-  "total": zod.number().int(),
+  "total": zod.int(),
   "items": zod.array(zod.object({
   "id": zod.string(),
   "label": zod.string(),
-  "current": zod.number().int(),
-  "target": zod.number().int(),
-  "reward": zod.number().int(),
+  "current": zod.int(),
+  "target": zod.int(),
+  "reward": zod.int(),
   "completed": zod.boolean(),
   "unit": zod.string()
 }))
@@ -127,13 +127,13 @@ export const ClaimTaskParams = zod.object({
 })
 
 export const ClaimTaskResponse = zod.object({
-  "total": zod.number().int(),
+  "total": zod.int(),
   "items": zod.array(zod.object({
   "id": zod.string(),
   "label": zod.string(),
-  "current": zod.number().int(),
-  "target": zod.number().int(),
-  "reward": zod.number().int(),
+  "current": zod.int(),
+  "target": zod.int(),
+  "reward": zod.int(),
   "completed": zod.boolean(),
   "unit": zod.string()
 }))
@@ -145,7 +145,7 @@ export const GetManualDepositsResponseItem = zod.object({
   "user_id": zod.string(),
   "phone": zod.string().optional(),
   "channel_id": zod.string(),
-  "amount": zod.number().int(),
+  "amount": zod.int(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
   "payer_phone": zod.string(),
   "receipt_reference": zod.string().nullable(),
@@ -165,9 +165,9 @@ export const createManualDepositBodyReceiptReferenceMax = 160;
 
 
 export const CreateManualDepositBody = zod.object({
-  "client_request_id": zod.string().uuid(),
-  "amount": zod.number().int().min(createManualDepositBodyAmountMin).max(createManualDepositBodyAmountMax),
-  "channel_id": zod.string().uuid(),
+  "client_request_id": zod.uuid(),
+  "amount": zod.int().min(createManualDepositBodyAmountMin).max(createManualDepositBodyAmountMax),
+  "channel_id": zod.uuid(),
   "payer_phone": zod.string(),
   "receipt_reference": zod.string().min(createManualDepositBodyReceiptReferenceMin).max(createManualDepositBodyReceiptReferenceMax).nullish()
 })
@@ -177,7 +177,7 @@ export const CreateManualDepositResponse = zod.object({
   "user_id": zod.string(),
   "phone": zod.string().optional(),
   "channel_id": zod.string(),
-  "amount": zod.number().int(),
+  "amount": zod.int(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
   "payer_phone": zod.string(),
   "receipt_reference": zod.string().nullable(),
@@ -192,9 +192,9 @@ export const requestWithdrawalBodyAmountMin = 1500;
 
 
 export const RequestWithdrawalBody = zod.object({
-  "client_request_id": zod.string().uuid(),
-  "wallet_id": zod.string().uuid(),
-  "amount": zod.number().int().min(requestWithdrawalBodyAmountMin).describe('Sans plafond commercial ; montant couvert par le solde disponible.')
+  "client_request_id": zod.uuid(),
+  "wallet_id": zod.uuid(),
+  "amount": zod.int().min(requestWithdrawalBodyAmountMin).describe('Sans plafond commercial ; montant couvert par le solde disponible.')
 })
 
 export const RequestWithdrawalResponse = zod.object({
@@ -206,9 +206,9 @@ export const RequestWithdrawalResponse = zod.object({
   "id": zod.string(),
   "user_id": zod.string(),
   "phone": zod.string().optional(),
-  "amount": zod.number().int(),
-  "received_amount": zod.number().int(),
-  "fee": zod.number().int(),
+  "amount": zod.int(),
+  "received_amount": zod.int(),
+  "fee": zod.int(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
   "status": zod.enum(['pending', 'successful', 'rejected']),
   "created_at": zod.string(),
@@ -225,7 +225,7 @@ export const GetAdminFinanceQueryParams = zod.object({
 })
 
 export const GetAdminFinanceResponse = zod.object({
-  "page": zod.number().int(),
+  "page": zod.int(),
   "totals": zod.record(zod.string(), zod.unknown()),
   "purchases": zod.array(zod.record(zod.string(), zod.unknown())),
   "deposits": zod.array(zod.object({
@@ -233,7 +233,7 @@ export const GetAdminFinanceResponse = zod.object({
   "user_id": zod.string(),
   "phone": zod.string().optional(),
   "channel_id": zod.string(),
-  "amount": zod.number().int(),
+  "amount": zod.int(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
   "payer_phone": zod.string(),
   "receipt_reference": zod.string().nullable(),
@@ -250,9 +250,9 @@ export const GetAdminFinanceResponse = zod.object({
   "id": zod.string(),
   "user_id": zod.string(),
   "phone": zod.string().optional(),
-  "amount": zod.number().int(),
-  "received_amount": zod.number().int(),
-  "fee": zod.number().int(),
+  "amount": zod.int(),
+  "received_amount": zod.int(),
+  "fee": zod.int(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
   "status": zod.enum(['pending', 'successful', 'rejected']),
   "created_at": zod.string(),
@@ -263,7 +263,7 @@ export const GetAdminFinanceResponse = zod.object({
 
 
 export const ReviewManualDepositParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const reviewManualDepositBodyNoteMax = 500;
@@ -283,7 +283,7 @@ export const ReviewManualDepositResponse = zod.object({
   "user_id": zod.string(),
   "phone": zod.string().optional(),
   "channel_id": zod.string(),
-  "amount": zod.number().int(),
+  "amount": zod.int(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
   "payer_phone": zod.string(),
   "receipt_reference": zod.string().nullable(),
@@ -294,7 +294,7 @@ export const ReviewManualDepositResponse = zod.object({
 
 
 export const ReviewWithdrawalParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const reviewWithdrawalBodyNoteMax = 500;
@@ -318,9 +318,9 @@ export const ReviewWithdrawalResponse = zod.object({
   "id": zod.string(),
   "user_id": zod.string(),
   "phone": zod.string().optional(),
-  "amount": zod.number().int(),
-  "received_amount": zod.number().int(),
-  "fee": zod.number().int(),
+  "amount": zod.int(),
+  "received_amount": zod.int(),
+  "fee": zod.int(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
   "status": zod.enum(['pending', 'successful', 'rejected']),
   "created_at": zod.string(),
@@ -339,8 +339,8 @@ export const RedeemGiftBody = zod.object({
 
 export const RedeemGiftResponse = zod.object({
   "ok": zod.boolean(),
-  "amount": zod.number().int(),
-  "balance": zod.number().int()
+  "amount": zod.int(),
+  "balance": zod.int()
 })
 
 
@@ -378,10 +378,10 @@ export const HealthCheckResponse = zod.object({
 
 export const GetPlatformConfigResponse = zod.object({
   "site": zod.record(zod.string(), zod.string()).optional(),
-  "bonus": zod.number().int(),
-  "min_deposit": zod.number().int(),
-  "max_deposit": zod.number().int(),
-  "rates": zod.array(zod.number().int()),
+  "bonus": zod.int(),
+  "min_deposit": zod.int(),
+  "max_deposit": zod.int(),
+  "rates": zod.array(zod.int()),
   "sonar_configured": zod.boolean(),
   "admin_path": zod.string(),
   "disabled": zod.array(zod.string())
@@ -391,7 +391,7 @@ export const GetPlatformConfigResponse = zod.object({
 export const GetCountriesResponseItem = zod.object({
   "code": zod.string(),
   "name": zod.string(),
-  "length": zod.number().int()
+  "length": zod.int()
 })
 export const GetCountriesResponse = zod.array(GetCountriesResponseItem)
 
@@ -415,9 +415,9 @@ export const RegisterAccountResponse = zod.object({
   "phone": zod.string(),
   "country": zod.string(),
   "referral_code": zod.string(),
-  "balance": zod.number().int(),
-  "income": zod.number().int(),
-  "withdrawn": zod.number().int(),
+  "balance": zod.int(),
+  "income": zod.int(),
+  "withdrawn": zod.int(),
   "blocked": zod.boolean(),
   "banned": zod.boolean(),
   "withdrawals_blocked": zod.boolean(),
@@ -442,9 +442,9 @@ export const LoginAccountResponse = zod.object({
   "phone": zod.string(),
   "country": zod.string(),
   "referral_code": zod.string(),
-  "balance": zod.number().int(),
-  "income": zod.number().int(),
-  "withdrawn": zod.number().int(),
+  "balance": zod.int(),
+  "income": zod.int(),
+  "withdrawn": zod.int(),
   "blocked": zod.boolean(),
   "banned": zod.boolean(),
   "withdrawals_blocked": zod.boolean(),
@@ -460,9 +460,9 @@ export const GetAccountResponse = zod.object({
   "phone": zod.string(),
   "country": zod.string(),
   "referral_code": zod.string(),
-  "balance": zod.number().int(),
-  "income": zod.number().int(),
-  "withdrawn": zod.number().int(),
+  "balance": zod.int(),
+  "income": zod.int(),
+  "withdrawn": zod.int(),
   "blocked": zod.boolean(),
   "banned": zod.boolean(),
   "withdrawals_blocked": zod.boolean(),
@@ -471,19 +471,19 @@ export const GetAccountResponse = zod.object({
 
 
 export const GetTeamResponse = zod.object({
-  "total": zod.number().int(),
-  "commissions": zod.number().int(),
+  "total": zod.int(),
+  "commissions": zod.int(),
   "referral_code": zod.string(),
   "levels": zod.array(zod.object({
-  "level": zod.number().int(),
-  "rate": zod.number().int(),
-  "count": zod.number().int(),
-  "commission": zod.number().int(),
+  "level": zod.int(),
+  "rate": zod.int(),
+  "count": zod.int(),
+  "commission": zod.int(),
   "members": zod.array(zod.object({
   "phone": zod.string(),
   "created_at": zod.string(),
-  "purchases": zod.number().int(),
-  "deposit_amount": zod.number().int()
+  "purchases": zod.int(),
+  "deposit_amount": zod.int()
 }))
 }))
 })
@@ -499,13 +499,13 @@ export const GetActivityQueryParams = zod.object({
 })
 
 export const GetActivityResponse = zod.object({
-  "total": zod.number().int(),
-  "page": zod.number().int(),
+  "total": zod.int(),
+  "page": zod.int(),
   "items": zod.array(zod.object({
   "id": zod.string(),
   "kind": zod.string(),
   "label": zod.string(),
-  "amount": zod.number().int(),
+  "amount": zod.int(),
   "created_at": zod.string()
 }))
 })
@@ -521,14 +521,14 @@ export const GetTransactionHistoryQueryParams = zod.object({
 })
 
 export const GetTransactionHistoryResponse = zod.object({
-  "total": zod.number().int(),
-  "page": zod.number().int(),
+  "total": zod.int(),
+  "page": zod.int(),
   "items": zod.array(zod.object({
   "id": zod.string(),
   "reference": zod.string(),
-  "amount": zod.number().int(),
+  "amount": zod.int(),
   "channel": zod.string().optional(),
-  "received_amount": zod.number().int().nullish(),
+  "received_amount": zod.int().nullish(),
   "status": zod.string(),
   "created_at": zod.string()
 }))
@@ -536,14 +536,14 @@ export const GetTransactionHistoryResponse = zod.object({
 
 
 export const GetOwnedProductsResponse = zod.object({
-  "quantity": zod.number().int(),
-  "income": zod.number().int(),
+  "quantity": zod.int(),
+  "income": zod.int(),
   "items": zod.array(zod.object({
   "id": zod.string(),
-  "amount": zod.number().int(),
+  "amount": zod.int(),
   "created_at": zod.string(),
   "snapshot": zod.record(zod.string(), zod.unknown()),
-  "income": zod.number().int(),
+  "income": zod.int(),
   "source": zod.enum(['purchase', 'admin_grant']).optional(),
   "expires_at": zod.string().nullish()
 }))
@@ -561,7 +561,7 @@ export const GetProductsResponse = zod.array(GetProductsResponseItem)
 
 export const GetWalletsResponseItem = zod.object({
   "operator": zod.enum(['Moov', 'MTN', 'Orange', 'Togocom', 'Wave']),
-  "channel_id": zod.string().uuid().optional(),
+  "channel_id": zod.uuid().optional(),
   "phone": zod.string(),
   "holder": zod.string()
 }).and(zod.object({
@@ -573,14 +573,14 @@ export const GetWalletsResponse = zod.array(GetWalletsResponseItem)
 
 export const CreateWalletBody = zod.object({
   "operator": zod.enum(['Moov', 'MTN', 'Orange', 'Togocom', 'Wave']).optional(),
-  "channel_id": zod.string().uuid().optional(),
+  "channel_id": zod.uuid().optional(),
   "phone": zod.string(),
   "holder": zod.string()
 })
 
 export const CreateWalletResponse = zod.object({
   "operator": zod.enum(['Moov', 'MTN', 'Orange', 'Togocom', 'Wave']),
-  "channel_id": zod.string().uuid().optional(),
+  "channel_id": zod.uuid().optional(),
   "phone": zod.string(),
   "holder": zod.string()
 }).and(zod.object({
@@ -590,7 +590,7 @@ export const CreateWalletResponse = zod.object({
 
 
 export const DeleteWalletParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const DeleteWalletResponse = zod.record(zod.string(), zod.unknown())
@@ -616,8 +616,8 @@ export const GetSonaraOperatorsResponse = zod.array(GetSonaraOperatorsResponseIt
 
 export const GetPaymentRequestsResponseItem = zod.object({
   "id": zod.string(),
-  "client_request_id": zod.string().uuid().optional(),
-  "amount": zod.number().int(),
+  "client_request_id": zod.uuid().optional(),
+  "amount": zod.int(),
   "operator": zod.string(),
   "payer_phone": zod.string(),
   "status": zod.string(),
@@ -638,16 +638,16 @@ export const createPaymentRequestBodyAmountMax = 500000000;
 
 
 export const CreatePaymentRequestBody = zod.object({
-  "client_request_id": zod.string().uuid(),
-  "amount": zod.number().int().min(createPaymentRequestBodyAmountMin).max(createPaymentRequestBodyAmountMax),
+  "client_request_id": zod.uuid(),
+  "amount": zod.int().min(createPaymentRequestBodyAmountMin).max(createPaymentRequestBodyAmountMax),
   "operator": zod.string(),
   "payer_phone": zod.string()
 })
 
 export const CreatePaymentRequestResponse = zod.object({
   "id": zod.string(),
-  "client_request_id": zod.string().uuid().optional(),
-  "amount": zod.number().int(),
+  "client_request_id": zod.uuid().optional(),
+  "amount": zod.int(),
   "operator": zod.string(),
   "payer_phone": zod.string(),
   "status": zod.string(),
@@ -662,13 +662,13 @@ export const CreatePaymentRequestResponse = zod.object({
 
 
 export const GetPaymentRequestParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const GetPaymentRequestResponse = zod.object({
   "id": zod.string(),
-  "client_request_id": zod.string().uuid().optional(),
-  "amount": zod.number().int(),
+  "client_request_id": zod.uuid().optional(),
+  "amount": zod.int(),
   "operator": zod.string(),
   "payer_phone": zod.string(),
   "status": zod.string(),
@@ -683,7 +683,7 @@ export const GetPaymentRequestResponse = zod.object({
 
 
 export const RetryPaymentRequestParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const retryPaymentRequestBodyOtpMax = 16;
@@ -697,8 +697,8 @@ export const RetryPaymentRequestBody = zod.object({
 
 export const RetryPaymentRequestResponse = zod.object({
   "id": zod.string(),
-  "client_request_id": zod.string().uuid().optional(),
-  "amount": zod.number().int(),
+  "client_request_id": zod.uuid().optional(),
+  "amount": zod.int(),
   "operator": zod.string(),
   "payer_phone": zod.string(),
   "status": zod.string(),
@@ -743,14 +743,14 @@ export const GetAdminUsersResponse = zod.record(zod.string(), zod.unknown())
 
 
 export const GetAdminUserParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const GetAdminUserResponse = zod.record(zod.string(), zod.unknown())
 
 
 export const UpdateAdminUserParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const UpdateAdminUserBody = zod.object({
@@ -764,9 +764,9 @@ export const UpdateAdminUserResponse = zod.object({
   "phone": zod.string(),
   "country": zod.string(),
   "referral_code": zod.string(),
-  "balance": zod.number().int(),
-  "income": zod.number().int(),
-  "withdrawn": zod.number().int(),
+  "balance": zod.int(),
+  "income": zod.int(),
+  "withdrawn": zod.int(),
   "blocked": zod.boolean(),
   "banned": zod.boolean(),
   "withdrawals_blocked": zod.boolean(),
@@ -775,10 +775,10 @@ export const UpdateAdminUserResponse = zod.object({
 
 
 export const CreateAdminAdjustmentBody = zod.object({
-  "user_id": zod.string().uuid(),
-  "amount": zod.number().int(),
+  "user_id": zod.uuid(),
+  "amount": zod.int(),
   "direction": zod.enum(['credit', 'debit']),
-  "operation_id": zod.string().uuid()
+  "operation_id": zod.uuid()
 })
 
 export const CreateAdminAdjustmentResponse = zod.record(zod.string(), zod.unknown())
@@ -786,7 +786,7 @@ export const CreateAdminAdjustmentResponse = zod.record(zod.string(), zod.unknow
 
 export const ApproveManualDepositBody = zod.object({
   "phone": zod.string(),
-  "amount": zod.number().int(),
+  "amount": zod.int(),
   "reference": zod.string(),
   "funds_received": zod.boolean()
 })
@@ -826,7 +826,7 @@ export const CreateAdminResourceResponse = zod.object({
 
 export const UpdateAdminResourceParams = zod.object({
   "kind": zod.enum(['products', 'channels', 'announcements', 'gifts', 'settings']),
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const UpdateAdminResourceBody = zod.object({
@@ -844,23 +844,23 @@ export const UpdateAdminResourceResponse = zod.object({
 
 export const DeleteAdminResourceParams = zod.object({
   "kind": zod.enum(['products', 'channels', 'announcements', 'gifts', 'settings']),
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const DeleteAdminResourceResponse = zod.record(zod.string(), zod.unknown())
 
 
 export const AssignAdminVipBody = zod.object({
-  "user_id": zod.string().uuid(),
-  "product_id": zod.string().uuid(),
-  "operation_id": zod.string().uuid()
+  "user_id": zod.uuid(),
+  "product_id": zod.uuid(),
+  "operation_id": zod.uuid()
 })
 
 export const AssignAdminVipResponse = zod.record(zod.string(), zod.unknown())
 
 
 export const RevokeAdminVipParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const RevokeAdminVipResponse = zod.record(zod.string(), zod.unknown())

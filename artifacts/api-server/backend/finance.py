@@ -4,7 +4,7 @@ from flask import Blueprint, request, jsonify
 from psycopg.types.json import Jsonb
 from .db import transaction, uid, row, rows, lock, ledger, balance
 from .errors import require, identifier, money, withdrawal_money, text
-from .security import require_user, require_admin, normalize
+from .security import require_user, require_admin, normalize, throttle, digest
 from .accounting import approve_deposit, audit
 from .rewards import settle_rewards, settle_related, task_status, claim_task
 from .policy import MIN_WITHDRAWAL, WITHDRAWAL_FEE_PERCENT, withdrawal_window_open, withdrawal_closed_message
@@ -119,6 +119,8 @@ def manual_deposits():
             require((str(old["channel_id"]), old["amount"], old["payer_phone"], old["receipt_reference"]) ==
                     (channel_id, amount, payer, reference), "Référence de demande déjà utilisée avec d’autres données.", 409)
             return jsonify(old)
+        # Bound storage spam, not legitimate retries of an existing declaration.
+        throttle("manual-deposit-create", digest(str(user["id"])), 60)
         require(amount >= MIN_DEPOSIT, f"Le dépôt minimum est de {MIN_DEPOSIT:,} FCFA.".replace(",", " "))
         channel = active_channel(conn, channel_id, user["country"])
         approved = row(conn, """SELECT user_id,amount FROM op_deposits WHERE mode='manual'

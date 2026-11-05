@@ -21,7 +21,7 @@
           var src = (init && init.headers) || (isReq ? input.headers : undefined);
           var h = new Headers(src || {});
           h.set('X-Openi-Request', '1');
-          init = Object.assign({}, init, { headers: h });
+          init = { ...init, headers: h };
         }
         input = isReq ? new Request(target, input) : target;
       }

@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "HeXu5MLONM8qSvnd02Q3E"
+uri = "file://reports/security-audit-2026-11-05.html"
+type = "html"
+title = "ATHLON WORLD — rapport de sécurité"
+description = "Constats classés, corrections, 145 tests réussis et points restant à résoudre en production."
+logical_id = "df915250-20eb-4eb2-bd0b-15e8b5513fc8"
+content_hash = "sha256:8dd7bd6d433af6b66a2b0048d2c8fde872963189ddaea96bf780f1787e5c27d4"
+size = 14966
+mtime_ms = 1793916311255
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:3b2e7843-6119-488e-80d2-9e54afab491e/df915250-20eb-4eb2-bd0b-15e8b5513fc8/b8d56737-49a0-4f62-be83-9dc37e3c0ada"
+storage_version_token = "1793916368534530"
+content_type = "text/html"

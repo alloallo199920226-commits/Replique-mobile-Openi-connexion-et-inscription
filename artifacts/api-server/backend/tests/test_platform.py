@@ -70,6 +70,11 @@ class PlatformTestCase(TestCase):
             conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(cls.schema)))
 
     def setUp(self):
+        # Even a missing mock must never reach an external payment service.
+        guard = patch.object(sonarapay.transport, "request",
+                             side_effect=AssertionError("Unmocked provider transport is forbidden in tests"))
+        guard.start()
+        self.addCleanup(guard.stop)
         # Most finance tests are about holds/accounting, not wall-clock schedules.
         clock = patch("backend.finance.withdrawal_window_open", return_value=True)
         clock.start()
@@ -507,8 +512,8 @@ class PlatformTests(PlatformTestCase):
         return product_id
 
     def parallel_requests(self, path, bodies, client=None):
-        cookie = (client or self.client).get_cookie(ADMIN_COOKIE if path.startswith("/admin") else CLIENT_COOKIE).value
-        name = ADMIN_COOKIE if path.startswith("/admin") else CLIENT_COOKIE
+        name = ADMIN_COOKIE if path.startswith(("/admin", "/archive-admin")) else CLIENT_COOKIE
+        cookie = (client or self.client).get_cookie(name).value
 
         def call(data):
             c = app.test_client()
@@ -1148,10 +1153,13 @@ class PlatformTests(PlatformTestCase):
         self.assertEqual(calls[0]["headers"]["Idempotency-Key"], payment_id)
         with transaction() as conn:
             conn.execute("UPDATE op_payment_requests SET checked_at=now()-interval '10 seconds' WHERE id=%s", (payment_id,))
-        with patch.dict(os.environ, {"SONARAPAY_SDK_KEY": "rotated-test-key"}), patch.object(sonarapay.transport, "request") as http:
+        # A known reference must remain verifiable after key rotation. It must
+        # never create another provider order merely because the key changed.
+        with patch.dict(os.environ, {"SONARAPAY_SDK_KEY": "rotated-test-key"}), patch.object(sonarapay.transport, "request", side_effect=transport) as http:
             result = self.req("POST", f"/sonarapay/payments/{payment_id}/retry")
-            self.assertEqual(result.json["error_code"], "integration_key_changed")
-            http.assert_not_called()
+            self.assertEqual(result.json["status"], "pending")
+            http.assert_called_once()
+            self.assertEqual(http.call_args.args[0], "GET")
 
     def test_provider_html_vs_auth_error_and_otp_not_stored(self):
         account, payment_id, payload = self.payment_fixture()

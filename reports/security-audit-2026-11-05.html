@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATHLON WORLD — audit de sécurité du 5 novembre 2026</title>
+<style>
+body{margin:0;background:#f2f6f3;color:#14231b;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1020px;margin:32px auto;background:white;padding:36px;border-radius:18px}
+h1,h2,h3{line-height:1.2;color:#003e28}h2{margin-top:36px}
+.notice{padding:16px;background:#edf8cf;border-left:5px solid #467e00;border-radius:8px}
+.warning{background:#fff4dc;border-left-color:#be7700}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #d6e2d9;padding:12px;text-align:left;vertical-align:top}th{background:#eef5ee}
+code{font-size:13px;overflow-wrap:anywhere}li{margin:7px 0}
+.table{overflow:auto}footer{margin-top:32px;border-top:1px solid #ccc;padding-top:16px;color:#4c5c51}
+@media(max-width:600px){main{margin:0;padding:20px;border-radius:0}h1{font-size:26px}}
+@media print{main{margin:0;padding:0}.table{overflow:visible}body{background:white}h2{break-after:avoid}}
+</style>
+<main>
+<h1>ATHLON WORLD — Rapport de sécurité</h1>
+<p><strong>5 novembre 2026.</strong> Audit du code et corrections vérifiées dans l’espace de développement. Lecture seule des contraintes financières en production.</p>
+<div class="notice"><strong>Conclusion :</strong> les failles de limitation confirmées ont été corrigées et les trois scans automatisés finaux ne signalent plus d’alerte. Cela ne constitue ni une certification ni une garantie de sécurité absolue. Les corrections ne sont pas publiées automatiquement.</div>
+
+<h2>1. Périmètre et précautions</h2>
+<p>Comptes, authentification, sessions, interfaces administratives native et importée, crédits et débits, journal comptable, dépôts manuels, transport SonaraPay, contrôle des confirmations, achats, revenus, retraits et suppression administrative des utilisateurs.</p>
+<ul>
+<li>Tests exclusivement avec comptes fictifs et schémas PostgreSQL jetables.</li>
+<li>Aucun paiement réel, retrait réel ou effacement de données réelles exécuté par cet audit.</li>
+<li>Les requêtes externes de paiement sont interdites par défaut dans les tests : un appel non simulé échoue.</li>
+<li>Aucune valeur de clé SDK, mot de passe administrateur ou secret de session consultée ou exposée.</li>
+<li>La consultation de production a porté sur les contraintes SQL, sans modifier les données ni le schéma.</li>
+</ul>
+
+<h2>2. Constats et corrections</h2>
+<div class="table"><table>
+<thead><tr><th>Sévérité</th><th>Constat confirmé</th><th>Correction et fichiers</th></tr></thead>
+<tbody>
+<tr><td>MOYEN</td><td>À l’inscription et au changement de mot de passe, le calcul coûteux du nouveau hash précédait la limitation des tentatives. Un appel déjà au-delà du quota pouvait encore consommer ce calcul.</td><td>Limitation vérifiée avant le hash. Régressions confirmant qu’un appel refusé ne lance aucun calcul de mot de passe.<br><code>artifacts/api-server/backend/accounts.py</code></td></tr>
+<tr><td>ÉLEVÉ</td><td>Les tentatives OTP pouvaient contourner le délai de vérification passive, sans quota local dédié. Risque d’essais répétés et d’abus du prestataire ; aucun paiement frauduleux effectivement réalisé pour le démontrer.</td><td>Au plus cinq essais par quinze minutes, par utilisateur et par numéro payeur, via compteurs partagés en base. Contrôle de propriété de la demande avant consommation du quota. Les codes ne sont ni journalisés ni persistés.<br><code>artifacts/api-server/backend/sonarapay.py</code></td></tr>
+<tr><td>MOYEN</td><td>Des identifiants de demande distincts permettaient de multiplier les déclarations manuelles et d’encombrer la base et la file de vérification.</td><td>Au plus soixante nouvelles déclarations par quinze minutes et par utilisateur. Rejouer à l’identique une demande existante reste possible même au quota ; aucune déclaration ne crédite automatiquement le solde.<br><code>artifacts/api-server/backend/finance.py</code></td></tr>
+<tr><td>ÉLEVÉ / MOYEN</td><td>Onze avis de vulnérabilité initiaux : six élevés et cinq modérés, sur quatre dépendances. Ces avis ne prouvent pas que les onze failles étaient exploitables dans les parcours financiers.</td><td><code>body-parser 2.4.0</code>, <code>undici 7.30.1</code>, <code>postcss-selector-parser 6.1.5</code>, <code>zod 4.6.7</code>. Catalogue, contraintes de résolution et lockfile actualisés. Générateur explicitement aligné sur Zod 4 et schémas régénérés.<br><code>pnpm-workspace.yaml</code>, <code>pnpm-lock.yaml</code>, <code>lib/api-spec/orval.config.ts</code>, <code>lib/api-zod/src/generated/api.ts</code></td></tr>
+</tbody></table></div>
+<p><strong>CRITIQUE :</strong> aucune faille critique confirmée dans les vérifications réalisées. <strong>FAIBLE :</strong> pas de vulnérabilité distincte confirmée à ce niveau.</p>
+<p>Le serveur financier est Flask/Python, lancé par un petit processus Node. Express/body-parser ne traitent pas ses requêtes financières ; Undici et le parseur de sélecteurs sont issus principalement des outils de construction/génération. Ils ont néanmoins été corrigés pour assainir la chaîne de dépendances.</p>
+<h3>Signalement statique requalifié</h3>
+<p>Le scan initial signalait <code>Object.assign</code> dans <code>public/imported-admin/bridge.js</code>. La lecture montre une fusion locale d’options de requête, pas une affectation de droits ou de solde à partir d’un objet envoyé au serveur : faux positif pour l’escalade de privilèges indiquée. La fusion a été simplifiée avec la syntaxe de copie d’objet ; le scan final est vide. Cette modification n’est pas présentée comme la réparation d’une injection démontrée.</p>
+
+<h2>3. Contrôles financiers vérifiés</h2>
+<ul>
+<li><strong>Solde :</strong> calculé à partir du journal serveur, jamais accepté depuis le client. Les écritures de débit utilisent des transactions et verrous de compte ; solde et éligibilité sont revérifiés côté serveur.</li>
+<li><strong>Achats :</strong> prix et paramètres issus du catalogue serveur, vérification du solde, référence de requête idempotente et copie des paramètres du produit pour les revenus futurs.</li>
+<li><strong>SonaraPay :</strong> la création ou un accusé de réception n’est pas une preuve de paiement. Le crédit passe par une lecture authentifiée de la transaction chez le prestataire ; statut, référence, montant intégral et devise sont contrôlés. Les champs d’opérateur, pays et payeur présents sont également comparés, y compris les variantes de nommage.</li>
+<li><strong>Répétition des confirmations :</strong> unicité des références et transaction d’approbation empêchent plusieurs crédits pour le même dépôt. Une confirmation fournie par le navigateur n’est pas autoritaire.</li>
+<li><strong>Webhooks :</strong> aucune route de webhook de paiement ne crédite actuellement les comptes. Les faux chemins de callback sont rejetés. Une signature HMAC n’a donc pas été inventée ni ajoutée sans contrat du fournisseur. Si un vrai webhook est introduit, sa signature officielle et sa protection anti-rejeu devront être implémentées avant activation.</li>
+<li><strong>Dépôts manuels :</strong> déclaration en attente sans effet comptable. Crédit seulement après confirmation explicite de réception réelle par un administrateur autorisé ; contrôle de référence et d’idempotence.</li>
+<li><strong>Retraits :</strong> montant retenu atomiquement dès la demande ; pas de second débit à l’approbation ; restitution une seule fois en cas de rejet. Versement externe manuel, avec confirmation explicite par l’administrateur. Aucun décaissement automatique ajouté.</li>
+<li><strong>Traçabilité :</strong> références uniques du journal pour dépôts, retenues, remboursements, achats et revenus ; opérations administratives idempotentes et journalisées. Les transactions sont annulées intégralement lors d’une erreur injectée en test.</li>
+</ul>
+<h2>4. Accès, API et données</h2>
+<ul>
+<li>Sessions utilisateur et administrateur séparées, jetons aléatoires stockés sous forme de hash, durée de validité contrôlée et cookies Secure/HttpOnly/SameSite.</li>
+<li>Les routes financières et administratives exigent leurs autorisations serveur ; une session client ou un champ <code>admin</code> ajouté à une requête n’accorde pas de droits.</li>
+<li>Contrôles de propriété des demandes, portefeuilles et historiques ; réponses de refus aux accès étrangers.</li>
+<li>Écritures protégées par contrôle d’origine, en-tête dédié et corps JSON ; limite de corps de requête de 16 Ko.</li>
+<li>Requêtes SQL paramétrées pour les valeurs et listes autorisées pour les identifiants SQL dynamiques examinés.</li>
+<li>Configuration publique filtrée et erreurs techniques non exposées au client. Les réponses API ne sont pas mises en cache ni interprétées comme du HTML.</li>
+<li>Suppression administrative : réauthentification, phrase exacte, consentement, confirmation signée liée à la session et expirante, instantané contrôlé, transaction atomique, protection contre le rejeu et journal de sécurité conservé.</li>
+<li>Le nouveau test de suppression concurrente confirme qu’un même identifiant ne provoque qu’une suppression et une seule entrée de journal, même avec deux requêtes simultanées.</li>
+</ul>
+
+<h2>5. Tests et preuves</h2>
+<ul>
+<li><strong>Suite backend finale : 145 tests réussis.</strong> Commande : <code>OPENI_DISABLE_RECONCILER=1 python3 -m unittest discover -s backend/tests -t .</code> depuis <code>artifacts/api-server</code>.</li>
+<li>Sept nouveaux scénarios dans <code>backend/tests/test_security_audit.py</code> : limites avant hash, OTP utilisateur, OTP numéro payeur, dépôt manuel/reprise idempotente, corps trop volumineux/origine étrangère, suppression concurrente.</li>
+<li>Les suites existantes couvrent aussi faux crédits, faux callbacks, absence de vérification serveur, usurpation de rôle, propriété étrangère, montants invalides, dépassements de solde, doubles requêtes, validations financières concurrentes et annulation sur erreur.</li>
+<li>Un ancien test de rotation de clé attendait à tort le refus de vérifier une référence déjà connue. Il vérifie désormais une seule lecture GET et l’absence de création d’une nouvelle demande. Le comportement sûr de production n’a pas été affaibli pour faire passer ce test.</li>
+<li>Le helper de concurrence des tests a été corrigé pour utiliser le cookie administrateur sur les routes importées également. Ce correctif concerne les tests, pas les permissions de production.</li>
+<li>Scan des dépendances final : zéro alerte. Scan statique final : zéro résultat, analyse déclarée complète par le scanner. Scan de confidentialité : zéro alerte.</li>
+<li>Contrôle complémentaire OSV sur les seize dépendances Python résolues : aucun avis connu renvoyé lors de cette vérification. Ce résultat dépend de la couverture et de l’actualité de cette base.</li>
+<li>Génération des contrats, vérification TypeScript, builds web/API et syntaxe du bridge réussis ; <code>git diff --check</code> sans erreur.</li>
+<li>Services web et API redémarrés et contrôlés ; page de connexion vérifiée visuellement à 390 × 844. Les réponses 401 anonymes sur le profil sont attendues. Aucun test de paiement réel ni test navigateur connecté à des données réelles.</li>
+</ul>
+<p>Les résultats bruts des trois scanners avant/après et les métadonnées de contraintes de production sont conservés dans <code>reports/security-audit-2026-11-05-scans.json</code>. Les erreurs RuntimeError émises par certains tests correspondent à des pannes injectées pour vérifier le rollback, pas à des exceptions ignorées.</p>
+
+<h2>6. Points non résolus et limites</h2>
+<div class="notice warning"><strong>Écart de production confirmé :</strong> les contraintes de <code>op_deposits</code> et <code>op_payment_requests</code> imposent encore un minimum de 500 FCFA. La contrainte de <code>op_withdrawals</code> conserve un plafond de 500 000 000 FCFA. Ces valeurs ne correspondent pas aux demandes de minimum de dépôt à 300 et de retrait sans plafond commercial. Les clés étrangères, unicités des références et contraintes de cohérence du retrait sont présentes. Aucune contrainte de production n’a été modifiée par cet audit.</div>
+<ol>
+<li><strong>Schéma publié :</strong> cet écart doit être résolu par le parcours de gestion du schéma de production. Une publication du code seule ne constitue pas une preuve de correction des CHECK : contrôler ensuite les définitions effectives. Aucun script de migration de production caché ou au démarrage n’a été ajouté.</li>
+<li><strong>Déploiement :</strong> corrections validées localement, pas encore attestées dans l’application publiée. La publication reste une action du propriétaire.</li>
+<li><strong>Prestataire :</strong> aucun test d’encaissement réel. La réception d’un prompt opérateur, la disponibilité SonaraPay et les autorisations du compte marchand ne sont pas certifiées par les simulations.</li>
+<li><strong>Administration :</strong> pas de second facteur ajouté. Prévoir comptes administrateurs nominatifs, MFA, alertes sur tentatives répétées et opérations anormales, et double validation des décaissements importants.</li>
+<li><strong>Base et journal :</strong> les autorisations applicatives ont été contrôlées, mais les droits effectifs du rôle de connexion de production et les règles réseau n’ont pas été certifiés. Séparer le rôle de migration du rôle d’exécution et limiter les droits de ce dernier. Le journal n’est pas un registre externe inviolable face à un administrateur SQL ; prévoir archivage indépendant et accès restreint.</li>
+<li><strong>Fraude et disponibilité :</strong> ces quotas ne remplacent pas une protection réseau anti-DDoS, une surveillance centralisée, une vérification de possession du numéro à l’inscription ou une analyse anti-multi-comptes des primes.</li>
+<li><strong>Tests de restauration :</strong> vérifier séparément sauvegardes, restauration et rapprochement des versements externes. Aucun effacement réel ne doit servir de test.</li>
+<li><strong>Portée :</strong> pas de test de pénétration exhaustif de l’infrastructure, d’analyse indépendante des systèmes de l’opérateur, ni de garantie d’absence de faille non détectée ou d’avis futur sur une dépendance.</li>
+</ol>
+<footer>Rapport fondé sur les contrôles et résultats observés le 5 novembre 2026. Architecture et présentation conservées ; aucune promesse de sécurité absolue.</footer>
+</main>
+</html>

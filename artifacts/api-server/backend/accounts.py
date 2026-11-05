@@ -40,8 +40,8 @@ def countries():
 def register():
     data = request.get_json()
     phone = normalize(data.get("country"), data.get("phone"))
-    salt, hashed = password_hash(data.get("password"))
     throttle("register", attempt_subject(), 8)
+    salt, hashed = password_hash(data.get("password"))
     referral = data.get("referral_code", "")
     require(isinstance(referral, str) and len(referral) <= 40, "Code de parrainage invalide.")
     try:
@@ -117,8 +117,8 @@ def change_password():
     old = data.get("old_password")
     require(isinstance(old, str) and 8 <= len(old) <= 256 and len(old.encode()) <= 1024,
             "Ancien mot de passe incorrect.", 400)
-    salt, hashed = password_hash(data.get("new_password"))
     attempts = [throttle("password-user", digest(str(user["id"])), 8)]
+    salt, hashed = password_hash(data.get("new_password"))
     with transaction() as conn:
         fresh = row(conn, "SELECT * FROM op_users WHERE id=%s FOR UPDATE", (user["id"],))
         require(fresh and not fresh["blocked"] and not fresh["banned"], "Compte bloqué.", 403)

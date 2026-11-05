@@ -11,7 +11,7 @@ from flask import Blueprint, jsonify, request
 from .config import MIN_DEPOSIT, SONARAPAY_ENABLED
 from .db import transaction, row, rows, lock, uid
 from .errors import ApiError, require, identifier, money
-from .security import require_user, normalize, digest
+from .security import require_user, normalize, digest, throttle
 from .accounting import approve_deposit, audit
 
 api = Blueprint("payments", __name__)
@@ -300,13 +300,19 @@ def create_payment():
 def payment_detail(payment_id):
     user, payment_id = require_user(), identifier(payment_id)
     with transaction() as conn:
-        require(row(conn, "SELECT id FROM op_payment_requests WHERE id=%s AND user_id=%s", (payment_id, user["id"])), "Demande introuvable.", 404)
+        payment = row(conn, "SELECT id,payer_phone FROM op_payment_requests WHERE id=%s AND user_id=%s", (payment_id, user["id"]))
+        require(payment, "Demande introuvable.", 404)
     data = request.get_json() if request.method == "POST" else {}
     require(isinstance(data, dict), "Données invalides.")
     otp = data.get("otp")
     confirm_rotation = data.get("confirm_key_rotation", False)
     require(isinstance(confirm_rotation, bool), "Confirmation invalide.")
     require(otp is None or isinstance(otp, str) and bool(re.fullmatch(r"[0-9A-Za-z-]{3,16}", otp)), "OTP invalide.")
+    if otp:
+        # Codes bypass the passive polling delay; independently cap guessing
+        # across all payment attempts belonging to the same authenticated user.
+        throttle("payment-otp-user", digest(str(user["id"])), 5)
+        throttle("payment-otp-phone", digest(payment["payer_phone"]), 5)
     return jsonify(process_payment(payment_id, retry=request.method == "POST", otp=otp,
                                    confirm_key_rotation=confirm_rotation))
 

@@ -1,0 +1,35 @@
+ATHLON WORLD — verification, 2026-11-05 UTC
+
+Backend command (cwd artifacts/api-server):
+OPENI_DISABLE_RECONCILER=1 python3 -m unittest discover -s backend/tests -t .
+
+Final result:
+Ran 145 tests in 74.348s
+OK
+
+Isolation:
+- Each test class creates a disposable PostgreSQL schema.
+- Payment transport denied by default; individual tests must explicitly simulate it.
+- Reconciliation background loop disabled in the test process.
+- No real payment or real account-erasure execution.
+
+Final scans:
+- Dependency audit: critical 0, high 0, moderate 0, low 0.
+- SAST: incomplete=false, results=[].
+- Privacy: vulnerabilities=[].
+- OSV PyPI querybatch: 16 resolved packages checked, findings=[].
+
+Build and static checks:
+- API contract generation and library typecheck: success.
+- Workspace typecheck: success.
+- Web and API builds: success.
+- Imported admin bridge JavaScript syntax: success.
+- git diff --check: success.
+- Running web/API workflows restarted and inspected.
+- Login screenshot checked at 390x844; anonymous profile 401 expected.
+
+Production:
+- SELECT-only PostgreSQL catalog check; no production mutation.
+- Unresolved deposit CHECK minimum=500 in op_deposits/op_payment_requests.
+- Unresolved withdrawal CHECK ceiling=500000000 in op_withdrawals.
+- Corrections made in workspace, not automatically published.
