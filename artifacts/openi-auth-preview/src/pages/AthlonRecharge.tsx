@@ -5,7 +5,7 @@ import { ManualDepositList } from '../components/ManualDeposits';
 import { ErrorBox, photo, useTitle } from '../lib/ui';
 import './recharge.css';
 
-const PRESETS = [3000, 6000, 15000, 40000, 100000];
+const PRESETS = [300, 3000, 6000, 15000, 40000, 100000];
 
 type Props = {
   amount: string;

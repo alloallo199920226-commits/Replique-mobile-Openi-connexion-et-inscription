@@ -15,14 +15,14 @@ class FinancialPolicyTests(fixtures.PlatformTestCase):
     def test_public_and_administration_policy_agree(self):
         self.register()
         config = self.req("GET", "/config").json
-        self.assertEqual((config["bonus"], config["min_deposit"]), (1500, 3000))
+        self.assertEqual((config["bonus"], config["min_deposit"]), (1500, 300))
         admin = self.admin()
         response = self.req("GET", "/archive-admin/popup-config", client=admin)
         self.assertEqual(response.status_code, 200, response.json)
         config = response.json["config"]
         self.assertEqual(
             {key: config[key] for key in ("depositMin", "withdrawalMin", "signupBonus", "checkinBonus")},
-            {"depositMin": 3000, "withdrawalMin": 1500, "signupBonus": 1500, "checkinBonus": 200},
+            {"depositMin": 300, "withdrawalMin": 1500, "signupBonus": 1500, "checkinBonus": 200},
         )
         self.assertEqual(config["withdrawalFeePercent"], 20)
 
@@ -51,12 +51,12 @@ class FinancialPolicyTests(fixtures.PlatformTestCase):
     def test_manual_minimum_and_confirmed_credit(self):
         account = self.register("+229")
         channel = self.channel_fixture("+229")
-        body = {"client_request_id": uid(), "channel_id": channel, "amount": 2999,
+        body = {"client_request_id": uid(), "channel_id": channel, "amount": 299,
                 "payer_phone": account["phone"], "receipt_reference": "POLICY-MANUAL-ONLY-TEST"}
         rejected = self.req("POST", "/manual-deposits", body)
         self.assertEqual(rejected.status_code, 400, rejected.json)
-        self.assertIn("3 000", rejected.json["error"])
-        body["amount"] = 3000
+        self.assertIn("300", rejected.json["error"])
+        body["amount"] = 300
         created = self.req("POST", "/manual-deposits", body)
         self.assertEqual(created.status_code, 200, created.json)
         self.assertEqual(self.req("GET", "/me").json["balance"], 1500)
@@ -65,11 +65,11 @@ class FinancialPolicyTests(fixtures.PlatformTestCase):
             response = self.req("POST", f"/admin/manual-deposits/{created.json['id']}",
                                 {"decision": "approve", "funds_received": True}, client=admin)
             self.assertEqual(response.status_code, 200, response.json)
-        self.assertEqual(self.req("GET", "/me").json["balance"], 4500)
+        self.assertEqual(self.req("GET", "/me").json["balance"], 1800)
 
     def test_automatic_minimum_checked_before_any_provider_call(self):
         account = self.register("+229")
-        body = {"client_request_id": uid(), "amount": 2999, "operator": "mtn_bj",
+        body = {"client_request_id": uid(), "amount": 299, "operator": "mtn_bj",
                 "payer_phone": account["phone"]}
         with patch("backend.sonarapay.process_payment", return_value={"status": "pending"}) as process:
             rejected = self.req("POST", "/sonarapay/payments", body)
@@ -77,7 +77,7 @@ class FinancialPolicyTests(fixtures.PlatformTestCase):
             process.assert_not_called()
             with transaction() as conn:
                 self.assertEqual(row(conn, "SELECT count(*) AS n FROM op_payment_requests")["n"], 0)
-            body["amount"] = 3000
+            body["amount"] = 300
             created = self.req("POST", "/sonarapay/payments", body)
             self.assertEqual(created.status_code, 201, created.json)
             self.assertEqual(process.call_count, 1)

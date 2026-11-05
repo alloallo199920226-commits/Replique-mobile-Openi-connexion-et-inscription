@@ -11,7 +11,7 @@ COUNTRIES = [
 RATES = [40, 2, 1]
 BONUS = 1500
 ATTENDANCE_BONUS = 200
-MIN_DEPOSIT = 3000
+MIN_DEPOSIT = 300
 MAX_DEPOSIT = 500_000_000
 SITE_CONTACTS = {
     "whatsapp_url": "https://whatsapp.com/channel/0029Vb9NP8L3gvWjCvsAkK1o",

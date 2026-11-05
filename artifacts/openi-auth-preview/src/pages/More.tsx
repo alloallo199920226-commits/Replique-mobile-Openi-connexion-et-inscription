@@ -66,7 +66,7 @@ export function Rules() {
     <div className="athsec-content">
       <section className="athsec-panel" aria-label="Dépôt minimum">
         <p className="athsec-kicker">Dépôt</p><h2 className="athsec-heading">Montant minimum</h2>
-        <p className="athsec-copy"><strong>Dépôt minimum : {(cfg?.min_deposit ?? 3000).toLocaleString('fr-FR')} FCFA.</strong></p>
+        <p className="athsec-copy"><strong>Dépôt minimum : {(cfg?.min_deposit ?? 300).toLocaleString('fr-FR')} FCFA.</strong></p>
       </section>
       {custom.length === 0 && <section className="athsec-panel">
         <p className="athsec-kicker">Catalogue</p><h2 className="athsec-heading">Produits actuellement disponibles</h2>

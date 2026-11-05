@@ -68,12 +68,18 @@ class PaymentAttemptIdentityTests(unittest.TestCase):
         self.assertEqual(len(self.inserts), 1)
 
     def test_new_attempt_still_obeys_minimum_and_creation_limit(self):
-        below_minimum = self.client.post("/api/sonarapay/payments", json={**self.body, "amount": 500})
+        below_minimum = self.client.post("/api/sonarapay/payments", json={**self.body, "amount": 299})
         self.assertEqual(below_minimum.status_code, 400)
         self.orders.update({("local-user", str(i)): {} for i in range(10)})
         limited = self.client.post("/api/sonarapay/payments", json=self.body)
         self.assertEqual(limited.status_code, 429)
         self.assertEqual(self.inserts, [])
+
+    def test_current_minimum_300_is_accepted_without_live_provider(self):
+        accepted = self.client.post("/api/sonarapay/payments", json={**self.body, "amount": 300})
+        self.assertEqual(accepted.status_code, 201)
+        self.assertEqual(self.inserts[0][3], 300)
+        sp.process_payment.assert_called_once_with(accepted.json["id"])
 
     def test_togo_new_attempts_are_also_distinct(self):
         sp.require_user.return_value = {"id": "local-user", "country": "+228"}
