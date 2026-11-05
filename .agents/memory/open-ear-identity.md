@@ -21,6 +21,12 @@ Rechercher les ajouts dans les premières versions du projet plutôt que demande
 
 **How to apply:** Comparer l’historique de la page à sa première implémentation, pas uniquement à la dernière modification de marque. Distinguer les ajouts de présentation des contrôles de paiement présents dès l’origine.
 
+La référence initiale du paiement manuel est l’archive HTML fournie, pas sa première adaptation React. L’utilisateur demande explicitement de retirer le formulaire de preuve/référence, les demandes récentes et l’avertissement inférieur de la confirmation, et de rétablir « Obtenir le résultat » avec le message d’origine lorsqu’aucun USSD n’est configuré.
+
+**Why:** L’utilisateur a désigné précisément ces blocs sur une capture, après que la comparaison limitée à l’adaptation React les avait conservés à tort comme éléments d’origine.
+
+**How to apply:** Préserver les contrôles côté serveur pour les demandes existantes ; ne jamais inventer de référence ou de demande pour remplacer le formulaire supprimé. Le bouton d’origine est informatif : ne pas annoncer un paiement confirmé ni un crédit sans preuve du serveur.
+
 The “Mon équipe” member-detail screen also follows the supplied ATHLON WORLD reference: level selection, masked members and a stadium-track end state, without replacing real values with the reference's examples.
 
 **Why:** The user supplied a separate member-detail reconstruction protocol, explicitly preserving existing API data and business rules.
