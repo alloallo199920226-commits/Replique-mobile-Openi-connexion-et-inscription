@@ -11,8 +11,9 @@ class ManualChannelsTests(fixtures.PlatformTestCase):
         account = self.register("+229")
         channel_id = self.channel_fixture("+229")
         before = self.req("GET", "/me").json["balance"]
+        payer = "+2290199988877"
         body = {"client_request_id": uid(), "channel_id": channel_id, "amount": 300,
-                "payer_phone": account["phone"]}
+                "payer_phone": payer}
         created = self.req("POST", "/manual-deposits", body)
         self.assertEqual(created.status_code, 200, created.json)
         self.assertEqual(created.json["status"], "pending")
@@ -35,6 +36,12 @@ class ManualChannelsTests(fixtures.PlatformTestCase):
         self.assertEqual(queue.status_code, 200, queue.json)
         self.assertEqual(queue.json["total"], 2, queue.json)
         self.assertIn(created.json["id"], [d["id"] for d in queue.json["transactions"]])
+        expected_reference = f"MANUAL-REQUEST:{payer}:{created.json['id']}"
+        listed = next(d for d in queue.json["transactions"] if d["id"] == created.json["id"])
+        self.assertEqual(listed["reference"], expected_reference)
+        self.assertNotIn(account["phone"], expected_reference)
+        pending_history = self.req("GET", "/transaction-history?kind=deposit").json
+        self.assertIn(expected_reference, [d["reference"] for d in pending_history["items"]])
         path = f"/admin/manual-deposits/{created.json['id']}"
         self.assertEqual(self.req("POST", path, {"decision": "approve"}, client=admin).status_code, 400)
         for _ in range(2):
@@ -44,8 +51,31 @@ class ManualChannelsTests(fixtures.PlatformTestCase):
         # One settled request plus the other pending declaration, no double row.
         history = self.req("GET", "/transaction-history?kind=deposit").json
         self.assertEqual(history["total"], 2, history)
+        self.assertIn(expected_reference, [d["reference"] for d in history["items"]])
         archive = self.req("GET", "/archive-admin/transaction-history?type=deposit", client=admin).json
         self.assertEqual(archive["total"], 2, archive)
+
+    def test_legacy_settlement_is_not_credited_twice_after_reference_change(self):
+        account = self.register("+229")
+        channel_id = self.channel_fixture("+229")
+        before = self.req("GET", "/me").json["balance"]
+        created = self.req("POST", "/manual-deposits", {
+            "client_request_id": uid(), "channel_id": channel_id, "amount": 300,
+            "payer_phone": account["phone"]})
+        self.assertEqual(created.status_code, 200, created.json)
+        legacy_reference = f"MANUAL-REQUEST:{created.json['id']}"
+        with fixtures.transaction() as conn:
+            fixtures.approve_deposit(conn, account["id"], 300, legacy_reference,
+                                     "manual", admin="isolated-legacy-test")
+        admin = self.admin()
+        for _ in range(2):
+            approved = self.req("POST", f"/admin/manual-deposits/{created.json['id']}",
+                                {"decision": "approve", "funds_received": True}, client=admin)
+            self.assertEqual(approved.status_code, 200, approved.json)
+        self.assertEqual(self.req("GET", "/me").json["balance"], before + 300)
+        self.assertEqual(self.req("GET", "/transaction-history?kind=deposit").json["total"], 1)
+        archive = self.req("GET", "/archive-admin/transaction-history?type=deposit", client=admin).json
+        self.assertEqual(archive["total"], 1, archive)
 
     def test_bad_provided_receipt_is_still_rejected(self):
         account = self.register("+229")
