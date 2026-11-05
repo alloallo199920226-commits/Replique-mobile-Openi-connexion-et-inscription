@@ -1,3 +1,4 @@
+import { manualDepositReference } from '../lib/manualDepositReference';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetAdminFinanceQueryKey, useGetAdminFinance, useReviewManualDeposit, useReviewWithdrawal, type ManualDeposit, type Withdrawal } from '@workspace/api-client-react';
@@ -32,7 +33,7 @@ function Review({ t, onDone, onCancel }: { t: Target; onDone: (f: Flash) => void
   return <div className="pn" style={{ border: '2px solid #0b1b3d' }} role="dialog" aria-label="Confirmation" data-testid="finance-review">
     <h3>{t.kind === 'deposit' ? 'Dépôt manuel' : 'Retrait'} - {fcfa(t.row.amount)} - {t.row.phone || 'compte'}</h3>
     {t.kind === 'deposit'
-      ? <p>Opérateur : {str(chn.operator || s.operator)} | Téléphone payeur : <b>{t.row.payer_phone}</b> | Référence de transfert : <b>{t.row.receipt_reference || 'Non fournie — vérifier le versement'}</b></p>
+      ? <p>Opérateur : {str(chn.operator || s.operator)} | Téléphone payeur : <b>{t.row.payer_phone}</b> | Référence de demande : <b>{manualDepositReference(t.row)}</b> | Référence de transfert : <b>{t.row.receipt_reference || 'Non fournie — vérifier le versement'}</b></p>
       : <p>À envoyer : <b>{fcfa((t.row as Withdrawal).received_amount)}</b> (frais {fcfa((t.row as Withdrawal).fee)}) | Portefeuille : {str(w.operator)} <b>{str(w.phone)}</b> - {str(w.holder)}</p>}
     {warning && <p role="alert" className="msg e" data-testid="withdrawal-account-restriction"><b>{warning}.</b> N’initiez pas de nouveau virement. Si le paiement a déjà été effectué, enregistrez-le avec sa référence réelle pour rapprocher le registre ; ne rejetez pas une somme déjà versée.</p>}
     {t.kind === 'withdrawal' && <p>Cette action enregistre un virement déjà effectué ; elle n’envoie aucun argent. Vérifiez les restrictions actuelles du compte avant tout virement externe.</p>}
@@ -64,7 +65,7 @@ export function Finance() {
       {d.withdrawals.map((w) => { const x = rec(rec(w.snapshot).wallet); return <tr key={w.id}><td>{dt(w.created_at)}</td><td>{w.phone || '-'}{restriction(w) && <div style={{ color: '#a12a1c', fontWeight: 600 }} data-testid={`flags-${w.id}`}>{restriction(w)}</div>}</td><td>{fcfa(w.amount)}</td><td><b>{fcfa(w.received_amount)}</b></td><td>{str(x.operator)} {str(x.phone)}<br />{str(x.holder)}</td><td>{stLabel(w.status)}{w.payout_reference ? <><br />Réf. {w.payout_reference}</> : null}{w.note ? <><br />{w.note}</> : null}</td><td>{w.status === 'pending' && <button className="b" onClick={() => setT({ kind: 'withdrawal', row: w })} data-testid={`review-wd-${w.id}`}>Traiter</button>}</td></tr>; })}</tbody></table>}
     <h3 style={{ marginTop: 14 }}>Dépôts manuels</h3>
     {d.deposits.length === 0 ? <p>Aucun dépôt sur cette page.</p> : <table data-testid="finance-deposits"><thead><tr><th>Date</th><th>Compte</th><th>Montant</th><th>Opérateur</th><th>Payeur / référence</th><th>État</th><th /></tr></thead><tbody>
-      {d.deposits.map((x) => <tr key={x.id}><td>{dt(x.created_at)}</td><td>{x.phone || '-'}</td><td>{fcfa(x.amount)}</td><td>{str(rec(x.snapshot).operator)}</td><td>{x.payer_phone}<br />{x.receipt_reference}</td><td>{stLabel(x.status)}{x.note ? <><br />{x.note}</> : null}</td><td>{x.status === 'pending' && <button className="b" onClick={() => setT({ kind: 'deposit', row: x })} data-testid={`review-dep-${x.id}`}>Traiter</button>}</td></tr>)}</tbody></table>}
+      {d.deposits.map((x) => <tr key={x.id}><td>{dt(x.created_at)}</td><td>{x.phone || '-'}</td><td>{fcfa(x.amount)}</td><td>{str(rec(x.snapshot).operator)}</td><td>{x.payer_phone}<br />{manualDepositReference(x)}</td><td>{stLabel(x.status)}{x.note ? <><br />{x.note}</> : null}</td><td>{x.status === 'pending' && <button className="b" onClick={() => setT({ kind: 'deposit', row: x })} data-testid={`review-dep-${x.id}`}>Traiter</button>}</td></tr>)}</tbody></table>}
     <h3 style={{ marginTop: 14 }}>Achats</h3>
     {d.purchases.length === 0 ? <p>Aucun achat sur cette page.</p> : <table data-testid="finance-purchases"><thead><tr><th>Date</th><th>Compte</th><th>Produit (instantané)</th><th>Montant</th></tr></thead><tbody>
       {d.purchases.map((p, i) => { const r = rec(p); const s = rec(r.snapshot); return <tr key={str(r.id) || i}><td>{dt(str(r.created_at))}</td><td>{str(r.phone) || '-'}</td><td>{str(s.name)} {s.daily_income != null ? `(${fcfa(n(s.daily_income))}/jour, ${str(s.duration_days)} j)` : ''}</td><td>{fcfa(n(r.amount))}</td></tr>; })}</tbody></table>}

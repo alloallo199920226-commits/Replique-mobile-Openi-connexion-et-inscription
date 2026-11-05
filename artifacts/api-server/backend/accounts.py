@@ -253,11 +253,13 @@ def transaction_history():
                     AND NOT EXISTS(SELECT 1 FROM op_deposits d
                         WHERE d.reference=p.reference AND d.user_id=p.user_id)
                 UNION ALL
-                SELECT m.id,coalesce(m.receipt_reference,'MANUAL-REQUEST:' || m.id::text),m.amount,m.snapshot->>'operator',
+                SELECT m.id,coalesce(m.receipt_reference,'MANUAL-REQUEST:' || m.payer_phone || ':' || m.id::text),m.amount,m.snapshot->>'operator',
                     NULL::bigint,CASE WHEN m.status='rejected' THEN 'failed' ELSE m.status END,m.created_at
                 FROM op_manual_deposits m WHERE m.user_id=%s
                     AND NOT EXISTS(SELECT 1 FROM op_deposits d
-                        WHERE lower(d.reference)=lower(coalesce(m.receipt_reference,'MANUAL-REQUEST:' || m.id::text)) AND d.mode='manual' AND d.user_id=m.user_id)
+                        WHERE (lower(d.reference)=lower(coalesce(m.receipt_reference,'MANUAL-REQUEST:' || m.payer_phone || ':' || m.id::text))
+                            OR (m.receipt_reference IS NULL AND d.reference='MANUAL-REQUEST:' || m.id::text))
+                            AND d.mode='manual' AND d.user_id=m.user_id)
             ) h"""
             args = (user["id"], user["id"], user["id"])
         else:

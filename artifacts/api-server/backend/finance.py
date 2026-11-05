@@ -221,7 +221,15 @@ def review_deposit(request_id, data=None):
         if target == "successful":
             # This is an internal accounting identifier, never a fabricated
             # operator receipt. Approval still requires actual funds_received.
-            accounting_reference = deposit["receipt_reference"] or f"MANUAL-REQUEST:{deposit['id']}"
+            accounting_reference = deposit["receipt_reference"]
+            if not accounting_reference:
+                legacy_reference = f"MANUAL-REQUEST:{deposit['id']}"
+                # Preserve a legacy settlement and share its accounting lock:
+                # changing the display reference must never credit it twice.
+                lock(conn, f"deposit:{legacy_reference.casefold()}")
+                legacy = row(conn, "SELECT reference FROM op_deposits WHERE reference=%s", (legacy_reference,))
+                accounting_reference = legacy_reference if legacy else (
+                    f"MANUAL-REQUEST:{deposit['payer_phone']}:{deposit['id']}")
             approved = approve_deposit(conn, deposit["user_id"], deposit["amount"], accounting_reference, "manual", admin=admin)
             # A direct admin approval of this reference may already exist. It must match.
             require(approved, "Validation impossible.", 409)

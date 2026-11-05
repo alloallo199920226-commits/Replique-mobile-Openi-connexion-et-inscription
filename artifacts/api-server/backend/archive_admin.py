@@ -52,14 +52,15 @@ def page_offset():
 HISTORY_SQL = """
 WITH history AS (
  SELECT m.id,m.user_id,'deposit'::text AS type,m.amount,0::bigint AS fee,m.amount AS net,
- coalesce(m.receipt_reference,'MANUAL-REQUEST:' || m.id::text) AS reference,m.payer_phone AS payer,m.snapshot,
+ coalesce(m.receipt_reference,'MANUAL-REQUEST:' || m.payer_phone || ':' || m.id::text) AS reference,m.payer_phone AS payer,m.snapshot,
  m.status,m.created_at,m.reviewed_at,'manual'::text AS provider
  FROM op_manual_deposits m
  UNION ALL
  SELECT d.id,d.user_id,'deposit',d.amount,0,d.amount,d.reference,''::text,'{}'::jsonb,
  'successful',d.created_at,d.created_at,d.mode FROM op_deposits d
  WHERE NOT EXISTS(SELECT 1 FROM op_manual_deposits m
-   WHERE lower(coalesce(m.receipt_reference,'MANUAL-REQUEST:' || m.id::text))=lower(d.reference))
+   WHERE lower(coalesce(m.receipt_reference,'MANUAL-REQUEST:' || m.payer_phone || ':' || m.id::text))=lower(d.reference)
+      OR (m.receipt_reference IS NULL AND d.reference='MANUAL-REQUEST:' || m.id::text))
  AND NOT EXISTS(SELECT 1 FROM op_payment_requests p WHERE p.user_id=d.user_id AND p.reference=d.reference)
  UNION ALL
  SELECT p.id,p.user_id,'deposit',p.amount,0,p.amount,coalesce(p.reference,p.id::text),p.payer_phone,

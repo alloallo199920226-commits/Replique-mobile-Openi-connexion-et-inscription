@@ -27,6 +27,12 @@ La référence initiale du paiement manuel est l’archive HTML fournie, pas sa 
 
 **How to apply:** Préserver les contrôles côté serveur pour les demandes existantes ; ne jamais inventer de référence de transfert pour remplacer le formulaire supprimé. L’utilisateur a ensuite précisé que « Obtenir le résultat » doit réellement enregistrer la déclaration de dépôt dans l’administration puis rediriger vers l’accueil après 10 secondes. Déclencher ce délai uniquement après succès de l’enregistrement, rester sur place en cas d’erreur et conserver l’identité de la demande lors d’une relance. La déclaration est en attente : elle ne prouve pas le paiement et ne crédite jamais automatiquement le compte.
 
+La référence d’une nouvelle déclaration manuelle sans reçu doit inclure le numéro du portefeuille qui effectue le paiement, avec un identifiant unique par demande.
+
+**Why:** L’utilisateur précise : « La référence doit prend en compte le numéro du portefeuille qui effectue le paiement manuel ». Un numéro seul confondrait plusieurs dépôts du même portefeuille.
+
+**How to apply:** Utiliser le numéro payeur de la demande, pas le téléphone d’inscription ou le compte marchand. Distinguer cette référence interne d’un reçu opérateur, préserver les références historiques et ne jamais recréditer une opération après un changement de présentation.
+
 The “Mon équipe” member-detail screen also follows the supplied ATHLON WORLD reference: level selection, masked members and a stadium-track end state, without replacing real values with the reference's examples.
 
 **Why:** The user supplied a separate member-detail reconstruction protocol, explicitly preserving existing API data and business rules.
