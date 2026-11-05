@@ -1,18 +1,18 @@
 import { Link } from 'wouter';
-import { ArrowRight, Bell, CircleCheck, Gift, X } from 'lucide-react';
+import { ArrowRight, Bell, CalendarDays, CircleCheck, Gift, ShoppingCart, Users, WalletCards, X } from 'lucide-react';
 import { FaWhatsapp, FaTelegramPlane } from 'react-icons/fa';
 import { useGetAnnouncements } from '@workspace/api-client-react';
-import { Modal } from '../lib/ui';
+import { Modal, photo } from '../lib/ui';
 import { useConfig } from '../lib/session';
 import './HomeNotification.css';
 
 const https = (u?: unknown) => (typeof u === 'string' && /^https:\/\//i.test(u.trim()) ? u.trim() : '');
 
-const CARDS: { title: string; body: string }[] = [
-  { title: 'Bonus de bienvenue de 1,500 FCFA et commissions d’équipe de 40 % (niveau 1), 2 % (niveau 2) et 1 % (niveau 3) :', body: 'le bonus est crédité à l’inscription ; les commissions s’appliquent uniquement au premier dépôt approuvé de chaque membre. Les achats de produits ne génèrent aucune commission.' },
-  { title: 'Bonus de présence quotidienne :', body: '200 FCFA, une fois par jour (jour UTC).' },
-  { title: 'Vous pouvez acheter plusieurs produits.', body: 'Le premier revenu est versé après 24 heures complètes d’activation, puis toutes les 24 heures selon la durée et le revenu quotidien enregistrés sur la fiche du produit. Les revenus cessent à la fin de sa validité.' },
-  { title: 'Retrait : minimum 1 500 FCFA, frais de 20 %.', body: 'Horaires normaux : 10 h–18 h, heure de Casablanca. Le montant est retenu, puis versé manuellement après vérification. Contactez le service client en cas de problème.' },
+const CARDS: { title: string; body: string; Icon: typeof Users }[] = [
+  { title: 'Bonus de bienvenue de 1,500 FCFA et commissions d’équipe de 40 % (niveau 1), 2 % (niveau 2) et 1 % (niveau 3) :', body: 'le bonus est crédité à l’inscription ; les commissions s’appliquent uniquement au premier dépôt approuvé de chaque membre. Les achats de produits ne génèrent aucune commission.', Icon: Users },
+  { title: 'Bonus de présence quotidienne :', body: '200 FCFA, une fois par jour (jour UTC).', Icon: CalendarDays },
+  { title: 'Vous pouvez acheter plusieurs produits.', body: 'Le premier revenu est versé après 24 heures complètes d’activation, puis toutes les 24 heures selon la durée et le revenu quotidien enregistrés sur la fiche du produit. Les revenus cessent à la fin de sa validité.', Icon: ShoppingCart },
+  { title: 'Retrait : minimum 1 500 FCFA, frais de 20 %.', body: 'Horaires normaux : 10 h–18 h, heure de Casablanca. Le montant est retenu, puis versé manuellement après vérification. Contactez le service client en cas de problème.', Icon: WalletCards },
 ];
 
 function Cta({ href, cls, icon, label, id }: { href: string; cls: string; icon: React.ReactNode; label: string; id: string }) {
@@ -35,15 +35,19 @@ export default function HomeNotification({ onClose }: { onClose: () => void }) {
       <div className="sn-fit-viewport">
         <div className="sn-fit-content">
         <header className="sn-head">
-          <div className="sn-medal"><Bell size={34} fill="currentColor" aria-hidden /></div>
-          <h2 className="sn-title">ACTUALITÉS</h2>
-          <span className="sn-badge">ATHLON WORLD</span>
+          <div className="sn-brand">
+            <img className="sn-logo" src={photo('athlon-home-logo.png')} alt="Athlon World — entreprise qui organise des courses" />
+            <div className="sn-headline">
+              <div className="sn-medal"><Bell size={28} fill="currentColor" aria-hidden /></div>
+              <div><h2 className="sn-title">ACTUALITÉS</h2><span className="sn-badge">ATHLON WORLD</span></div>
+            </div>
+          </div>
         </header>
         <div className="sn-body">
           <p className="sn-intro"><Gift size={30} aria-hidden /><span><b>Rechargez, achetez un produit puis retirez vos gains</b><br /><small>(dépôt minimum {(cfg?.min_deposit ?? 300).toLocaleString('fr-FR')} FCFA · retrait minimum 1 500 FCFA, frais de 20 %)</small></span></p>
           {CARDS.map((c, i) => (
             <section className="sn-card" key={i} data-testid={`card-rule-${i + 1}`}>
-              <span className="sn-num" aria-hidden>{i + 1}</span>
+              <span className="sn-card-icon" aria-hidden><span className="sn-num">{i + 1}</span><c.Icon size={28} strokeWidth={2.4} /></span>
               <p><b>{c.title}</b>{' '}{c.body}</p>
             </section>
           ))}

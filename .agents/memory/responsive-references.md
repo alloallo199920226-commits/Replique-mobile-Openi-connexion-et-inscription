@@ -9,6 +9,12 @@ Screenshots are visual references only. Recreate their text, forms, buttons, and
 
 **How to apply:** Never use a screenshot, blurred screenshot, or screenshot crop containing UI as a page background. Check narrow and short mobile sizes, not only the reference capture width. Allow scrolling for substantive page content or an open keyboard, not as a consequence of fixed screenshot coordinates.
 
+For compact dialogs, inspect the painted text as well as element bounds; decorative header waves must stay inside the header.
+
+**Why:** A popup's geometry checks reported its introduction inside the viewport, but an overflowing decorative pseudo-element still covered the first line.
+
+**How to apply:** Compare the actual screenshot after fit checks. Keep all ordinary rules and actions visible at standard mobile sizes; retain accessible overflow for unusually long announcements or extreme zoom rather than hiding text.
+
 The user reiterated: “Je ne veux plus voir les écrits ou notifications de démonstration” and asks for page-by-page fidelity to the corresponding screenshots.
 
 **Why:** Technical explanations and disabled-feature notices had replaced the referenced client pages, even after a real backend existed.

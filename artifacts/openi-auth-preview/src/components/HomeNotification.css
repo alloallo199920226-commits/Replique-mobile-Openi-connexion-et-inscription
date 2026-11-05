@@ -1,44 +1,54 @@
 .athlon-notification {
+  --sn-forest: #07552c;
+  --sn-deep: #064421;
+  --sn-emerald: #008f35;
+  --sn-lime: #b9f500;
+  --sn-paper: #f5faf5;
   position: fixed;
   inset: 0;
   z-index: 70;
   display: grid;
   place-items: center;
-  overflow: hidden;
-  padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
-  background: rgba(15, 41, 25, .62);
-  backdrop-filter: blur(5px);
+  overflow: auto;
+  padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+  background: rgba(9, 34, 20, .76);
+  backdrop-filter: blur(7px);
+  animation: sn-backdrop-in .28s ease-out both;
 }
 .athlon-notification .dlg {
   position: relative;
-  width: min(100%, 480px);
-  max-height: calc(100dvh - max(28px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+  width: min(100%, 790px);
+  max-width: 790px;
+  max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
   display: flex;
   flex-direction: column;
-  border-radius: 22px;
-  background: #f7faf5;
-  border: 1px solid #c6d9c2;
-  box-shadow: 0 22px 64px rgba(14, 43, 23, .28);
+  border-radius: 28px;
+  background: var(--sn-paper);
+  border: 1px solid #9de900;
+  box-shadow: 0 0 0 3px rgba(185,245,0,.25), 0 24px 64px rgba(5,34,17,.42), 0 5px 18px rgba(19,99,39,.2);
   overflow: hidden;
   padding: 0;
-  color: #1b3d29;
+  color: #102c1b;
   font-family: "DM Sans", sans-serif;
+  animation: sn-panel-in .38s cubic-bezier(.2,.8,.2,1) both;
 }
 .athlon-notification .sn-x {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 16px;
+  right: 16px;
   z-index: 5;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  border: 1px solid rgba(255,255,255,.42);
-  background: rgba(18, 57, 34, .46);
+  border: 2px solid #b9f500;
+  background: rgba(4,45,24,.72);
   color: #fff;
   display: grid;
   place-items: center;
   cursor: pointer;
+  transition: transform .2s ease, background-color .2s ease;
 }
+.athlon-notification .sn-x:hover { transform: rotate(8deg); background: #087337; }
 .athlon-notification .dlg > .sn-fit-viewport {
   flex: 1 1 auto;
   min-height: 0;
@@ -46,160 +56,259 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #a7c293 transparent;
+  scrollbar-color: #77ae35 transparent;
 }
 .sn-fit-content { width: 100%; display: flow-root; }
 .sn-head {
   position: relative;
-  text-align: center;
-  padding: 22px 46px 25px;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 190px;
+  display: flex;
+  align-items: center;
+  padding: 20px 70px 24px 34px;
   color: #fff;
-  background: linear-gradient(135deg, #184c30, #286b39 65%, #39773e);
+  background: linear-gradient(105deg, rgba(4,55,28,.99) 0%, rgba(4,78,35,.96) 48%, rgba(3,73,34,.38) 100%), url("/photos/athlon-home-hero.webp") right 42% / cover no-repeat;
 }
-.sn-head::after {
-  position: absolute;
+.sn-head::before {
   content: "";
-  right: -6%;
-  bottom: -16px;
-  left: -6%;
-  height: 30px;
-  border-radius: 50% 50% 0 0;
-  background: #a9d742;
+  position: absolute;
+  z-index: -1;
+  inset: auto -4% -19px -3%;
+  height: 34px;
+  border-radius: 48% 55% 0 0;
+  background: linear-gradient(90deg, #9edf00, #b9f500 65%, #62d900);
   transform: rotate(-1deg);
 }
+.sn-head::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto -3% -26px -3%;
+  height: 34px;
+  border-radius: 50% 50% 0 0;
+  background: #f5faf5;
+}
+.sn-brand { width: 100%; }
+.sn-logo {
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(255,255,255,.96);
+  display: block;
+  width: min(100%, 350px);
+  max-height: 61px;
+  object-fit: contain;
+  object-position: left center;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.26));
+}
+.sn-headline { display: flex; align-items: center; gap: 17px; margin: 13px 0 0 6px; }
 .sn-medal {
-  width: 48px;
-  height: 48px;
-  margin: 0 auto;
+  width: 54px;
+  height: 54px;
+  flex: none;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: #c2e96b;
-  background: rgba(12, 48, 28, .45);
-  border: 1px solid rgba(204, 236, 135, .7);
+  color: #c6f500;
+  background: rgba(9,52,28,.7);
+  border: 1px solid rgba(199,247,36,.86);
+  box-shadow: 0 0 0 4px rgba(185,245,0,.1), 0 0 18px rgba(185,245,0,.18);
 }
-.sn-medal svg { width: 25px; height: 25px; }
-.sn-title { margin: 7px 0 0; font: 700 27px/1 "Outfit", sans-serif; letter-spacing: .06em; color: #fff; }
+.sn-title { margin: 0; font: 750 clamp(25px, 4vw, 39px)/1 "Outfit", sans-serif; letter-spacing: .035em; color: #fff; }
 .sn-badge {
   display: inline-flex;
-  position: relative;
-  z-index: 1;
-  margin-top: 10px;
-  padding: 4px 12px;
-  border-radius: 14px;
-  color: #24482c;
-  background: #d8edaa;
-  font: 700 10px/1.3 "DM Sans", sans-serif;
-  letter-spacing: .12em;
+  margin-top: 8px;
+  padding: 5px 15px;
+  border-radius: 18px;
+  color: #133316;
+  background: linear-gradient(100deg, #cbf600, #9fe400);
+  font: 800 11px/1.15 "DM Sans", sans-serif;
+  letter-spacing: .1em;
 }
 .sn-body {
-  padding: 25px 16px 12px;
+  padding: 21px 20px 14px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  gap: 8px;
+  gap: 9px;
 }
 .sn-intro {
   display: flex;
-  gap: 10px;
+  gap: 14px;
   align-items: center;
-  justify-content: center;
-  text-align: left;
-  margin: 0 0 4px;
-  color: #254731;
-  font-size: 14px;
-  line-height: 1.4;
+  margin: 0 0 2px;
+  padding: 12px 18px;
+  border: 1px solid #b9e891;
+  border-radius: 20px;
+  color: #153c22;
+  background: linear-gradient(110deg, rgba(255,255,255,.98), #f1f9ea);
+  box-shadow: 0 3px 12px rgba(24,90,39,.09), inset 0 1px 0 #fff;
+  font-size: 15px;
+  line-height: 1.34;
 }
-.sn-intro svg { color: #4e8139; flex: none; width: 24px; height: 24px; }
-.sn-intro small { font-size: 12px; color: #607365; font-weight: 400; }
+.sn-intro > svg {
+  box-sizing: content-box;
+  color: #087338;
+  flex: none;
+  width: 29px;
+  height: 29px;
+  padding: 9px;
+  border-radius: 50%;
+  background: #e8f7d5;
+  border-right: 1px solid #a9d984;
+}
+.sn-intro small { font-size: 12.5px; color: #536858; font-weight: 500; }
 .sn-card {
   display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  background: #fff;
-  border: 1px solid #d8e3d5;
-  border-radius: 12px;
-  padding: 11px 12px;
-  box-shadow: 0 2px 7px rgba(28, 68, 39, .035);
+  gap: 13px;
+  align-items: center;
+  min-width: 0;
+  background: linear-gradient(110deg, #fff 0%, #f9fcf8 78%, #f2f9e9 100%);
+  border: 1px solid #c8dfc3;
+  border-radius: 20px;
+  padding: 11px 15px;
+  box-shadow: 0 3px 10px rgba(28,68,39,.075), inset 0 1px 0 #fff;
 }
-.sn-card p { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: 13px; line-height: 1.48; color: #455d4a; }
-.sn-card b { color: #21432d; display: block; margin-bottom: 2px; }
-.sn-num {
+.sn-card p { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; line-height: 1.36; color: #405747; }
+.sn-card b { color: #123c22; font-weight: 800; }
+.sn-card-icon {
+  position: relative;
   flex: none;
-  width: 25px;
-  height: 25px;
-  border-radius: 50%;
+  width: 62px;
+  min-height: 56px;
+  align-self: stretch;
   display: grid;
   place-items: center;
-  color: #24472d;
-  font: 800 13px "Outfit", sans-serif;
-  background: #d9edb3;
-  margin-top: 1px;
+  color: #07552c;
+  border-right: 1px solid #73b94f;
 }
-.sn-ann { padding-left: 12px; }
+.sn-card-icon > svg { width: 30px; height: 30px; }
+.sn-num {
+  position: absolute;
+  top: -11px;
+  left: -16px;
+  width: 29px;
+  height: 29px;
+  border-radius: 0 0 15px 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(145deg, #a9ed00, #087a34 72%);
+  font: 800 15px "Outfit", sans-serif;
+  box-shadow: 1px 2px 5px rgba(22,90,35,.2);
+}
+.sn-ann { padding: 11px 15px; }
 .athlon-notification .dlg > .sn-footer {
   flex: 0 0 auto;
-  padding: 10px 16px max(14px, env(safe-area-inset-bottom));
+  padding: 9px 20px max(14px, env(safe-area-inset-bottom));
   display: grid;
   gap: 9px;
-  background: #f7faf5;
-  border-top: 1px solid #e1e9de;
+  background: linear-gradient(#f5faf5, #eff7eb);
+  border-top: 1px solid #d6e7d0;
   position: relative;
   z-index: 2;
 }
-.sn-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; gap: 9px; }
+.sn-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; gap: 12px; }
 .athlon-notification .sn-cta {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 9px;
   min-width: 0;
-  min-height: 46px;
-  padding: 0 10px;
-  border-radius: 24px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 28px;
   color: #fff;
-  font-weight: 700;
-  font-size: 13px;
+  font-weight: 800;
+  font-size: 14px;
   text-decoration: none;
-  border: 1px solid rgba(255,255,255,.24);
-  box-shadow: 0 3px 8px rgba(20, 56, 30, .12);
+  border: 1px solid #a6e900;
+  background: linear-gradient(105deg, #087437, #034d28 75%, #087838);
+  box-shadow: 0 4px 10px rgba(19,100,41,.2), inset 0 1px 0 rgba(255,255,255,.18);
+  transition: transform .18s ease, filter .18s ease;
 }
-.sn-cta > svg:first-child { width: 23px; height: 23px; flex: none; }
-.sn-cta .ar { margin-left: auto; width: 16px; height: 16px; flex: none; }
-.sn-cta.wa { background: #286c3d; }
-.sn-cta.tg { background: #3d704b; }
+.athlon-notification .sn-cta:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.sn-cta > svg:first-child { width: 24px; height: 24px; flex: none; }
+.sn-cta .ar { margin-left: auto; width: 17px; height: 17px; flex: none; }
 .sn-ok {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 11px;
   width: 100%;
   margin: 0 auto;
-  min-height: 48px;
-  border-radius: 24px;
-  border: 1px solid #285e37;
-  background: #285e37;
+  min-height: 54px;
+  border-radius: 30px;
+  border: 2px solid #a9e900;
+  background: linear-gradient(105deg, #087537, #034d27 72%, #08763a);
   color: #fff;
+  box-shadow: 0 5px 13px rgba(19,100,41,.22), inset 0 1px 0 rgba(255,255,255,.2);
   font-weight: 800;
-  font-size: 15px;
+  font-size: 18px;
   cursor: pointer;
   font-family: inherit;
+  transition: transform .16s ease, filter .18s ease;
 }
-.sn-ok svg { width: 21px; height: 21px; }
+.sn-ok:hover { filter: brightness(1.08); }
+.sn-ok:active, .athlon-notification .sn-cta:active { transform: scale(.985); }
+.sn-ok svg { width: 25px; height: 25px; }
 .athlon-notification a:focus-visible, .athlon-notification button:focus-visible { outline: 3px solid #a7d742; outline-offset: 2px; }
-@media (max-width: 420px) {
-  .athlon-notification { padding-inline: 10px; }
-  .athlon-notification .dlg { border-radius: 18px; }
-  .sn-head { padding: 18px 44px 22px; }
-  .sn-title { font-size: 24px; }
-  .sn-body { padding: 22px 11px 10px; gap: 7px; }
-  .sn-card { padding: 9px; gap: 8px; }
-  .sn-card p { font-size: 12.5px; }
-  .sn-intro { font-size: 13px; }
+@keyframes sn-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sn-panel-in { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 560px) {
+  .athlon-notification { padding-inline: 9px; }
+  .athlon-notification .dlg { width: 100%; border-radius: 22px; }
+  .sn-head { min-height: 140px; padding: 12px 53px 16px 19px; background-position: 61% center; }
+  .sn-logo { width: min(100%, 278px); max-height: 48px; }
+  .sn-headline { gap: 11px; margin: 10px 0 0 2px; }
+  .sn-medal { width: 43px; height: 43px; }
+  .sn-medal svg { width: 23px; height: 23px; }
+  .sn-title { font-size: clamp(23px, 7vw, 32px); }
+  .sn-badge { margin-top: 6px; padding: 4px 11px; font-size: 9px; }
+  .athlon-notification .sn-x { top: 11px; right: 11px; width: 38px; height: 38px; }
+  .sn-body { padding: 12px 11px 8px; gap: 6px; }
+  .sn-intro { gap: 10px; padding: 9px 11px; border-radius: 15px; font-size: 13px; }
+  .sn-intro > svg { width: 23px; height: 23px; padding: 6px; }
   .sn-intro small { font-size: 11.5px; }
-  .athlon-notification .dlg > .sn-footer { padding-inline: 11px; }
-  .athlon-notification .sn-cta { font-size: 12px; gap: 5px; padding-inline: 7px; }
+  .sn-card { gap: 8px; padding: 8px 9px; border-radius: 15px; }
+  .sn-card p { font-size: 12.4px; line-height: 1.31; }
+  .sn-card-icon { width: 34px; min-height: 36px; }
+  .sn-card-icon > svg { width: 25px; height: 25px; }
+  .sn-num { left: -11px; top: -8px; width: 24px; height: 24px; font-size: 13px; }
+  .athlon-notification .dlg > .sn-footer { padding: 8px 11px max(11px, env(safe-area-inset-bottom)); gap: 7px; }
+  .sn-row { gap: 8px; }
+  .athlon-notification .sn-cta { min-height: 43px; padding: 0 9px; gap: 6px; font-size: 12px; }
+  .sn-cta > svg:first-child { width: 21px; height: 21px; }
+  .sn-cta .ar { width: 15px; height: 15px; }
+  .sn-ok { min-height: 47px; font-size: 16px; }
+}
+@media (max-height: 720px) {
+  .athlon-notification .dlg { border-radius: 19px; }
+  .sn-head { min-height: 88px; padding-top: 7px; padding-bottom: 7px; }
+  .sn-logo { max-height: 30px; width: min(100%, 245px); padding-block: 3px; }
+  .sn-headline { margin-top: 4px; gap: 8px; }
+  .sn-medal { width: 30px; height: 30px; }
+  .sn-medal svg { width: 20px; height: 20px; }
+  .sn-title { font-size: 22px; }
+  .sn-badge { margin-top: 3px; padding: 2px 9px; font-size: 7.5px; }
+  .athlon-notification .sn-x { width: 34px; height: 34px; top: 8px; right: 8px; }
+  .sn-body { padding: 8px 9px 6px; gap: 3px; }
+  .sn-intro { padding: 6px 8px; gap: 7px; font-size: 12px; }
+  .sn-intro > svg { width: 21px; height: 21px; padding: 4px; }
+  .sn-intro small { font-size: 10.8px; }
+  .sn-card { padding: 4px 8px; gap: 6px; border-radius: 13px; }
+  .sn-card p { font-size: 11.8px; line-height: 1.23; }
+  .sn-card-icon { width: 28px; min-height: 30px; }
+  .sn-card-icon > svg { width: 22px; height: 22px; }
+  .sn-num { top: -6px; left: -9px; width: 21px; height: 21px; font-size: 12px; }
+  .athlon-notification .dlg > .sn-footer { padding-top: 6px; gap: 6px; }
+  .athlon-notification .sn-cta { min-height: 39px; }
+  .sn-ok { min-height: 43px; font-size: 15px; }
 }
 @media (max-width: 350px) {
   .sn-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .athlon-notification, .athlon-notification .dlg { animation: none; }
+  .athlon-notification *, .athlon-notification *::before, .athlon-notification *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }

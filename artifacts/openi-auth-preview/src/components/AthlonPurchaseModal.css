@@ -12,6 +12,9 @@
   overscroll-behavior: contain;
 }
 .atpm-overlay .dlg {
+  /* Preserve the responsive layout while reducing both visible dimensions 10%. */
+  transform: scale(.9);
+  transform-origin: center;
   width: min(700px, 100%);
   max-width: 700px;
   max-height: min(960px, calc(100dvh - max(20px, env(safe-area-inset-top) + env(safe-area-inset-bottom))));
