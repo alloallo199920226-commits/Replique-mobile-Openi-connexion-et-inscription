@@ -10,7 +10,7 @@ export function RouteScrollReset() {
   return null;
 }
 export function useTitle(t: string) {
-  useEffect(() => { const b = 'Openi Ear'; document.title = `${t} - ${b}`;
+  useEffect(() => { const b = 'ATHLON WORLD'; document.title = `${t} - ${b}`;
     let m = document.querySelector('meta[name=description]'); if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'description'); document.head.appendChild(m); }
     const description = `${t} : portail de compte ${b}.`;
     m.setAttribute('content', description);

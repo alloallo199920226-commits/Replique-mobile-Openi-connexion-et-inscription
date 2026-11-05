@@ -1,28 +1,22 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { FaWhatsapp } from 'react-icons/fa';
 import { Link } from 'wouter';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getGetAccountQueryKey, getGetProductsQueryKey, useRedeemGift, useChangePassword, useGetProducts, type Activity } from '@workspace/api-client-react';
 import { Send, ChevronRight } from 'lucide-react';
-import { ErrorBox, Loading, Page, photo } from '../lib/ui';
 import { apiGet, dt, errMsg, fcfa, str } from '../lib/api';
-import { useAccount, useConfig } from '../lib/session';
+import { useConfig } from '../lib/session';
 import { ActivityCard, AthlonHistory, HistoryEmpty, HistoryError, HistoryPager, HistorySkeleton, LegacyBalanceFilters } from './AthlonHistory';
 import AthlonSupport from './AthlonSupport';
+import { AthlonSecondary, SecondaryHero } from './AthlonSecondary';
 
 const useSite = () => useConfig().data?.site ?? {};
 const lines = (t?: string) => (t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
 const https = (u?: string) => (u && /^https:\/\//.test(u) ? u : '');
 function ContactRow({ url, label, id, bg = '#f6f6f7' }: { url?: string; label: string; id: string; bg?: string }) {
   const h = https(url);
-  const whatsapp = /^https:\/\/(?:www\.)?(?:whatsapp\.com|wa\.me)\//.test(h);
-  const inner = <><span style={{ width: 36, height: 36, borderRadius: '50%', background: whatsapp ? '#16a56b' : '#229ed9', display: 'grid', placeItems: 'center', flex: 'none' }}>{whatsapp ? <FaWhatsapp size={21} color="#fff" /> : <Send size={18} color="#fff" />}</span><span style={{ flex: 1, color: '#555', fontSize: 16 }}>{label}</span>{h && <ChevronRight size={20} color="#666" />}</>;
-  const st = { display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 10, background: bg, textDecoration: 'none', opacity: h ? 1 : .55 } as const;
+  const inner = <><span className="athsec-contact-icon"><Send size={18} /></span><span className="athsec-contact-label">{label}</span>{h && <ChevronRight size={20} />}</>;
+  const st = { display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 12, background: bg, textDecoration: 'none', opacity: h ? 1 : .55, color: '#285439', border: '1px solid #dce9df' } as const;
   return h ? <a href={h} target="_blank" rel="noopener noreferrer" style={st} data-testid={id}>{inner}</a> : <div style={st} aria-disabled="true" data-testid={id}>{inner}</div>;
-}
-function Ext({ url, label, id, cls = 'btn full' }: { url?: string; label: string; id: string; cls?: string }) {
-  const h = https(url);
-  return h ? <a href={h} target="_blank" rel="noopener noreferrer" className={cls} data-testid={id}>{label}</a> : <button type="button" className={cls} disabled data-testid={id}>{label}</button>;
 }
 function ActivityList({ kind }: { kind?: string }) {
   const [page, setPage] = useState(1);
@@ -60,33 +54,41 @@ const RULES_LIST = (bonus: number, rates: number[]) => [
   "5. Centre de missions : invitez 3, 10 ou 30 investisseurs directs ayant effectué un achat VIP pour réclamer respectivement 1 000, 3 000 ou 10 000 FCFA. Achetez les produits VIP4, VIP5, VIP6, VIP7, VIP8 ou VIP9 pour réclamer respectivement 500, 1 000, 2 500, 5 000, 10 000 ou 20 000 FCFA. Chaque palier se réclame une seule fois depuis le centre de missions ; les récompenses déjà versées restent acquises.",
 ];
 export const defaultRules = (bonus: number, rates: number[]) => RULES_LIST(bonus, rates);
-const RULES_TXT = ["Open-Ear est une plateforme dédiée aux écouteurs à clip à oreilles libres (open-ear)."];
+const RULES_TXT = ["ATHLON WORLD rassemble les informations de votre compte, vos produits, votre équipe et les contenus liés à la course à pied. Consultez les détails et conditions affichés dans l’application avant toute opération."];
 export function Rules() {
   const cfg = useConfig().data;
   const custom = lines(cfg?.site?.rules_text);
   const pq = useGetProducts({ query: { staleTime: 30_000, queryKey: getGetProductsQueryKey() } });
   const act = (pq.data || []).filter((p) => p.active).sort((x, y) => Number(x.data.price) - Number(y.data.price));
   const f = (v: unknown) => (v == null || v === '' ? '-' : Number(v).toLocaleString('en-US'));
-  return (<Page title="Règlement" theme="grey2">
-    <figure style={{ margin: '12px 12px 20px' }} data-testid="rules-investment-poster">
-      <img src={photo('open-ear-investment-plan.jpg')} width={1028} height={1080}
-        alt="Plan d’investissement Open-Ear : tarifs VIP 1 à VIP 5 et revenus présentés sur 90 jours."
-        style={{ display: 'block', width: '100%', height: 'auto', borderRadius: 16 }} />
-      <figcaption style={{ marginTop: 10, fontSize: 13, lineHeight: 1.5, color: '#555' }}>
-        Consultez la fiche de chaque produit pour vérifier son prix, ses revenus et sa durée avant l’achat.
-      </figcaption>
-    </figure>
-    {custom.length === 0 && act.length > 0 && <>
-      <h2 style={{ margin: '0 12px 12px', fontSize: 18 }}>Produits actuellement disponibles</h2>
-      <div style={{ overflowX: 'auto', background: '#eef3fb' }} data-testid="table-vip"><table className="rules-tbl"><tbody>
-        {act.map((p) => <tr key={p.id}><td><span className="vp">{str(p.data.name).split(' ')[0]}</span></td><td><b>{str(p.data.name)}</b></td><td>FCFA {f(p.data.price)}</td><td>{p.data.daily_income != null ? `FCFA ${f(p.data.daily_income)}` : '-'}</td><td>{p.data.total_income != null ? `FCFA ${f(p.data.total_income)}` : '-'}</td><td>{str(p.data.duration_days)} jours</td></tr>)}</tbody></table></div></>}
-    <div className="sec" style={{ fontSize: 16, lineHeight: 1.5, color: '#222', marginTop: 24 }} data-testid="text-rules">
-      <p><strong>Dépôt minimum : {(cfg?.min_deposit ?? 3000).toLocaleString('fr-FR')} FCFA.</strong></p>
-      {custom.length > 0 ? custom.map((l, i) => <p key={i}>{l}</p>) : <>
-        {RULES_TXT.map((l, i) => <p key={i}>{l}</p>)}
-        <p>{RULES_LIST(cfg?.bonus ?? 1500, cfg?.rates ?? [40, 2, 1]).map((l, i) => <span key={i}>{l}<br /></span>)}</p></>}</div></Page>);
+  return <AthlonSecondary title="Règlement">
+    <SecondaryHero eyebrow="ATHLON WORLD · Repères" title="Les règles du jeu" description="Les informations utiles pour comprendre votre compte et vos produits." />
+    <div className="athsec-content">
+      <section className="athsec-panel" aria-label="Dépôt minimum">
+        <p className="athsec-kicker">Dépôt</p><h2 className="athsec-heading">Montant minimum</h2>
+        <p className="athsec-copy"><strong>Dépôt minimum : {(cfg?.min_deposit ?? 3000).toLocaleString('fr-FR')} FCFA.</strong></p>
+      </section>
+      {custom.length === 0 && <section className="athsec-panel">
+        <p className="athsec-kicker">Catalogue</p><h2 className="athsec-heading">Produits actuellement disponibles</h2>
+        {pq.isLoading && <div role="status" aria-busy="true" className="athsec-skeleton"><i /><i /></div>}
+        {pq.isError && <div className="athsec-status error" role="alert">Catalogue indisponible. <button type="button" onClick={() => pq.refetch()}>Réessayer</button></div>}
+        {pq.data && act.length === 0 && <p className="athsec-copy">Aucun produit disponible pour le moment.</p>}
+        {pq.data && act.length > 0 && <div className="athsec-table-wrap" data-testid="table-vip" role="region" aria-label="Catalogue des produits actuellement disponibles" tabIndex={0}>
+          <table className="athsec-table"><thead><tr><th scope="col">Produit</th><th scope="col">Prix</th><th scope="col">Revenu quotidien</th><th scope="col">Revenu total</th><th scope="col">Durée</th></tr></thead>
+            <tbody>{act.map((p) => <tr key={p.id}><td><span className="athsec-chip">{str(p.data.name)}</span></td><td>FCFA {f(p.data.price)}</td><td>{p.data.daily_income != null ? `FCFA ${f(p.data.daily_income)}` : '-'}</td><td>{p.data.total_income != null ? `FCFA ${f(p.data.total_income)}` : '-'}</td><td>{p.data.duration_days == null ? '-' : `${str(p.data.duration_days)} jours`}</td></tr>)}</tbody>
+          </table></div>}
+      </section>}
+      <section className="athsec-panel athsec-copy" data-testid="text-rules">
+        <p className="athsec-kicker">Conditions</p>
+        {custom.length > 0 ? custom.map((l, i) => <p key={i}>{l}</p>) : <>
+          {RULES_TXT.map((l, i) => <p key={i}>{l}</p>)}
+          <p>{RULES_LIST(cfg?.bonus ?? 1500, cfg?.rates ?? [40, 2, 1]).map((l, i) => <span key={i}>{l}<br /></span>)}</p>
+        </>}
+      </section>
+    </div>
+  </AthlonSecondary>;
 }
-function Underlined({ label, children }: { label: string; children: ReactNode }) { return <div style={{ margin: '28px 0' }}><div style={{ fontSize: 19, marginBottom: 6 }}>* {label}</div>{children}</div>; }
+function Underlined({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) { return <div className="athsec-field"><label htmlFor={htmlFor}>{label}</label>{children}</div>; }
 export function Password() {
   const mut = useChangePassword();
   const [o, setO] = useState(''); const [n, setN] = useState(''); const [c, setC] = useState(''); const [err, setErr] = useState(''); const [ok, setOk] = useState('');
@@ -97,14 +99,16 @@ export function Password() {
     mut.mutate({ data: { old_password: o, new_password: n } }, { onSuccess: () => { setO(''); setN(''); setC(''); setOk('Mot de passe modifié.'); }, onError: (e2) => setErr(errMsg(e2)) });
   };
   const f = [['Ancien mot de passe', o, setO, 'current-password'], ['Nouveau mot de passe', n, setN, 'new-password'], ['Confirmer le nouveau mot de passe', c, setC, 'new-password']] as const;
-  return (<Page title="Modifier le mot de passe" theme="slatebg">
-    <form onSubmit={submit} style={{ padding: '10px 32px' }}>
-      {f.map(([l, v, set, ac], i) => <Underlined key={l} label={l}><label htmlFor={`pw${i}`} className="sr-only">{l}</label><input id={`pw${i}`} className="under" type="password" value={v} onChange={(e) => set(e.target.value)} autoComplete={ac} data-testid={`input-pw-${i}`} /></Underlined>)}
-      <button type="submit" disabled={mut.isPending} className="btn full" style={{ background: '#fff', color: '#2c4a73', fontSize: 22, minHeight: 48, marginTop: 24 }} data-testid="button-confirm">{mut.isPending ? 'Envoi…' : 'Confirmer'}</button>
-    </form>
-    {err && <p className="err" role="alert" style={{ color: '#ffd0c8', padding: '0 16px' }} data-testid="status-pw-error">{err}</p>}
-    {ok && <p role="status" style={{ padding: '0 32px' }} data-testid="status-pw-ok">{ok}</p>}
-  </Page>);
+  return <AthlonSecondary title="Modifier le mot de passe">
+    <SecondaryHero eyebrow="Sécurité du compte" title="Un accès à vous" description="Choisissez un nouveau mot de passe pour protéger votre espace." />
+    <div className="athsec-content"><form className="athsec-panel" onSubmit={submit}>
+      <p className="athsec-kicker">Confidentialité</p><h2 className="athsec-heading">Mettre à jour l’accès</h2>
+      {f.map(([l, v, set, ac], i) => <Underlined key={l} label={l} htmlFor={`pw${i}`}><input id={`pw${i}`} type="password" value={v} onChange={(e) => set(e.target.value)} autoComplete={ac} data-testid={`input-pw-${i}`} /></Underlined>)}
+      <button type="submit" disabled={mut.isPending} className="athsec-action" style={{ marginTop: 8 }} data-testid="button-confirm">{mut.isPending ? 'Envoi…' : 'Confirmer'}</button>
+      {err && <p className="athsec-status error" role="alert" style={{ marginTop: 14 }} data-testid="status-pw-error">{err}</p>}
+      {ok && <p className="athsec-status success" role="status" style={{ marginTop: 14 }} data-testid="status-pw-ok">{ok}</p>}
+    </form></div>
+  </AthlonSecondary>;
 }
 export function Gift() {
   const qc = useQueryClient(); const mut = useRedeemGift();
@@ -116,23 +120,28 @@ export function Gift() {
     if (!c) return setErr('Saisissez un code cadeau.');
     mut.mutate({ data: { code: c } }, { onSuccess: (r) => { setCode(''); setOk(`Code validé : ${fcfa(Number(r.amount))} crédités.`); qc.invalidateQueries({ queryKey: getGetAccountQueryKey() }); qc.invalidateQueries({ queryKey: ['/api/activity'] }); }, onError: (e2) => setErr(errMsg(e2)) });
   };
-  return (<Page title="Échanger un cadeau" theme="grey2">
-    <div style={{ height: 'clamp(140px,42vw,190px)', background: 'radial-gradient(ellipse at 20% 0%,#a9c4f5 0,#1f3f8a 28%,#0a1330 70%),#0a1330', position: 'relative', overflow: 'hidden' }}><div style={{ position: 'absolute', left: '-10%', right: '-10%', bottom: -30, height: 90, borderRadius: '50%', borderTop: '2px solid #6f8fd8', boxShadow: '0 -12px 30px #4a6fc455' }} /></div>
-    <form onSubmit={submit} style={{ margin: 16 }}>
-      <div style={{ background: '#fff', borderRadius: 14, padding: 18 }}>
-        <p style={{ color: '#555', fontSize: 15, lineHeight: 1.4 }}>Vous pouvez obtenir le code cadeau dans le groupe Telegram</p>
-        <ContactRow url={tg} label="Groupe Telegram officiel" id="link-gift-telegram" bg="transparent" />
-        <hr style={{ border: 0, borderTop: '1px solid #ddd', margin: '4px 0 18px' }} />
-        <label htmlFor="gc" style={{ fontSize: 19 }}>* Code cadeau</label>
-        <input id="gc" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" placeholder="Saisir le code cadeau" data-testid="input-gift-code" style={{ display: 'block', width: '100%', border: 0, borderBottom: '1px solid #666', padding: '10px 0', margin: '10px 0 24px', fontSize: 14, outline: 'none', background: 'transparent' }} />
-      </div>
-      {err && <p className="err" role="alert" data-testid="status-gift-error">{err}</p>}
-      {ok && <p role="status" style={{ margin: '10px 4px 0', color: '#1a7f4b' }} data-testid="status-gift-ok">{ok}</p>}
-      <div style={{ padding: '16px 40px 0' }}><button className="btn full" disabled={mut.isPending} style={{ fontSize: 20, minHeight: 46 }} data-testid="button-confirm">{mut.isPending ? 'Envoi…' : 'Confirmer'}</button></div>
-    </form></Page>);
+  return <AthlonSecondary title="Échanger un cadeau">
+    <SecondaryHero eyebrow="Avantage membre" title="Un code à échanger" description="Saisissez un code cadeau pour le valider sur votre compte." />
+    <div className="athsec-content"><form className="athsec-panel" onSubmit={submit}>
+      <p className="athsec-kicker">Code cadeau</p><h2 className="athsec-heading">Échanger un avantage</h2>
+      <p className="athsec-copy">Vous pouvez obtenir un code cadeau dans le groupe Telegram officiel.</p>
+      <ContactRow url={tg} label="Groupe Telegram officiel" id="link-gift-telegram" bg="#f6faf5" />
+      <div className="athsec-field"><label htmlFor="gc">Code cadeau</label><input id="gc" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" placeholder="Saisir le code cadeau" data-testid="input-gift-code" /></div>
+      {err && <p className="athsec-status error" role="alert" data-testid="status-gift-error">{err}</p>}
+      {ok && <p className="athsec-status success" role="status" data-testid="status-gift-ok">{ok}</p>}
+      <button type="submit" className="athsec-action" disabled={mut.isPending} style={{ marginTop: 16 }} data-testid="button-confirm">{mut.isPending ? 'Envoi…' : 'Confirmer'}</button>
+    </form></div>
+  </AthlonSecondary>;
 }
 export { About } from './About';
 export function Download() {
   const u = https(useSite().app_url);
-  return (<Page title="Télécharger l'app"><div className="sec card">{u ? <a href={u} target="_blank" rel="noopener noreferrer" className="btn full" data-testid="link-app">Télécharger</a> : <p data-testid="text-no-apk">Le téléchargement n'est pas disponible pour le moment.</p>}<Link href="/home" className="btn full wh" style={{ marginTop: 10 }}>Retour à l'accueil</Link></div></Page>);
+  return <AthlonSecondary title="Télécharger l’app">
+    <SecondaryHero eyebrow="ATHLON WORLD · Mobile" title="Votre espace, en mouvement" description="Retrouvez les services et informations de votre compte depuis votre appareil." />
+    <div className="athsec-content"><section className="athsec-panel">
+      <p className="athsec-kicker">Application</p><h2 className="athsec-heading">Accès mobile</h2>
+      {u ? <a href={u} target="_blank" rel="noopener noreferrer" className="athsec-action" data-testid="link-app">Télécharger l’application</a> : <p className="athsec-copy" data-testid="text-no-apk">Le téléchargement n’est pas disponible pour le moment.</p>}
+      <Link href="/home" className="athsec-action athsec-action-secondary" style={{ marginTop: 10 }}>Retour à l’accueil</Link>
+    </section></div>
+  </AthlonSecondary>;
 }

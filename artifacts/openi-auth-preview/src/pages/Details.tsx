@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useSearch } from 'wouter';
 import { getGetOwnedProductsQueryKey, getGetTeamQueryKey, getGetTransactionHistoryQueryKey, useGetOwnedProducts, useGetTeam, useGetTransactionHistory } from '@workspace/api-client-react';
-import { ErrorBox, Loading, Page, photo } from '../lib/ui';
+import { BottomNav, ErrorBox, Loading, photo } from '../lib/ui';
 import { ManualDepositList } from '../components/ManualDeposits';
 import { dt, errMsg, fcfa, str } from '../lib/api';
 import { historyPaymentReference } from '../lib/paymentReference';
 import { athlonProductImage } from '../lib/athlonProductImage';
 import { AthlonHistory, HistoryEmpty, HistoryError, HistoryPager, HistorySkeleton, StatusBadge, TransactionCard } from './AthlonHistory';
 import AthlonTeamDetails from './AthlonTeamDetails';
+import { AthlonSecondary, SecondaryHero } from './AthlonSecondary';
 
 const FRESH = { staleTime: 15_000, refetchOnMount: 'always' as const };
 const statusOf = (s: string, wd = false): [string, string] => {
@@ -50,29 +51,39 @@ export const WithdrawHistory = () => <TxHistory kind="withdrawal" />;
 
 export function ActiveProducts() {
   const q = useGetOwnedProducts({ query: { queryKey: getGetOwnedProductsQueryKey(), ...FRESH, refetchInterval: 15_000 } });
-  const box = { flex: 1, minWidth: 0, borderRadius: 8, padding: '12px 14px', color: '#e2edf7', background: 'linear-gradient(120deg,#0b1f3a,#10305e 70%,#0d2a52)', border: '1px solid #22d3ee33', boxShadow: '0 4px 14px #0b1f3a14' } as const;
-  return (<Page title="Mes produits" theme="" nav back="/products">
-    <img src={photo('athlon-products-hero.webp')} alt="Coureuse participant à un marathon international" style={{ width: 'calc(100% - 12px)', margin: '0 6px', height: 'clamp(130px,42vw,200px)', objectFit: 'cover', objectPosition: '50% 22%', borderRadius: 4 }} />
-    {q.isLoading && <Loading />}
-    {q.isError && <ErrorBox text={`Produits indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
-    {q.data && <>
-      <div style={{ display: 'flex', gap: 14, padding: '12px 8px' }}>
-        <div style={box}><div style={{ fontSize: 14 }}>Produits détenus</div><b style={{ display: 'block', marginTop: 10, paddingLeft: 10, fontWeight: 600, color: '#67e8f9', overflowWrap: 'anywhere' }} data-testid="text-quantity">{q.data.quantity}</b></div>
-        <div style={box}><div style={{ fontSize: 16 }}>Mes revenus</div><b style={{ display: 'block', marginTop: 10, paddingLeft: 10, fontWeight: 600, color: '#67e8f9', overflowWrap: 'anywhere' }} data-testid="text-income">{fcfa(q.data.income)}</b></div></div>
-      {q.data.items.length === 0 && <p style={{ textAlign: 'center', color: '#777', padding: 24 }} data-testid="text-empty">Aucun produit pour le moment.</p>}
-      {q.data.items.map((p) => { const s = p.snapshot as Record<string, unknown>; const daily = s.daily_income ?? s.daily_revenue; const dur = s.duration_days; const total = s.total_income ?? s.total_revenue; const m = (v: unknown) => (v == null || v === '' ? '-' : fcfa(Number(v)));
-        return <div key={p.id} data-testid={`owned-${p.id}`} style={{ display: 'flex', gap: 12, padding: '14px 8px', borderBottom: '1px solid #eee' }}>
-          <img src={athlonProductImage(s, photo(''))} alt={`Course à pied — ${str(s.name)}`} loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = photo('athlon-products-hero.webp'); }} style={{ width: 84, height: 84, objectFit: 'cover', background: '#f4f5f8', borderRadius: 12, flex: 'none' }} />
-          <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', fontSize: 14, color: '#555', lineHeight: 2 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 8px', justifyContent: 'space-between', color: '#111' }}><b style={{ fontWeight: 600 }}>{str(s.name) || 'Produit'}</b>{p.source !== 'admin_grant' && <b style={{ color: '#2b3a5c' }}>{fcfa(p.amount)}</b>}</div>
-            <div>Revenu quotidien : {m(daily)}</div>
-            <div>Revenus perçus : {fcfa(p.income)}</div>
-            <div>Revenu total prévu : {m(total ?? (daily != null && dur != null ? Number(daily) * Number(dur) : null))}</div>
-            {p.expires_at && <div>Valable jusqu’au : {dt(p.expires_at)}</div>}
-            <div>Période de validité : {dur == null ? '-' : `${str(dur)} jours`}</div>
-            <div>Date d’activation : {dt(p.created_at)}</div></div></div>; })}</>}
-    <p style={{ textAlign: 'center', fontSize: 13, margin: 12 }}><Link href="/products" data-testid="link-products" style={{ textDecoration: 'underline' }}>Retour aux produits</Link></p>
-  </Page>);
+  return <AthlonSecondary title="Mes produits" back="/products" className="atprod-page">
+    <SecondaryHero eyebrow="Votre parcours" title="Produits détenus" description="Consultez les détails et l’activité de vos produits." />
+    <div className="athsec-content">
+      {q.isLoading && <div className="athsec-panel" role="status" aria-busy="true"><div className="atprod-skeleton" /><div className="atprod-skeleton" /><span className="sr-only">Chargement…</span></div>}
+      {q.isError && <ErrorBox text={`Produits indisponibles : ${errMsg(q.error)}`} onRetry={() => q.refetch()} />}
+      {q.data && <>
+        <section className="atprod-summary" aria-label="Résumé des produits">
+          <div><span>Produits détenus</span><strong data-testid="text-quantity">{q.data.quantity}</strong></div>
+          <div><span>Mes revenus</span><strong data-testid="text-income">{fcfa(q.data.income)}</strong></div>
+        </section>
+        {q.data.items.length === 0 && <section className="athsec-panel atprod-empty" data-testid="text-empty"><span className="athsec-kicker">Votre collection</span><h2 className="athsec-heading">Aucun produit pour le moment</h2><p className="athsec-copy">Les produits associés à votre compte apparaîtront ici.</p></section>}
+        <div className="atprod-list">{q.data.items.map((p) => {
+          const s = p.snapshot as Record<string, unknown>; const daily = s.daily_income ?? s.daily_revenue; const dur = s.duration_days; const total = s.total_income ?? s.total_revenue; const m = (v: unknown) => (v == null || v === '' ? '-' : fcfa(Number(v)));
+          return <article className="atprod-card" key={p.id} data-testid={`owned-${p.id}`}>
+            <img src={athlonProductImage(s, photo(''))} alt={`Course à pied — ${str(s.name)}`} loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = photo('athlon-products-hero.webp'); }} />
+            <div className="atprod-details">
+              <div className="atprod-title"><h2>{str(s.name) || 'Produit'}</h2>{p.source !== 'admin_grant' && <strong>{fcfa(p.amount)}</strong>}</div>
+              <dl>
+                <div><dt>Revenu quotidien</dt><dd>{m(daily)}</dd></div>
+                <div><dt>Revenus perçus</dt><dd>{fcfa(p.income)}</dd></div>
+                <div><dt>Revenu total prévu</dt><dd>{m(total ?? (daily != null && dur != null ? Number(daily) * Number(dur) : null))}</dd></div>
+                {p.expires_at && <div><dt>Valable jusqu’au</dt><dd>{dt(p.expires_at)}</dd></div>}
+                <div><dt>Période de validité</dt><dd>{dur == null ? '-' : `${str(dur)} jours`}</dd></div>
+                <div><dt>Date d’activation</dt><dd>{dt(p.created_at)}</dd></div>
+              </dl>
+            </div>
+          </article>;
+        })}</div>
+      </>}
+      <Link href="/products" className="athsec-action atprod-back" data-testid="link-products">Retour aux produits</Link>
+    </div>
+    <BottomNav />
+  </AthlonSecondary>;
 }
 
 export function TeamDetails() {

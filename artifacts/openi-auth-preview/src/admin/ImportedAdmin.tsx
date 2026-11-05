@@ -11,11 +11,11 @@ export default function ImportedAdmin({ nativePath }: { nativePath: string }) {
   return (
     <div className="ia-shell">
       <div className="ia-bar">
-        <span>Open-Ear</span>
+        <span>ATHLON WORLD</span>
         <a href={`${base}${nativePath}`}>Console native (contenus et audit)</a>
         <a href={adminUrl} target="_blank" rel="noreferrer">Ouvrir l'administration originale</a>
       </div>
-      <iframe className="ia-frame" title="Administration Open-Ear" src={adminUrl} />
+      <iframe className="ia-frame" title="Administration ATHLON WORLD" src={adminUrl} />
     </div>
   );
 }

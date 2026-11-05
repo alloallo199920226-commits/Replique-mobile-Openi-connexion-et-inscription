@@ -5,16 +5,11 @@ import { usePayLang } from '../lib/payI18n';
 import '../styles/direct-payment.css';
 
 type State = 'form' | 'processing' | 'success' | 'failure';
-const asset = (name: string) => `${import.meta.env.BASE_URL}photos/shokz-payment/${name}.jpg`;
+const asset = (name: string) => `${import.meta.env.BASE_URL}photos/${name}`;
 
 function BrandLogo() {
-  return <div className="sp-brand" aria-label="SHOKZ INDUSTRIE — Fabrication de lunettes">
-    <svg className="sp-glasses" viewBox="0 0 86 28" aria-hidden="true">
-      <path d="M4 7 Q17 1 37 6 L35 18 Q33 25 23 24 L12 22 Q7 20 6 14 Z M49 6 Q69 1 82 7 L80 14 Q79 20 74 22 L63 24 Q53 25 51 18 Z M37 8 Q43 4 49 8 M4 8 L0 6 M82 8 L86 6" />
-    </svg>
-    <div className="sp-wordmark">SH<span>O</span>KZ</div>
-    <div className="sp-industrie"><i />INDUSTRIE<i /></div>
-    <div className="sp-brand-caption">FABRICATION DE LUNETTES</div>
+  return <div className="sp-brand" aria-label="ATHLON WORLD">
+    <img src={asset('athlon-home-logo.png')} alt="ATHLON WORLD — Courses et communauté" />
   </div>;
 }
 
@@ -34,7 +29,7 @@ export function DirectPaymentShell({ children, state = 'form' }: { children: Rea
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const active = document.activeElement;
-        if (active instanceof HTMLInputElement && active.closest('.shokz-pay')) {
+        if (active instanceof HTMLInputElement && active.closest('.athlon-payment')) {
           active.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         }
       });
@@ -45,7 +40,7 @@ export function DirectPaymentShell({ children, state = 'form' }: { children: Rea
       window.visualViewport?.removeEventListener('resize', revealInput);
     };
   }, []);
-  return <main className="shokz-pay sp-live" lang={lang} data-testid="direct-payment-frame" data-state={state}>
+  return <main className="athlon-payment sp-live" lang={lang} data-testid="direct-payment-frame" data-state={state}>
     <div className="sp-grain" aria-hidden="true" />
     <div className="sp-page">
       <header className="sp-hero">
@@ -57,19 +52,19 @@ export function DirectPaymentShell({ children, state = 'form' }: { children: Rea
           </div>
         </div>
         <div className="sp-hero-copy">
-          <h1><span>{fr ? 'UNE VISION' : 'A CLEARER'}</span><strong>{fr ? 'PLUS CLAIRE' : 'POINT OF VIEW'}</strong></h1>
-          <p>{fr ? 'DES LUNETTES' : 'EYEWEAR'}<br />{fr ? 'POUR UN MEILLEUR DEMAIN' : 'FOR A BETTER TOMORROW'}</p>
+          <h1><span>ATHLON</span><strong>WORLD</strong></h1>
+          <p>{fr ? 'LE SPORT NOUS RASSEMBLE' : 'SPORT BRINGS US TOGETHER'}<br />{fr ? 'VOTRE PAIEMENT EN TOUTE CONFIANCE' : 'PAY WITH CONFIDENCE'}</p>
         </div>
-        <img className="sp-hero-photo" src={asset('eyewear-hero')} alt="" />
+        <img className="sp-hero-photo" src={asset('athlon-bank-hero.webp')} alt="" />
         <div className="sp-hero-rule" aria-hidden="true" />
       </header>
-      <section className={`sp-shell sp-${state}-shell`} aria-label={fr ? 'Paiement Open-Ear Pay' : 'Open-Ear Pay payment'}>
+      <section className={`sp-shell sp-${state}-shell`} aria-label={fr ? 'Paiement ATHLON WORLD Pay' : 'ATHLON WORLD Pay payment'}>
         {children}
       </section>
       <footer className={`sp-footer sp-footer-${state}`}>
-        <img src={asset(state === 'success' ? 'eyewear-gold' : 'eyewear-pedestal')} alt="" />
+        <img src={asset('athlon-home-space.webp')} alt="" />
         <div className={`sp-footer-brand ${state === 'success' || state === 'failure' ? 'sp-footer-brand-hidden' : ''}`}>
-          <BrandLogo /><p>{fr ? 'PRÉCISION À CHAQUE DÉTAIL' : 'PRECISION IN EVERY DETAIL'}</p>
+          <BrandLogo /><p>{fr ? 'COURIR PLUS LOIN ENSEMBLE' : 'RUN FURTHER TOGETHER'}</p>
         </div>
         <ul className="sp-assurances">
           <li><LockKeyhole aria-hidden="true" /><span>{fr ? 'PAIEMENT SÉCURISÉ' : 'SECURE PAYMENT'}</span></li>
@@ -88,7 +83,7 @@ export function PaymentProvider({ amount, close = false }: { amount: number; clo
   return <div className="sp-provider">
     <div className="sp-provider-row">
       <span className="sp-provider-mark" aria-hidden="true"><Smartphone /></span>
-      <div className="sp-provider-copy"><h2>Open-Ear <em>Pay</em></h2>
+      <div className="sp-provider-copy"><h2>ATHLON WORLD <em>Pay</em></h2>
         <p>{fr ? 'Paiement Mobile Money direct' : 'Direct Mobile Money payment'}</p></div>
       {close && <Link className="sp-close" href="/recharge" aria-label={fr ? 'Retour à Recharger' : 'Back to top-up'}><X aria-hidden="true" /></Link>}
     </div>

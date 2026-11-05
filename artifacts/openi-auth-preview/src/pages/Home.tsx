@@ -69,7 +69,7 @@ export default function Home({ notif = false }: { notif?: boolean }) {
   const [notificationOpen, setNotificationOpen] = useState(true);
   const [slide, setSlide] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
-  useEffect(() => { document.title = `${notif ? 'Notifications' : 'Accueil'} - Athlon World`; }, [notif]);
+  useEffect(() => { document.title = `${notif ? 'Notifications' : 'Accueil'} - ATHLON WORLD`; }, [notif]);
   useEffect(() => { setNotificationOpen(true); }, [location, notif]);
   useEffect(() => {
     if (carouselPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -86,7 +86,7 @@ export default function Home({ notif = false }: { notif?: boolean }) {
 
   return (
     <div className="page athlon-home">
-      {notificationOpen && <HomeNotification onClose={() => setNotificationOpen(false)} />}
+      {notificationOpen && <HomeNotification onClose={() => { setNotificationOpen(false); requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-testid="button-bell"]')?.focus()); }} />}
       <header className="aw-header">
         <Link href="/home" onClick={() => setNotificationOpen(true)} className="aw-brand" aria-label="Athlon World, accueil" data-testid="link-brand">
           <img src={photo('athlon-home-logo.png')} alt="ATHLON WORLD — ENTREPRISE QUI ORGANISE DES COURSES" />

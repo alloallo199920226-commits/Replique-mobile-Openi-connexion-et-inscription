@@ -30,7 +30,7 @@ export default function AdminApp() {
     return (
       <div className="adm"><main style={{ maxWidth: 420, paddingTop: 80 }}>
         <form className="pn" onSubmit={submit} style={{ display: 'grid', gap: 12 }} aria-label="Connexion administrateur">
-          <h2>Console d'administration Open-Ear</h2>
+          <h2>Console d'administration ATHLON WORLD</h2>
           {st === 503 && <div role="alert" className="msg e" data-testid="admin-setup">Console non configurée : aucun secret d'administration n'est défini côté serveur. Configurez-le puis rechargez. Aucun accès alternatif n'existe.</div>}
           <FlashMsg f={f} />
           <label>Mot de passe administrateur<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" data-testid="admin-password" /></label>
@@ -40,7 +40,7 @@ export default function AdminApp() {
   }
   return (
     <div className="adm">
-      <div className="top"><b>Open-Ear - Administration</b><button className="b l" onClick={out} disabled={logout.isPending} data-testid="admin-logout">Déconnexion</button></div>
+      <div className="top"><b>ATHLON WORLD - Administration</b><button className="b l" onClick={out} disabled={logout.isPending} data-testid="admin-logout">Déconnexion</button></div>
       <div className="tabsb" role="tablist">{TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} data-testid={`admin-tab-${t}`}>{t}</button>)}</div>
       <main>
         {tab === 'Résumé' && <Overview />}

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
-import { ArrowRight, Bell, ChevronLeft, ChevronRight, Crown, Eye, EyeOff, Gift, TrendingUp, User, Users, Wallet } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Crown, Eye, EyeOff, Gift, TrendingUp, Users, Wallet } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetTasksQueryKey, useClaimTask, useGetTasks } from '@workspace/api-client-react';
-import { BottomNav, photo, useTitle } from '../lib/ui';
+import { BottomNav, useTitle } from '../lib/ui';
 import { errMsg, fcfa } from '../lib/api';
 import { useAccount } from '../lib/session';
 import { refreshAll } from '../lib/idem';
+import { SecondaryHeader, SecondaryHero } from './AthlonSecondary';
 import './tasks.css';
 
 type Tab = 'invite' | 'vip';
@@ -40,26 +41,11 @@ export function Tasks() {
   const word = tab === 'invite' ? ['Missions', 'd’invitation'] : ['Missions', 'achats VIP'];
   const pick = (k: Tab) => { setTab(k); setErr(''); };
   return (
-    <div className="page tkp">
-      <header className="tkp-h">
-        <span className="tkp-brand" data-testid="mission-brand">
-          <img src={photo('oe-mission-logo.png')} alt="" width={46} height={48} />
-          <span><b>Openi <em>Ear</em></b><small>Écoute · Partage · Gagne</small></span>
-        </span>
-        <div className="tkp-ic">
-          <Link href="/notifications" aria-label="Notifications" data-testid="link-notifications"><Bell size={20} /></Link>
-          <Link href="/my" aria-label="Mon profil" data-testid="link-profile"><User size={20} /></Link>
-        </div>
-      </header>
-      <main className="tkp-w">
-        <section className="tkp-hero">
-          <div>
-            <div className="tkp-eye">Openi Ear · Récompenses</div>
-            <h1>{word[0]}<br /><em>{word[1]}</em></h1>
-            <p className="tkp-sub">{COPY[tab].s}</p>
-          </div>
-          <img src={photo('oe-mission-headphones.png')} alt="Casque audio premium Openi Ear" />
-        </section>
+      <main className="page tkp athsec-page">
+      <div className="athsec-shell">
+      <SecondaryHeader title="Centre de missions" back="/my" profile brandTestId="mission-brand" notificationTestId="link-notifications" profileTestId="link-profile" />
+      <div className="tkp-w">
+        <SecondaryHero eyebrow={`ATHLON WORLD · ${COPY[tab].h}`} title={word.join(' ')} description={COPY[tab].s} />
         <section className="tkp-bal" aria-label="Solde et revenus">
           <div><span><Wallet size={16} />Solde du compte <button className="tkp-privacy" onClick={() => setHideMoney(!hideMoney)} aria-label={hideMoney ? 'Afficher les montants' : 'Masquer les montants'} aria-pressed={hideMoney}>{hideMoney ? <EyeOff size={13} /> : <Eye size={13} />}</button></span><b data-testid="text-balance">{hideMoney ? '••••••' : fcfa(acct?.balance)}</b><em className="g">Disponible</em></div>
           <div><span><TrendingUp size={16} />Revenus cumulés</span><b data-testid="text-income">{hideMoney ? '••••••' : fcfa(acct?.income)}</b><em className="o">Depuis l’inscription</em></div>
@@ -107,8 +93,9 @@ export function Tasks() {
           );
         })}
         <footer className="tkp-f"><p>Les récompenses sont attribuées une seule fois par palier.</p></footer>
-      </main>
+      </div>
+      </div>
       <BottomNav />
-    </div>
+    </main>
   );
 }

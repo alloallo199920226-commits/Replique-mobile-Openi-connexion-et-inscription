@@ -45,7 +45,7 @@
 .aw-feature-list{position:absolute;right:9px;top:50%;transform:translateY(-50%);z-index:2;width:22%;max-width:150px;list-style:none;padding:0;margin:0;display:grid;gap:7px}
 .aw-feature-list li{min-height:42px;display:flex;align-items:center;gap:8px;padding:5px 7px;border:1px solid #a3ff005c;border-radius:13px;color:#fff;background:#061512c9;box-shadow:inset 0 0 13px #a3ff0012;font-size:10px;line-height:1.18;font-weight:600;backdrop-filter:blur(5px)}
 .aw-feature-list,.aw-feature-list li,.aw-feature-list li>span:last-child{min-width:0}
-.aw-feature-list li>span:last-child{overflow-wrap:anywhere}
+.aw-feature-list li>span:last-child{overflow-wrap:normal;word-break:normal;hyphens:auto}
 .aw-feature-icon{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:9px;background:#a3ff001c;color:var(--aw-lime)}
 .aw-carousel-dots{position:absolute;z-index:3;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center}
 .aw-carousel-dots button{width:10px;height:10px;padding:0;border-radius:999px;border:1.5px solid #fff;background:#ffffff39;cursor:pointer;transition:width .2s,background .2s}

@@ -36,9 +36,9 @@ function Assurances({ t }: { t: ReturnType<typeof usePayLang>['t'] }) {
     <li><Support /><span><strong>{t.a3}</strong><small>{t.a3s}</small></span></li>
   </ul>;
 }
-const Wave = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" /></svg>;
+const Wave = () => <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="2" /><path d="m5 8 5-2 5 4 4-3M12 8l-3 6 5 3-2 5M9 14l-6 6" /></svg>;
 function Top({ sub, alt }: { sub: string; alt: string }) {
-  return <section className="oep-top" aria-label="Open-Ear Pay"><div className="oep-top-brand"><span className="oep-mark"><Wave /></span><div><p className="oep-top-name">Open-Ear <em>Pay</em></p><p className="oep-top-sub">{sub}</p></div></div><img className="oep-top-img" src={`${BASE}photos/oe-pay-neon.jpg`} alt={alt} /></section>;
+  return <section className="oep-top" aria-label="ATHLON WORLD Pay"><div className="oep-top-brand"><span className="oep-mark"><Wave /></span><div><p className="oep-top-name">ATHLON WORLD <em>Pay</em></p><p className="oep-top-sub">{sub}</p></div></div><img className="oep-top-img" src={`${BASE}photos/athlon-bank-hero.webp`} alt={alt} /></section>;
 }
 const Logo = ({ r }: { r: Resource }) => {
   const n = norm(str(r.data.operator)); const u = str(r.data.logo);
@@ -84,7 +84,7 @@ function ManualChooseOperator({ onDirect }: { onDirect?: () => void }) {
         <section className="deposit-card" aria-labelledby="deposit-title">
           <div className="deposit-content">
             <header className="deposit-card-header">
-              <span className="oep-mark oep-mark--sm"><Wave /></span><h1 className="deposit-brand" id="deposit-title"><span>Open-Ear</span> <em>Pay</em><small>{t.tagline}</small></h1>
+              <span className="oep-mark oep-mark--sm"><Wave /></span><h1 className="deposit-brand" id="deposit-title"><span>ATHLON WORLD</span> <em>Pay</em><small>{t.tagline}</small></h1>
               <div className="deposit-heading-tools"><span className="deposit-timer" aria-label={t.timeLeft} data-testid="text-timer">{clock}</span></div>
               <Link className="deposit-close" href="/recharge" aria-label={t.close}>×</Link>
             </header>

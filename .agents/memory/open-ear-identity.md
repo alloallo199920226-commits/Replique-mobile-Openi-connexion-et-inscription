@@ -1,9 +1,13 @@
 ---
-name: Open-Ear identity
-description: Product naming, premium clip-on imagery, and surfaces excluded from the rebrand.
+name: ATHLON WORLD identity
+description: ATHLON WORLD running identity, historical reference exceptions and preserved financial behavior.
 ---
 
-The platform is named **Open-Ear** and the payment interface **Open-Ear Pay**. Other pages should use premium imagery of “Clip-On Open-Ear Earbuds”, without IVECO branding or its automotive visual identity.
+The visible platform now uses **ATHLON WORLD** everywhere, including secondary account pages, notifications, payment presentation, administration labels, page titles and favicon. Payment presentation uses **ATHLON WORLD Pay**.
+
+**Why:** After requesting every remaining page be harmonized, the user explicitly said Open-Ear should become ATHLON WORLD everywhere, with premium runner imagery and a corrected favicon. This supersedes earlier visual/name exclusions, not operational rules.
+
+**How to apply:** Use the approved running identity consistently while preserving configured content/contact links, real data, authentication, financial rules and administrative workflows. Historical page-specific instructions below still apply where they do not conflict with this broader visual harmonization.
 
 The “Mon équipe” member-detail screen also follows the supplied ATHLON WORLD reference: level selection, masked members and a stadium-track end state, without replacing real values with the reference's examples.
 
