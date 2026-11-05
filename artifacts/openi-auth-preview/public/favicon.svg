@@ -1,8 +1,7 @@
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-<!-- Headphones glyph from Lucide / Feather. License: favicon-license.txt. -->
-<defs><linearGradient id="background" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop stop-color="#132B4B"/><stop offset="1" stop-color="#050E1C"/></linearGradient></defs>
-<rect width="64" height="64" rx="15" fill="url(#background)"/>
-<g transform="translate(9 8) scale(1.9)" stroke="#67E8F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#063f24"/>
+  <circle cx="40" cy="13" r="5" fill="#a0ff00"/>
+  <path d="m16 24 12-6 13 9 9-7" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m33 23-9 14 12 6-5 12M24 37 10 50" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7 58q28-15 50-9" fill="none" stroke="#a0ff00" stroke-width="4" stroke-linecap="round"/>
 </svg>
