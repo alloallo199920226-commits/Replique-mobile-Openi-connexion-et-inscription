@@ -138,7 +138,7 @@ export function DepositConfirmation() {
   if (!draft) return wrap(<section className="deposit-card"><div className="deposit-missing" role="alert"><p data-testid="status-draft-error">{draftError(loaded.error, t) || t.missingConf}</p><Link href="/recharge/history" data-testid="link-history">{t.seeRequests}</Link><br /><Link href="/recharge">{t.backToRecharge}</Link></div></section>, 'confirmation-missing');
   if (q.isLoading) return wrap(<section className="deposit-card"><div className="skel" style={{ height: 160 }} /></section>, 'confirmation-loading');
   if (!ch || !draft.payer_phone) return wrap(<section className="deposit-card"><div className="deposit-missing" role="alert"><p>{t.chooseFirst}</p><Link href="/choisir-operateur" data-testid="link-choose">{t.chooseOp}</Link></div></section>, 'confirmation-no-channel');
-  const ussd = ussdFor(ch, draft.amount);
+  const ussd = ussdFor(ch, draft.amount).trim();
   const merchant = str(ch.data.beneficiary); const account = str(ch.data.merchant_account);
   return wrap(<>
     <Top sub={t.subConf} alt={t.topImg} />
@@ -154,7 +154,7 @@ export function DepositConfirmation() {
           <div className="deposit-detail-card"><span className="deposit-detail-label">{t.merchantAcct}</span><strong className="deposit-detail-value" data-testid="text-account">{account}</strong><button className="deposit-copy" type="button" onClick={() => copy(account, 'cAcct')} data-testid="copy-account">{t.copy}</button></div>
           <div className="deposit-detail-card"><span className="deposit-detail-label">{t.amount}</span><strong className="deposit-detail-value" data-testid="text-amount">{fcfa(draft.amount)}</strong><button className="deposit-copy" type="button" onClick={() => copy(String(draft.amount), 'cAmt')} data-testid="copy-amount">{t.copy}</button></div>
         </div>
-        <section className="deposit-ussd-card" aria-labelledby="ussd-heading">
+        {ussd ? <section className="deposit-ussd-card" aria-labelledby="ussd-heading">
           <h2 className="deposit-ussd-heading" id="ussd-heading">{t.ussd}</h2>
           <p className="deposit-ussd-instructions">{t.ussdHow}</p>
           <div className="signature-code-wrap"><div className="deposit-ussd-code" data-testid="text-ussd">{ussd || t.noCode}</div>
@@ -163,10 +163,12 @@ export function DepositConfirmation() {
             {ussd ? <a className="deposit-action deposit-action--primary" href={`tel:${ussd.replace(/#/g, '%23')}`} data-testid="link-dial">{t.dial}</a> : <span className="deposit-action deposit-action--primary" aria-disabled="true">{t.dial}</span>}
             <button className="deposit-action" type="button" disabled={!ussd} onClick={() => copy(ussd, 'cCode')}>{t.copyCode}</button>
           </div>
-          {!ussd && <p className="deposit-ussd-note" role="status" data-testid="status-ussd-unconfigured">{t.appPaymentHow}</p>}
-          {msg && <p className="deposit-ussd-note" role="status">{msg === 'denied' ? t.copyDenied : t.copied(t[msg])}</p>}
           <p className="deposit-ussd-note">{t.noPin}</p>
-        </section>
+        </section> : <section className="deposit-ussd-card" aria-label={t.appPayment} data-testid="manual-app-instructions">
+          <p className="deposit-ussd-instructions">{t.appPaymentHow}</p>
+          <p className="deposit-ussd-note">{t.noPin}</p>
+        </section>}
+        {msg && <p className="deposit-ussd-note" role="status">{msg === 'denied' ? t.copyDenied : t.copied(t[msg])}</p>}
         <section className="deposit-validation" aria-label={t.result}>
           <button className="deposit-result" type="button" onClick={() => setResultShown(true)} data-testid="button-deposit-result">{t.result}</button>
           {resultShown && <p className="deposit-result-message" role="status" aria-live="polite" data-testid="status-deposit-result">{t.manualDetails}</p>}
