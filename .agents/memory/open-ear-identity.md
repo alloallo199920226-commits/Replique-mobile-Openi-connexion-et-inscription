@@ -33,6 +33,12 @@ La référence d’une nouvelle déclaration manuelle sans reçu doit inclure le
 
 **How to apply:** Utiliser le numéro payeur de la demande, pas le téléphone d’inscription ou le compte marchand. Distinguer cette référence interne d’un reçu opérateur, préserver les références historiques et ne jamais recréditer une opération après un changement de présentation.
 
+Les deux écrans ATHLON WORLD Pay de sélection et de confirmation ne doivent pas afficher les mentions « paiement manuel », « administrateur » ou « admin » côté client.
+
+**Why:** Le protocole de reconstruction fourni par l’utilisateur l’interdit explicitement, tout en demandant de préserver les fonctions réelles.
+
+**How to apply:** Présenter le paiement via l’opérateur et l’attente de vérification avec des mots destinés au client. Conserver la vérification effective, la séparation entre déclaration et paiement confirmé, les données réelles et le comportement d’enregistrement suivi du retour à l’accueil.
+
 The “Mon équipe” member-detail screen also follows the supplied ATHLON WORLD reference: level selection, masked members and a stadium-track end state, without replacing real values with the reference's examples.
 
 **Why:** The user supplied a separate member-detail reconstruction protocol, explicitly preserving existing API data and business rules.
