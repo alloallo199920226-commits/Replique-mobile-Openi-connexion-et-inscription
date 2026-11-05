@@ -8,6 +8,33 @@
 import * as zod from 'zod';
 
 
+/**
+ * Administrator session required. Counts all existing users and their activity; returns a session-bound confirmationToken valid for ten minutes. No deletion.
+ */
+export const GetUserPurgePreviewResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * Destructive administrator-only action. CSRF header, current admin password, exact confirmation phrase and fresh session-bound preview required. Atomically removes previewed users and activity; preserves later registrations, administrator session, security audit, products, channels and settings. Disables redeemed gift codes to prevent quota replenishment. requestId makes retries idempotent.
+ */
+export const purgeUsersBodyPasswordMin = 16;
+export const purgeUsersBodyPasswordMax = 256;
+
+export const purgeUsersBodyConfirmationTokenMax = 4096;
+
+
+
+export const PurgeUsersBody = zod.object({
+  "password": zod.string().min(purgeUsersBodyPasswordMin).max(purgeUsersBodyPasswordMax),
+  "confirmation": zod.enum(['SUPPRIMER TOUS LES UTILISATEURS']),
+  "acknowledgeLoss": zod.literal(true),
+  "confirmationToken": zod.string().max(purgeUsersBodyConfirmationTokenMax),
+  "requestId": zod.string().uuid()
+})
+
+export const PurgeUsersResponse = zod.record(zod.string(), zod.unknown())
+
+
 export const GetImportedAdministrationParams = zod.object({
   "route": zod.coerce.string().describe('Administration ZIP compatibility route, including nested path segments. Same administrator session and CSRF requirements as the native console.')
 })

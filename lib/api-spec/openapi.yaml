@@ -11,6 +11,32 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /archive-admin/users-purge-preview:
+    get:
+      operationId: getUserPurgePreview
+      description: "Administrator session required. Counts all existing users and their activity; returns a session-bound confirmationToken valid for ten minutes. No deletion."
+      responses:
+        "200":
+          description: "cutoff, count, depositCount, withdrawalCount, purchaseCount, vipCount, manualDepositCount, paymentCount, pendingWithdrawals, pendingDeposits, balanceTotal, confirmationToken, confirmationPhrase, expiresInSeconds."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Result'}
+  /archive-admin/users-purge:
+    post:
+      operationId: purgeUsers
+      description: "Destructive administrator-only action. CSRF header, current admin password, exact confirmation phrase and fresh session-bound preview required. Atomically removes previewed users and activity; preserves later registrations, administrator session, security audit, products, channels and settings. Disables redeemed gift codes to prevent quota replenishment. requestId makes retries idempotent."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPurgeInput'
+      responses:
+        "200":
+          description: "ok, deletedUsers, disabledGiftCodes, deletedActivity. Replaying the same request returns the saved result without another deletion."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Result'}
   /archive-admin/{route}:
     parameters:
       - in: path
@@ -666,6 +692,15 @@ paths:
               schema: { $ref: "#/components/schemas/Result" }
 components:
   schemas:
+    UserPurgeInput:
+      type: object
+      required: [password, confirmation, acknowledgeLoss, confirmationToken, requestId]
+      properties:
+        password: {type: string, format: password, writeOnly: true, minLength: 16, maxLength: 256}
+        confirmation: {type: string, enum: ["SUPPRIMER TOUS LES UTILISATEURS"]}
+        acknowledgeLoss: {type: boolean, const: true}
+        confirmationToken: {type: string, maxLength: 4096}
+        requestId: {type: string, format: uuid}
     Result: { type: object, additionalProperties: true }
     Country:
       type: object

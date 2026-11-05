@@ -9,4 +9,6 @@
 .admin-purge-dialog::backdrop{background:#062f24a8}
 .admin-purge-dialog form{display:grid;gap:16px}
 .admin-purge-dialog [data-purge-error]{color:#9b2525}
+.admin-purge-dialog label:has(input[type="checkbox"]){display:flex;flex-direction:row;align-items:flex-start}
+.admin-purge-dialog input[type="checkbox"]{width:20px;height:20px;flex:0 0 20px;padding:0}
 @media(max-width:480px){.admin-history-filters{grid-template-columns:minmax(0,1fr)}.admin-purge-dialog{padding:18px}}

@@ -202,6 +202,12 @@ def dispatch(route):
         return admin.session()
     actor = require_admin()
     body = request.get_json() if method != "GET" else {}
+    if route == "users-purge-preview" and method == "GET":
+        from .user_maintenance import preview
+        return jsonify(preview())
+    if route == "users-purge" and method == "POST":
+        from .user_maintenance import purge
+        return jsonify(purge(actor, body))
     if route == "logout" and method == "POST":
         with transaction() as conn:
             conn.execute("DELETE FROM op_sessions WHERE token_hash=%s AND user_id IS NULL", (digest(request.cookies.get(ADMIN_COOKIE, "")),))
@@ -271,8 +277,6 @@ def dispatch(route):
                 (SELECT coalesce(sum(d.amount),0) FROM op_deposits d JOIN op_users u ON u.id=d.user_id WHERE u.country='+237') AS deposits,
                 (SELECT coalesce(sum(w.amount),0) FROM op_withdrawals w JOIN op_users u ON u.id=w.user_id WHERE u.country='+237' AND w.status='successful') AS withdrawals""")
             return jsonify({"country": "Cameroun", "currency": "XAF", "totalDeposits": int(totals["deposits"]), "totalWithdrawals": int(totals["withdrawals"])})
-        if route.startswith("users-purge"):
-            require(False, "Suppression massive désactivée : les comptes, soldes et historiques doivent être conservés, comme dans le ZIP fourni.", 403)
         if route.startswith(("social/", "support/")):
             require(False, "Ce module n'est pas connecté dans le backend fourni par le ZIP. Aucune action n'a été effectuée.", 503)
     require(False, "Route d'administration introuvable.", 404)

@@ -295,7 +295,7 @@
     ({overview,transactions,normalWithdrawals,adminCredits,users,products,codes,channels,announcements,settings}[tab]||overview)();
     if(tab==="settings")paymentProviderControls();
     if(tab==="users"&&window.openAdminUserMaintenance){
-      out.querySelector(".admin-panel").insertAdjacentHTML("afterbegin",'<button type="button" data-users-purge>Supprimer les comptes de plus de 7 jours</button>');
+      out.querySelector(".admin-panel").insertAdjacentHTML("afterbegin",'<button type="button" class="reject" data-users-purge>Supprimer tous les utilisateurs et leur activité</button>');
     }
     q=query;
     const search=out.querySelector("[data-search]");

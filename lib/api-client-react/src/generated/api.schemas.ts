@@ -5,6 +5,26 @@
  * Openi — comptes, registre financier, administration et demandes de paiement.
  * OpenAPI spec version: 1.0.0
  */
+export type UserPurgeInputConfirmation = typeof UserPurgeInputConfirmation[keyof typeof UserPurgeInputConfirmation];
+
+
+export const UserPurgeInputConfirmation = {
+  SUPPRIMER_TOUS_LES_UTILISATEURS: 'SUPPRIMER TOUS LES UTILISATEURS',
+} as const;
+
+export interface UserPurgeInput {
+  /**
+     * @minLength 16
+     * @maxLength 256
+     */
+  password: string;
+  confirmation: UserPurgeInputConfirmation;
+  acknowledgeLoss: true;
+  /** @maxLength 4096 */
+  confirmationToken: string;
+  requestId: string;
+}
+
 export interface Result { [key: string]: unknown }
 
 export interface Country {

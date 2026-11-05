@@ -58,6 +58,8 @@ export * from './teamMember';
 export * from './transactionHistory';
 export * from './transactionRecord';
 export * from './userFlags';
+export * from './userPurgeInput';
+export * from './userPurgeInputConfirmation';
 export * from './vipInput';
 export * from './wallet';
 export * from './walletInput';

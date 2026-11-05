@@ -28,8 +28,17 @@ Les changements de politique sont aussi reflétés dans les instructions cliente
 
 ## Limites du ZIP, conservées explicitement
 
-Le backend fourni refuse lui-même la suppression massive, les modules blogue
-et réception de support, la modification libre des paramètres financiers et
+À la demande explicite du propriétaire, l’onglet Utilisateurs permet désormais
+la suppression définitive des comptes présents lors de l’aperçu et de leurs
+activités liées. Mot de passe administrateur, phrase de confirmation, consentement
+à la perte des soldes et aperçu signé valable dix minutes sont obligatoires.
+Une transaction atomique et un identifiant de demande protègent les reprises.
+Produits, canaux, réglages, session et journal de sécurité administrateur restent
+conservés ; les codes cadeaux déjà utilisés sont désactivés pour éviter de
+reconstituer leur quota après suppression des écritures. Aucun paiement externe
+n’est annulé ou remboursé par cette opération. Aucune suppression automatique.
+
+Le backend refuse les modules blogue et réception de support, la modification libre des paramètres financiers et
 l'activation des prestataires. L'interface affiche ces refus sans faux succès.
 SonaraPay reste désactivé conformément à la demande antérieure du propriétaire.
 Les comptes Cameroun déjà pris en charge sont consultables avec leurs vrais totaux.

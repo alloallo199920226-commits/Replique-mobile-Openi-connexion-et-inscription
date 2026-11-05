@@ -58,6 +58,7 @@ import type {
   Team,
   TransactionHistory,
   UserFlags,
+  UserPurgeInput,
   VipInput,
   Wallet,
   WalletInput,
@@ -91,6 +92,165 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetUserPurgePreviewUrl = () => {
+
+
+
+
+  return `/api/archive-admin/users-purge-preview`
+}
+
+/**
+ * Administrator session required. Counts all existing users and their activity; returns a session-bound confirmationToken valid for ten minutes. No deletion.
+ */
+export const getUserPurgePreview = async ( options?: Parameters<typeof customFetch>[1]): Promise<Result> => {
+
+  return customFetch<Result>(getGetUserPurgePreviewUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetUserPurgePreviewQueryKey = () => {
+    return [
+    `/api/archive-admin/users-purge-preview`
+    ] as const;
+    }
+
+
+export const getGetUserPurgePreviewQueryOptions = <TData = Awaited<ReturnType<typeof getUserPurgePreview>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getUserPurgePreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetUserPurgePreviewQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getUserPurgePreview>>> = ({ signal }) => getUserPurgePreview({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUserPurgePreview>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetUserPurgePreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getUserPurgePreview>>>
+export type GetUserPurgePreviewQueryError = ErrorType<unknown>
+
+
+
+export function useGetUserPurgePreview<TData = Awaited<ReturnType<typeof getUserPurgePreview>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getUserPurgePreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetUserPurgePreviewQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPurgeUsersUrl = () => {
+
+
+
+
+  return `/api/archive-admin/users-purge`
+}
+
+/**
+ * Destructive administrator-only action. CSRF header, current admin password, exact confirmation phrase and fresh session-bound preview required. Atomically removes previewed users and activity; preserves later registrations, administrator session, security audit, products, channels and settings. Disables redeemed gift codes to prevent quota replenishment. requestId makes retries idempotent.
+ */
+export const purgeUsers = async (userPurgeInput: UserPurgeInput, options?: Parameters<typeof customFetch>[1]): Promise<Result> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Result>(getPurgeUsersUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(userPurgeInput)
+  }
+);}
+
+
+
+
+
+export const getPurgeUsersMutationKey = () => ['purgeUsers'] as const;
+
+export const getPurgeUsersMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purgeUsers>>, TError,PurgeUsersMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof purgeUsers>>, TError,PurgeUsersMutationVariables, TContext> => {
+
+const mutationKey = getPurgeUsersMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof purgeUsers>>, PurgeUsersMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  purgeUsers(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PurgeUsersMutationResult = NonNullable<Awaited<ReturnType<typeof purgeUsers>>>
+    export type PurgeUsersMutationBody = BodyType<UserPurgeInput>
+    export type PurgeUsersMutationError = ErrorType<unknown>
+    export type PurgeUsersMutationVariables = {data: BodyType<UserPurgeInput>}
+
+    export const usePurgeUsers = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purgeUsers>>, TError,PurgeUsersMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof purgeUsers>>,
+        TError,
+        PurgeUsersMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPurgeUsersMutationOptions(options));
+    }
 
 export const getGetImportedAdministrationUrl = (route: string,) => {
 
