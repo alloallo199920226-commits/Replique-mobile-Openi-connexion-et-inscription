@@ -209,6 +209,8 @@ export interface PaymentInput {
 export interface PaymentRetryInput {
   /** @maxLength 16 */
   otp?: string;
+  /** Consentement explicite à utiliser la configuration actuelle pour une demande sans référence créée avec une ancienne clé. */
+  confirm_key_rotation?: boolean;
 }
 
 export interface SonaraOperator {

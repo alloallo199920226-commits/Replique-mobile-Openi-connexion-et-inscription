@@ -36,12 +36,13 @@ class ExplicitRetryTests(unittest.TestCase):
                        error_code="provider_rejected", created_at=datetime.now(timezone.utc))
         return {**payment, **overrides}
 
-    def run_request(self, payment, retry):
+    def run_request(self, payment, retry, confirm=False, otp=None):
         with patch.object(sp, "transaction") as transaction, \
                 patch.object(sp, "row", return_value=payment), \
                 patch.object(sp, "configured", return_value=True), \
                 patch.object(sp, "sdk_key", return_value="synthetic-test-key"), \
                 patch.object(sp, "digest", return_value="test-fingerprint"), \
+                patch.object(sp, "audit") as audit, \
                 patch.object(sp, "settle", return_value={"status": "pending"}) as settle, \
                 patch.object(sp, "provider_request") as provider:
             transaction.return_value.__enter__.return_value = MagicMock()
@@ -49,7 +50,9 @@ class ExplicitRetryTests(unittest.TestCase):
                 {"transaction": {"reference": "synthetic-reference", "status": "pending"}},
                 {"transaction": {"reference": "synthetic-reference", "status": "pending"}},
             ]
-            result = sp.process_payment(payment["id"], retry=retry)
+            result = sp.process_payment(payment["id"], retry=retry, otp=otp,
+                                        confirm_key_rotation=confirm)
+            self.audit_calls = list(audit.call_args_list)
             return result, list(provider.call_args_list), settle.call_count
 
     def test_explicit_retry_after_three_attempts_keeps_original_key_and_payload(self):
@@ -85,6 +88,51 @@ class ExplicitRetryTests(unittest.TestCase):
         _, calls, _ = self.run_request(self.payment(reference="existing-reference"), retry=True)
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0].args[0], "GET")
+
+    def test_rotated_key_requires_explicit_retry_and_separate_consent(self):
+        for retry, consent in ((False, False), (True, False), (False, True)):
+            with self.subTest(retry=retry, consent=consent):
+                _, calls, _ = self.run_request(self.payment(key_fingerprint="previous-key"),
+                                              retry=retry, confirm=consent)
+                self.assertEqual(calls, [])
+                self.assertEqual(self.audit_calls, [])
+
+    def test_consented_rotation_keeps_id_amount_operator_and_phone_and_audits(self):
+        payment = self.payment(key_fingerprint="previous-key")
+        _, calls, _ = self.run_request(payment, retry=True, confirm=True)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0].args[0], "POST")
+        self.assertEqual(calls[0].args[3], "synthetic-request")
+        self.assertEqual(calls[0].args[2], {
+            "amount": 3000, "currency": "XOF", "countryCode": "BJ",
+            "operatorId": "mtn_bj", "customerPhone": "+2290100000000",
+            "description": "Openi:synthetic-request",
+        })
+        self.assertEqual(len(self.audit_calls), 1)
+        self.assertEqual(self.audit_calls[0].args[4]["previous_fingerprint"], "previous-key")
+
+    def test_rotated_key_with_known_reference_only_reads(self):
+        _, calls, _ = self.run_request(
+            self.payment(key_fingerprint="previous-key", reference="existing-reference"),
+            retry=True, confirm=True)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0].args[0], "GET")
+        self.assertEqual(self.audit_calls, [])
+
+    def test_old_otp_is_never_forwarded_on_rotation(self):
+        _, calls, _ = self.run_request(
+            self.payment(key_fingerprint="previous-key", status="otp_required"),
+            retry=True, confirm=True, otp="123456")
+        self.assertEqual(calls, [])
+
+    def test_credit_and_terminal_states_never_create_again_after_rotation(self):
+        for overrides in ({"credited_at": datetime.now(timezone.utc)},
+                          {"status": "failed"}, {"status": "review"}):
+            with self.subTest(overrides=overrides):
+                _, calls, _ = self.run_request(
+                    self.payment(key_fingerprint="previous-key", **overrides),
+                    retry=True, confirm=True)
+                self.assertEqual(calls, [])
 
 
 if __name__ == "__main__":

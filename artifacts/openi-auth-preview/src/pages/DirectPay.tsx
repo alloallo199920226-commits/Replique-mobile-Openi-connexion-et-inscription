@@ -30,7 +30,7 @@ function initiationIssue(code: string | null | undefined, lang: PayLang) {
     provider_rate_limited: ['Le service de paiement limite temporairement les demandes. Patientez avant de relancer.', 'The payment service is temporarily limiting requests. Wait before retrying.'],
     provider_unavailable: ['Le service de paiement est temporairement indisponible. Aucun envoi de prompt n’a été confirmé.', 'The payment service is temporarily unavailable. Delivery of a phone prompt has not been confirmed.'],
     network_uncertain: ['La connexion a été interrompue. L’envoi du prompt n’est pas confirmé ; relancez uniquement cette même demande.', 'The connection was interrupted. Prompt delivery is unconfirmed; retry only this same request.'],
-    integration_key_changed: ['Cette ancienne demande nécessite une vérification du service client avant toute nouvelle tentative.', 'This older request needs support verification before another attempt.'],
+    integration_key_changed: ['La configuration de paiement a changé. Vous pouvez relancer cette demande après confirmation, uniquement si vous n’avez pas déjà été prélevé.', 'The payment configuration has changed. You may retry this request after confirmation, only if you have not already been charged.'],
   };
   return code && messages[code] ? messages[code][lang === 'fr' ? 0 : 1] : null;
 }
@@ -46,7 +46,9 @@ const D = {
     st_review: 'En cours de vérification', st_failed: 'Paiement échoué', st_ok: 'Paiement crédité', st_verify: 'Paiement reçu, crédit en cours de vérification',
     ref: 'Réf.', ussd: 'Code à composer', waitHint: 'Confirmez sur votre téléphone. Cette page se met à jour toute seule.', timeout: 'La vérification automatique est arrêtée. Vérifiez à nouveau quand vous voulez.',
     check: 'Vérifier maintenant', checking: 'Vérification…', otpLabel: 'Code OTP reçu (pas votre code PIN)', otpSend: 'Envoyer le code', otpNote: 'Ne saisissez jamais votre code PIN ici.',
-    safeRetry: 'Relancer sans risque', safeNote: 'Aucune référence reçue. Relancer réutilise la même demande, sans nouvelle charge.',
+    safeRetry: 'Relancer la demande', safeNote: 'Aucune référence du prestataire reçue. L’envoi du prompt n’est pas confirmé. La relance conserve le même identifiant de demande.',
+    requestRef: 'Référence de demande :', rotationTitle: 'Relance à confirmer', rotationRetry: 'Relancer avec la configuration actuelle',
+    rotationConfirm: 'La configuration de paiement a changé. Cette relance peut déclencher un nouveau prélèvement. Ne confirmez pas si vous avez déjà été prélevé pour cette demande. Voulez-vous continuer ?',
     uncertain: 'La réponse du serveur a été perdue. Votre demande peut exister : vérifiez-la de façon sûre (même demande, aucun doublon).', verifySame: 'Vérifier la même demande',
     reviewMsg: "Votre paiement est en vérification. Contactez le service client ; aucune nouvelle charge ne sera faite.", support: 'Contacter le service client',
     failedMsg: "Le paiement n'a pas abouti. Vous pouvez en lancer un nouveau.", again: 'Nouveau paiement', okMsg: 'Votre solde a été crédité.', history: 'Voir l\'historique', home: 'Retour à Recharger',
@@ -64,7 +66,9 @@ const D = {
     st_review: 'Under review', st_failed: 'Payment failed', st_ok: 'Payment credited', st_verify: 'Payment received, credit being verified',
     ref: 'Ref.', ussd: 'Code to dial', waitHint: 'Approve on your phone. This page updates by itself.', timeout: 'Automatic checking has stopped. Check again whenever you like.',
     check: 'Check now', checking: 'Checking…', otpLabel: 'OTP you received (not your PIN)', otpSend: 'Send code', otpNote: 'Never enter your PIN here.',
-    safeRetry: 'Safe retry', safeNote: 'No reference received. Retrying reuses the same request, with no new charge.',
+    safeRetry: 'Retry this request', safeNote: 'No provider reference received. Prompt delivery is unconfirmed. Retrying keeps the same request identifier.',
+    requestRef: 'Request reference:', rotationTitle: 'Retry confirmation required', rotationRetry: 'Retry with the current configuration',
+    rotationConfirm: 'The payment configuration has changed. This retry may trigger a new charge. Do not confirm if you have already been charged for this request. Do you want to continue?',
     uncertain: 'The server reply was lost. Your request may exist: verify it safely (same request, no duplicate).', verifySame: 'Verify the same request',
     reviewMsg: 'Your payment is under review. Contact support; no new charge will be made.', support: 'Contact support',
     failedMsg: 'The payment did not go through. You can start a new one.', again: 'New payment', okMsg: 'Your balance has been credited.', history: 'View history', home: 'Back to Top up',
@@ -161,8 +165,11 @@ export function DirectPay() {
     post({ amount: draft.amount, operator: chosen.id, payer_phone: `${prefix}${digits}` });
   };
   const doRetry = (withOtp: boolean) => {
-    if (!req || busy.current) return; busy.current = true; setErr('');
-    const data = withOtp ? { otp: otp.trim() } : {}; setOtp('');
+    if (!req || busy.current) return;
+    const rotation = !withOtp && !req.reference && req.error_code === 'integration_key_changed';
+    if (rotation && !window.confirm(t.rotationConfirm)) return;
+    busy.current = true; setErr('');
+    const data = withOtp ? { otp: otp.trim() } : rotation ? { confirm_key_rotation: true } : {}; setOtp('');
     retry.mutate({ id: req.id, data }, {
       onSuccess: (r) => { busy.current = false; qc.setQueryData(getGetPaymentRequestQueryKey(r.id), r); listQ.refetch(); },
       onError: () => { busy.current = false; setErr(t.err); },
@@ -197,6 +204,7 @@ export function DirectPay() {
   </DirectPaymentShell>;
 
   const unknownNoRef = !!req && !req.reference && req.status === 'unknown';
+  const rotationRequired = unknownNoRef && req?.error_code === 'integration_key_changed';
   const otpReq = !!req && req.status === 'otp_required';
   const failed = req?.status === 'failed';
   return <DirectPaymentShell state={failed ? 'failure' : req || tracked || uncertain ? 'processing' : 'form'}>
@@ -205,10 +213,11 @@ export function DirectPay() {
       {failed ? <div className="sp-failure-icon" aria-hidden="true"><X /></div> :
         <div className="sp-ring" aria-hidden="true"><span /></div>}
       <div className={failed ? 'sp-failure-copy' : 'sp-status-copy'}>
-        <h2>{t[stKey] ?? t.st_unknown}</h2>
+        <h2>{rotationRequired ? t.rotationTitle : t[stKey] ?? t.st_unknown}</h2>
+        <p className="sp-reference" data-testid="text-payment-request-reference">{t.requestRef} {paymentReference(req.id)}</p>
         {req.reference && <p className="sp-reference">{t.ref} {paymentReference(req.reference)}</p>}
       </div>
-      {req.ussd && (otpReq || !req.reference) && <><p className="sp-notice">{t.ussd}</p><div className="sp-ussd">{req.ussd}</div></>}
+      {req.ussd && OPEN.includes(req.status) && !rotationRequired && <><p className="sp-notice">{t.ussd}</p><div className="sp-ussd" data-testid="text-operator-ussd">{req.ussd}</div></>}
       {polling && !timedOut && <div className="sp-confirm-row"><span className="sp-confirm-icon"><Smartphone aria-hidden="true" /></span><p>{t.waitHint}</p></div>}
       {polling && timedOut && <p className="sp-notice">{t.timeout}</p>}
       {req.reference && OPEN.includes(req.status) && (timedOut || !polling) && <button type="button" className="sp-primary" disabled={one.isFetching} onClick={() => { setTimedOut(false); one.refetch(); }}>{one.isFetching ? t.checking : t.check}</button>}
@@ -216,7 +225,7 @@ export function DirectPay() {
       {unknownNoRef && <>
         {initiationIssue(req?.error_code, lang) && <p className="sp-notice" role="alert" data-testid="status-initiation-issue">{initiationIssue(req?.error_code, lang)}</p>}
         <p className="sp-notice">{t.safeNote}</p>
-        <button type="button" className="sp-primary" disabled={retry.isPending || req?.error_code === 'integration_key_changed'} onClick={() => doRetry(false)}>{t.safeRetry}</button>
+        <button type="button" className="sp-primary" data-testid="button-retry-direct" disabled={retry.isPending} onClick={() => doRetry(false)}>{retry.isPending ? t.paying : rotationRequired ? t.rotationRetry : t.safeRetry}</button>
         <Link className="sp-manual-link" href="/support">{lang === 'fr' ? 'Contacter le service client' : 'Contact support'}</Link>
       </>}
       {otpReq && <form onSubmit={(e) => { e.preventDefault(); if (otp.trim()) doRetry(true); }} autoComplete="off">

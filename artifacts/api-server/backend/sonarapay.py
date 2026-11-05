@@ -11,7 +11,7 @@ from .config import MIN_DEPOSIT, SONARAPAY_ENABLED
 from .db import transaction, row, rows, lock, uid
 from .errors import ApiError, require, identifier, money
 from .security import require_user, normalize, digest
-from .accounting import approve_deposit
+from .accounting import approve_deposit, audit
 
 api = Blueprint("payments", __name__)
 STATES = {"pending", "processing", "settling", "otp_required", "successful", "failed", "unknown", "review"}
@@ -121,7 +121,7 @@ def settle(payment_id, payload):
         return public_payment(p)
 
 
-def process_payment(payment_id, retry=False, otp=None):
+def process_payment(payment_id, retry=False, otp=None, confirm_key_rotation=False):
     with transaction() as conn:
         p = row(conn, "SELECT * FROM op_payment_requests WHERE id=%s FOR UPDATE", (payment_id,))
         require(p is not None, "Demande introuvable.", 404)
@@ -132,10 +132,6 @@ def process_payment(payment_id, retry=False, otp=None):
             return public_payment(p)
         if not otp and p["checked_at"] and (now-p["checked_at"]).total_seconds() < 5:
             return public_payment(p)
-        # Never re-initiate under a rotated integration identity.
-        if p["key_fingerprint"] != digest(sdk_key()):
-            p = row(conn, "UPDATE op_payment_requests SET error_code='integration_key_changed' WHERE id=%s RETURNING *", (payment_id,))
-            return public_payment(p)
         if not configured():
             return public_payment(p)
         if not p["reference"]:
@@ -145,6 +141,28 @@ def process_payment(payment_id, retry=False, otp=None):
                 updated = row(conn, """UPDATE op_payment_requests SET status='review',error_code='manual_only',
                     locked_until=NULL WHERE id=%s RETURNING *""", (payment_id,))
                 return public_payment(updated)
+        current_fingerprint = digest(sdk_key())
+        if p["key_fingerprint"] != current_fingerprint and not p["reference"]:
+            # Never auto-submit on a key change. Only an explicit, authenticated
+            # customer retry with separate consent can authorize this handover.
+            # Keep the original order/payer/amount/idempotency key; record its
+            # prior integration identity without retaining either credential.
+            if not (retry and confirm_key_rotation and not otp):
+                p = row(conn, """UPDATE op_payment_requests SET error_code='integration_key_changed',
+                    status='unknown',ussd=NULL WHERE id=%s RETURNING *""", (payment_id,))
+                return public_payment(p)
+            audit(conn, "customer-retry", "payment_key_rotation", payment_id, {
+                "previous_fingerprint": p["key_fingerprint"],
+                "current_fingerprint": current_fingerprint,
+                "reason": "explicit_customer_consent",
+            })
+            conn.execute("""UPDATE op_payment_requests SET key_fingerprint=%s,
+                status='unknown',ussd=NULL,error_code=NULL WHERE id=%s""",
+                (current_fingerprint, payment_id))
+            p["key_fingerprint"] = current_fingerprint
+            p["status"], p["ussd"] = "unknown", None
+        # A known reference only needs an authenticated read, not another
+        # payment creation. Rotation must not prevent that verification.
         # OTP responses create no provider payment: GET must not re-initiate.
         if not p["reference"] and p["status"] == "otp_required" and not otp:
             return public_payment(p)
@@ -177,7 +195,7 @@ def process_payment(payment_id, retry=False, otp=None):
             reference = tx.get("reference")
             if not isinstance(reference, str) or not 1 <= len(reference) <= 200:
                 raise ProviderError("creation_reference_missing")
-            ussd = tx.get("ussd_code")
+            ussd = tx.get("ussd_code", tx.get("ussdCode"))
             with transaction() as conn:
                 conn.execute("""UPDATE op_payment_requests SET reference=%s,ussd=%s,status='processing',initiated_at=now()
                     WHERE id=%s AND reference IS NULL""", (reference, ussd if isinstance(ussd, str) and len(ussd) <= 256 else None, payment_id))
@@ -256,9 +274,14 @@ def payment_detail(payment_id):
     user, payment_id = require_user(), identifier(payment_id)
     with transaction() as conn:
         require(row(conn, "SELECT id FROM op_payment_requests WHERE id=%s AND user_id=%s", (payment_id, user["id"])), "Demande introuvable.", 404)
-    otp = request.get_json().get("otp") if request.method == "POST" else None
+    data = request.get_json() if request.method == "POST" else {}
+    require(isinstance(data, dict), "Données invalides.")
+    otp = data.get("otp")
+    confirm_rotation = data.get("confirm_key_rotation", False)
+    require(isinstance(confirm_rotation, bool), "Confirmation invalide.")
     require(otp is None or isinstance(otp, str) and bool(re.fullmatch(r"[0-9A-Za-z-]{3,16}", otp)), "OTP invalide.")
-    return jsonify(process_payment(payment_id, retry=request.method == "POST", otp=otp))
+    return jsonify(process_payment(payment_id, retry=request.method == "POST", otp=otp,
+                                   confirm_key_rotation=confirm_rotation))
 
 
 def reconciliation_loop():

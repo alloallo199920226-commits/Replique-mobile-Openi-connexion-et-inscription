@@ -859,6 +859,10 @@ components:
       type: object
       properties:
         otp: { type: string, maxLength: 16 }
+        confirm_key_rotation:
+          type: boolean
+          default: false
+          description: Consentement explicite à utiliser la configuration actuelle pour une demande sans référence créée avec une ancienne clé.
     SonaraOperator:
       type: object
       required: [id, name, country_code, currency]

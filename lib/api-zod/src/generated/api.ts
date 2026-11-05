@@ -659,10 +659,11 @@ export const RetryPaymentRequestParams = zod.object({
 
 export const retryPaymentRequestBodyOtpMax = 16;
 
-
+export const retryPaymentRequestBodyConfirmKeyRotationDefault = false;
 
 export const RetryPaymentRequestBody = zod.object({
-  "otp": zod.string().max(retryPaymentRequestBodyOtpMax).optional()
+  "otp": zod.string().max(retryPaymentRequestBodyOtpMax).optional(),
+  "confirm_key_rotation": zod.boolean().default(retryPaymentRequestBodyConfirmKeyRotationDefault).describe('Consentement explicite à utiliser la configuration actuelle pour une demande sans référence créée avec une ancienne clé.')
 })
 
 export const RetryPaymentRequestResponse = zod.object({

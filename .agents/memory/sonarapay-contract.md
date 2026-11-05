@@ -5,15 +5,21 @@ description: Differences between the supplied guide and actual authenticated pay
 
 Treat the authenticated payment-detail transaction status as authoritative, not the nested raw operator response.
 
+**Why:** An actual failed payment still contained an initial raw operator acknowledgement reporting pending and asking the customer to validate. The provider's final failure reason was null, so neither a precise failure cause nor delivery of the phone prompt could be established from that acknowledgement.
+
+**How to apply:** Never credit from the raw acknowledgement or claim that a handset prompt arrived. If SonaraPay supplies no failure reason, report that uncertainty instead of guessing insufficient funds or user rejection.
+
 The SDK contract states that repeating the same `Idempotency-Key` returns the already-created payment. A recovery retry must retain that key and the original payer/operator/amount; it must not manufacture a fresh order to obtain another prompt.
 
 **Why:** The owner reported missing prompts, and an unresolved request may already exist at the provider even when no reference reached the application. Replacing its identity risks a duplicate charge.
 
-**How to apply:** Keep explicit customer recovery distinct from passive status checks, retain integration-identity checks, and never treat transport uncertainty as proof that a payment failed or a prompt was delivered.
+**How to apply:** Keep explicit customer recovery distinct from passive status checks, and never treat transport uncertainty as proof that a payment failed or a prompt was delivered. Do not assume idempotency is shared across different SDK keys.
 
-**Why:** An actual failed payment still contained an initial raw operator acknowledgement reporting pending and asking the customer to validate. The provider's final failure reason was null, so neither a precise failure cause nor delivery of the phone prompt could be established from that acknowledgement.
+The owner deleted the previous SDK key and explicitly requested that checkout work with the current key rather than asking for the deleted key again.
 
-**How to apply:** Never credit from the raw acknowledgement or claim that a handset prompt arrived. If SonaraPay supplies no failure reason, report that uncertainty instead of guessing insufficient funds or user rejection.
+**Why:** The owner said “J'ai déjà suprimer l'ancienne clés” and then required the correction, references and prompt initiation for Benin.
+
+**How to apply:** A key handover must require explicit customer consent warning of a possible new charge, retain the original request identity and an audit trail, and never occur from a page load or passive poll. A local request reference is not a provider reference or proof of prompt delivery.
 
 The supplied guide describes snake_case transaction fields, but the live authenticated detail endpoint has also returned camelCase fields.
 
