@@ -7,6 +7,37 @@ from backend import sonarapay as sp
 
 
 class PaymentTransportTests(unittest.TestCase):
+    def test_diagnostics_never_return_raw_provider_text(self):
+        cases = [
+            ("Invalid phone +2290100000000 private-value", "phone_validation"),
+            ("Operator unavailable private-value", "operator_rejection"),
+            ("Permission denied private-value", "access_restriction"),
+            ("Unrecognized provider prose private-value", "unspecified"),
+        ]
+        for message, expected in cases:
+            with self.subTest(category=expected):
+                self.assertEqual(sp.provider_failure_category({"error": message}), expected)
+
+    def test_safe_log_contains_no_payer_credentials_or_raw_error(self):
+        response = MagicMock(status_code=400, ok=False)
+        response.headers = {"Content-Type": "application/json"}
+        response.json.return_value = {"success": False, "error": "Invalid phone +2290100000000 private-value"}
+        with patch.object(sp, "SONARAPAY_ENABLED", True), \
+                patch.object(sp, "sdk_key", return_value="synthetic-test-key"), \
+                patch.object(sp, "transport") as transport, \
+                self.assertLogs(sp.logger, level="WARNING") as logs:
+            transport.request.return_value = response
+            with self.assertRaises(sp.ProviderError):
+                sp.provider_request("POST", "/api/public/v1/payments", {
+                    "countryCode": "BJ", "operatorId": "mtn_bj",
+                    "customerPhone": "+2290100000000", "otp": "123456",
+                }, "synthetic-request")
+        output = " ".join(logs.output)
+        for allowed in ("country=BJ", "operator=mtn_bj", "http_status=400", "phone_validation"):
+            self.assertIn(allowed, output)
+        for private in ("+2290100000000", "private-value", "synthetic-test-key", "123456", "synthetic-request"):
+            self.assertNotIn(private, output)
+
     def test_safe_http_error_categories(self):
         for status, code in [(400, "provider_validation"), (422, "provider_validation"),
                              (401, "provider_authentication"), (403, "provider_authentication"),
@@ -28,7 +59,7 @@ class PaymentTransportTests(unittest.TestCase):
 
 class ExplicitRetryTests(unittest.TestCase):
     def payment(self, attempts=3, **overrides):
-        payment = dict(id="synthetic-request", user_id="synthetic-user", amount=3000,
+        payment = dict(id="synthetic-request", client_request_id="synthetic-client-request", user_id="synthetic-user", amount=3000,
                        country_code="BJ", currency="XOF", operator="mtn_bj",
                        payer_phone="+2290100000000", reference=None, status="unknown",
                        credited_at=None, checked_at=None, locked_until=None,

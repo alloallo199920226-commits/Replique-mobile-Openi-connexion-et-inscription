@@ -15,11 +15,23 @@ The SDK contract states that repeating the same `Idempotency-Key` returns the al
 
 **How to apply:** Keep explicit customer recovery distinct from passive status checks, and never treat transport uncertainty as proof that a payment failed or a prompt was delivered. Do not assume idempotency is shared across different SDK keys.
 
+Deliberate new payments must be separate even when amount, payer and operator are identical. This is different from resending one attempt after a network error.
+
+**Why:** The owner explicitly said “les demandes doivent rester séparer” and expects a new initiation for each new payment attempt. Matching an old unresolved tuple had incorrectly blocked later Benin checkouts.
+
+**How to apply:** Scope deduplication and reload recovery to the submitted attempt identifier, not the payment details. Offer an explicit new-payment action, warn that earlier payments may still complete, retain their history, and keep double-click/network retries idempotent. A separate initiation does not prove handset-prompt delivery.
+
 The owner deleted the previous SDK key and explicitly requested that checkout work with the current key rather than asking for the deleted key again.
 
 **Why:** The owner said “J'ai déjà suprimer l'ancienne clés” and then required the correction, references and prompt initiation for Benin.
 
 **How to apply:** A key handover must require explicit customer consent warning of a possible new charge, retain the original request identity and an audit trail, and never occur from a page load or passive poll. A local request reference is not a provider reference or proof of prompt delivery.
+
+Keep recovery consent visible in the checkout page rather than depending on a native browser confirmation window.
+
+**Why:** The owner repeatedly reported missing Benin prompts after recovery was published, while production evidence showed checkout creation resuming an old request and no fresh retry POST. A waiting spinner obscured the fact that sending still required an action; browser-dialog failure was not established.
+
+**How to apply:** Make the sending action and its authorization warning explicit. An unsent request awaiting consent is not an actively processing payment and must not be presented as one.
 
 The supplied guide describes snake_case transaction fields, but the live authenticated detail endpoint has also returned camelCase fields.
 
@@ -27,7 +39,7 @@ The supplied guide describes snake_case transaction fields, but the live authent
 
 **How to apply:** When evolving transaction validation or diagnostics, account for both documented and observed spellings. Never expose the raw provider response or customer information in client messages or logs.
 
-The owner reports that another API key on the same SonaraPay account successfully triggers payments on another website.
+The owner reports that another API key on the same SonaraPay account successfully triggers payments on another website. They also report that Togo and other countries work here while Benin works on their other websites.
 
 **Why:** This contradicts assuming a general merchant-account outage solely from this integration's failures.
 
@@ -49,4 +61,4 @@ A newly selected recharge amount must show the operator and payer-phone form, no
 
 **Why:** The owner reported being sent straight to “Résultat en cours de confirmation” after choosing 3,000 FCFA because a prior unresolved request shared that amount.
 
-**How to apply:** Resume only a previously submitted checkout matching amount, operator and payer phone. Keep lost-response recovery and server-side deduplication; never cancel or mark an uncertain transaction failed just to reopen the form.
+**How to apply:** Resume only the exact previously submitted attempt identifier with matching amount, operator and payer phone. A newly chosen recharge is a separate checkout. Keep lost-response recovery and server-side idempotency for that attempt; never cancel or mark an uncertain transaction failed just to reopen the form.

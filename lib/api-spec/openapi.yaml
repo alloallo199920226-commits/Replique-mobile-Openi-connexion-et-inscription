@@ -876,6 +876,7 @@ components:
       required: [id, amount, operator, payer_phone, status, created_at]
       properties:
         id: { type: string }
+        client_request_id: { type: string, format: uuid }
         amount: { type: integer }
         operator: { type: string }
         payer_phone: { type: string }

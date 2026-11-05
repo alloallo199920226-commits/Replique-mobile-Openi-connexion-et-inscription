@@ -1,5 +1,6 @@
 """SonaraPay Direct v1, server-only transport and verified, once-only credits."""
 import os
+import logging
 import re
 import threading
 import time
@@ -16,6 +17,7 @@ from .accounting import approve_deposit, audit
 api = Blueprint("payments", __name__)
 STATES = {"pending", "processing", "settling", "otp_required", "successful", "failed", "unknown", "review"}
 transport = requests
+logger = logging.getLogger(__name__)
 # IDs verified against the supplied SDK guide and the public /api/countries.
 # Countries remain limited to those supported by existing account registration.
 COUNTRY_OPERATORS = {
@@ -36,12 +38,30 @@ def configured():
 
 
 def public_payment(payment):
-    return {k: payment[k] for k in ("id", "amount", "operator", "payer_phone", "reference", "status", "ussd", "error_code", "created_at", "credited_at", "country_code", "currency")}
+    return {k: payment[k] for k in ("id", "client_request_id", "amount", "operator", "payer_phone", "reference", "status", "ussd", "error_code", "created_at", "credited_at", "country_code", "currency")}
 
 
 class ProviderError(Exception):
     def __init__(self, code):
         self.code = code
+
+
+def provider_failure_category(payload):
+    """Only allowlisted categories may reach diagnostics; never provider text."""
+    if not isinstance(payload, dict):
+        return "unspecified"
+    text = " ".join(str(payload.get(k, "")) for k in ("error", "message", "code", "errorCode")).lower()
+    for category, terms in (
+        ("phone_validation", ("phone", "msisdn", "numéro", "numero")),
+        ("operator_rejection", ("operator", "opérateur", "operateur")),
+        ("country_rejection", ("country", "pays")),
+        ("access_restriction", ("permission", "autoris", "désactiv", "desactiv")),
+        ("balance_rejection", ("balance", "solde")),
+        ("amount_validation", ("minimum", "maximum", "montant", "amount")),
+    ):
+        if any(term in text for term in terms):
+            return category
+    return "unspecified"
 
 
 def provider_request(method, path, body=None, payment_id=None):
@@ -63,6 +83,17 @@ def provider_request(method, path, body=None, payment_id=None):
         payload = response.json()
     except ValueError:
         raise ProviderError("gateway_non_json")
+    if not response.ok or isinstance(payload, dict) and payload.get("success") is False:
+        # Safe, country/operator-scoped evidence for real customer attempts.
+        # No phone, order reference, key, OTP, raw payload or error prose.
+        operator = body.get("operatorId") if isinstance(body, dict) else None
+        country = body.get("countryCode") if isinstance(body, dict) else None
+        known = {(c, op) for c, _, choices in COUNTRY_OPERATORS.values() for op, _ in choices}
+        if (country, operator) not in known:
+            country, operator = "unknown", "unknown"
+        logger.warning("payment_provider_rejection action=%s http_status=%s country=%s operator=%s category=%s",
+                       "create" if method == "POST" else "verify", response.status_code,
+                       country, operator, provider_failure_category(payload))
     if response.status_code in (401, 403):
         raise ProviderError("provider_authentication")
     if response.status_code == 429:
@@ -253,18 +284,14 @@ def create_payment():
                     "Identifiant de demande déjà utilisé avec d’autres données.", 409)
             payment_id = existing["id"]
         else:
-            # Resume an unfinished identical request instead of charging twice.
-            existing = row(conn, """SELECT * FROM op_payment_requests WHERE user_id=%s AND amount=%s AND operator=%s AND payer_phone=%s
-                AND status NOT IN ('successful','failed') ORDER BY created_at DESC LIMIT 1""", (user["id"], amount, operator, phone))
-            if existing:
-                payment_id = existing["id"]
-            else:
-                require(amount >= MIN_DEPOSIT, f"Le dépôt minimum est de {MIN_DEPOSIT:,} FCFA.".replace(",", " "))
-                n = row(conn, "SELECT count(*) AS n FROM op_payment_requests WHERE user_id=%s AND created_at>now()-interval '1 hour'", (user["id"],))["n"]
-                require(n < 10, "Maximum dix nouvelles demandes par heure.", 429)
-                payment_id = uid()
-                conn.execute("""INSERT INTO op_payment_requests(id,user_id,client_request_id,amount,operator,payer_phone,key_fingerprint,country_code,currency)
-                    VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)""", (payment_id, user["id"], client_id, amount, operator, phone, digest(sdk_key()), country, currency))
+            # Only an attempt UUID defines idempotency, not a matching payload.
+            # A deliberately new payment must remain separate from old ones.
+            require(amount >= MIN_DEPOSIT, f"Le dépôt minimum est de {MIN_DEPOSIT:,} FCFA.".replace(",", " "))
+            n = row(conn, "SELECT count(*) AS n FROM op_payment_requests WHERE user_id=%s AND created_at>now()-interval '1 hour'", (user["id"],))["n"]
+            require(n < 10, "Maximum dix nouvelles demandes par heure.", 429)
+            payment_id = uid()
+            conn.execute("""INSERT INTO op_payment_requests(id,user_id,client_request_id,amount,operator,payer_phone,key_fingerprint,country_code,currency)
+                VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)""", (payment_id, user["id"], client_id, amount, operator, phone, digest(sdk_key()), country, currency))
     return jsonify(process_payment(payment_id)), 201
 
 

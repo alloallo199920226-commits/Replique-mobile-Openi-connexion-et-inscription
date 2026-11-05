@@ -590,6 +590,7 @@ export const GetSonaraOperatorsResponse = zod.array(GetSonaraOperatorsResponseIt
 
 export const GetPaymentRequestsResponseItem = zod.object({
   "id": zod.string(),
+  "client_request_id": zod.string().uuid().optional(),
   "amount": zod.number().int(),
   "operator": zod.string(),
   "payer_phone": zod.string(),
@@ -619,6 +620,7 @@ export const CreatePaymentRequestBody = zod.object({
 
 export const CreatePaymentRequestResponse = zod.object({
   "id": zod.string(),
+  "client_request_id": zod.string().uuid().optional(),
   "amount": zod.number().int(),
   "operator": zod.string(),
   "payer_phone": zod.string(),
@@ -639,6 +641,7 @@ export const GetPaymentRequestParams = zod.object({
 
 export const GetPaymentRequestResponse = zod.object({
   "id": zod.string(),
+  "client_request_id": zod.string().uuid().optional(),
   "amount": zod.number().int(),
   "operator": zod.string(),
   "payer_phone": zod.string(),
@@ -668,6 +671,7 @@ export const RetryPaymentRequestBody = zod.object({
 
 export const RetryPaymentRequestResponse = zod.object({
   "id": zod.string(),
+  "client_request_id": zod.string().uuid().optional(),
   "amount": zod.number().int(),
   "operator": zod.string(),
   "payer_phone": zod.string(),

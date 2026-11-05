@@ -222,6 +222,7 @@ export interface SonaraOperator {
 
 export interface PaymentRequest {
   id: string;
+  client_request_id?: string;
   amount: number;
   operator: string;
   payer_phone: string;

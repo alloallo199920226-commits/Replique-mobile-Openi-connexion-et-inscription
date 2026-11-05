@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
-import { errMsg, fcfa } from '../lib/api';
+import { errMsg, fcfa, uuid } from '../lib/api';
 import { useAccount, useConfig } from '../lib/session';
 import { writeDraft } from '../lib/idem';
 import { useCheckIn, useGetAttendance, getGetAttendanceQueryKey } from '@workspace/api-client-react';
@@ -21,7 +21,7 @@ export function Recharge() {
     if (!valid) return;
     setDErr('');
     try {
-      writeDraft(acct.id, { amount: n, created_at: Date.now() });
+      writeDraft(acct.id, { amount: n, created_at: Date.now(), direct_request_id: uuid() });
     } catch (e) {
       setDErr((e as Error).message);
       return;

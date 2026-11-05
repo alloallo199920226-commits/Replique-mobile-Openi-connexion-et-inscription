@@ -10,14 +10,14 @@ import {
 import '../styles/payment.css';
 import { useTitle } from '../lib/ui';
 import { useAccount } from '../lib/session';
-import { clearDraft, clearIdem, idemId, loadDraft, refreshAll, writeDraft } from '../lib/idem';
+import { clearDraft, loadDraft, refreshAll, writeDraft } from '../lib/idem';
+import { uuid } from '../lib/api';
 import { dialCode } from '../lib/channels';
 import { DirectPaymentShell, PaymentOperators, PaymentProvider } from '../components/DirectPaymentShell';
 import { usePayLang, type PayLang } from '../lib/payI18n';
 import { paymentReference } from '../lib/paymentReference';
 import { findSubmittedPayment } from '../lib/directPaymentResume';
 
-const KIND = 'sonara';
 const POLL_MS = 5000; const POLL_MAX = 180_000;
 const OPEN = ['pending', 'processing', 'settling', 'unknown', 'otp_required'];
 const POLLING = ['pending', 'processing', 'settling', 'unknown'];
@@ -39,16 +39,18 @@ const D = {
   fr: {
     title: 'Paiement direct', sub: 'Paiement Mobile Money direct', amount: 'Montant du paiement', pick: 'Choisissez votre opérateur Mobile Money',
     group: 'Opérateur de paiement', phone: 'Numéro Mobile Money qui paiera', phonePh: 'Votre numéro', phoneBad: 'Saisissez un numéro valide', noOp: 'Choisissez un opérateur.',
-    pay: 'Payer maintenant', paying: 'Envoi…', explicit: 'Le paiement ne démarre que lorsque vous appuyez sur le bouton. Vous validerez ensuite sur votre téléphone.',
+    pay: 'Payer maintenant', paying: 'Envoi…', explicit: 'Ce paiement est indépendant des précédents et démarre uniquement après votre clic. N’en créez pas un nouveau si vous avez déjà été prélevé. Vous validerez ensuite sur votre téléphone.',
+    newPayment: 'Nouveau paiement séparé', newPaymentWarning: 'La demande précédente reste dans votre historique et peut encore aboutir. Un nouveau paiement peut entraîner un autre prélèvement. Continuez uniquement si vous souhaitez vraiment créer une demande indépendante.', newPaymentConfirm: 'Créer un paiement séparé', cancelNew: 'Annuler',
     loadingOps: 'Chargement des opérateurs…', opsDown: 'Opérateurs indisponibles.', retry: 'Réessayer', manual: 'Payer manuellement à la place', direct: 'Paiement direct',
     missing: 'Montant introuvable ou brouillon expiré (20 minutes).', back: 'Retour à Recharger', storage: "Le stockage de session est indisponible. L'opération est bloquée pour éviter les doublons. Autorisez le stockage puis réessayez.",
-    st_pending: 'En attente de votre validation', st_processing: 'Paiement en cours de traitement', st_settling: 'Confirmation du paiement en cours', st_unknown: 'Résultat en cours de confirmation', st_otp_required: 'Code de confirmation requis',
+    st_pending: 'En attente de votre validation', st_processing: 'Paiement en cours de traitement', st_settling: 'Confirmation du paiement en cours', st_unknown: 'Envoi non confirmé', st_otp_required: 'Code de confirmation requis',
     st_review: 'En cours de vérification', st_failed: 'Paiement échoué', st_ok: 'Paiement crédité', st_verify: 'Paiement reçu, crédit en cours de vérification',
     ref: 'Réf.', ussd: 'Code à composer', waitHint: 'Confirmez sur votre téléphone. Cette page se met à jour toute seule.', timeout: 'La vérification automatique est arrêtée. Vérifiez à nouveau quand vous voulez.',
     check: 'Vérifier maintenant', checking: 'Vérification…', otpLabel: 'Code OTP reçu (pas votre code PIN)', otpSend: 'Envoyer le code', otpNote: 'Ne saisissez jamais votre code PIN ici.',
     safeRetry: 'Relancer la demande', safeNote: 'Aucune référence du prestataire reçue. L’envoi du prompt n’est pas confirmé. La relance conserve le même identifiant de demande.',
-    requestRef: 'Référence de demande :', rotationTitle: 'Relance à confirmer', rotationRetry: 'Relancer avec la configuration actuelle',
-    rotationConfirm: 'La configuration de paiement a changé. Cette relance peut déclencher un nouveau prélèvement. Ne confirmez pas si vous avez déjà été prélevé pour cette demande. Voulez-vous continuer ?',
+    requestRef: 'Référence de demande :', rotationTitle: 'Confirmez l’envoi de la demande', rotationRetry: 'Confirmer et envoyer la demande',
+    rotationConfirm: 'En confirmant ci-dessous, vous autorisez l’envoi de cette demande avec la configuration actuelle. Cela peut déclencher un nouveau prélèvement. Ne confirmez pas si vous avez déjà été prélevé pour cette demande.',
+    rotationCancel: 'Ne pas relancer — retour à la recharge',
     uncertain: 'La réponse du serveur a été perdue. Votre demande peut exister : vérifiez-la de façon sûre (même demande, aucun doublon).', verifySame: 'Vérifier la même demande',
     reviewMsg: "Votre paiement est en vérification. Contactez le service client ; aucune nouvelle charge ne sera faite.", support: 'Contacter le service client',
     failedMsg: "Le paiement n'a pas abouti. Vous pouvez en lancer un nouveau.", again: 'Nouveau paiement', okMsg: 'Votre solde a été crédité.', history: 'Voir l\'historique', home: 'Retour à Recharger',
@@ -59,16 +61,18 @@ const D = {
   en: {
     title: 'Direct payment', sub: 'Direct Mobile Money payment', amount: 'Payment amount', pick: 'Choose your Mobile Money operator',
     group: 'Payment operator', phone: 'Mobile Money number that will pay', phonePh: 'Your number', phoneBad: 'Enter a valid number', noOp: 'Choose an operator.',
-    pay: 'Pay now', paying: 'Sending…', explicit: 'Nothing starts until you press the button. You then approve on your phone.',
+    pay: 'Pay now', paying: 'Sending…', explicit: 'This payment is independent of earlier requests and starts only after your click. Do not create another if you have already been charged. You will then approve on your phone.',
+    newPayment: 'New separate payment', newPaymentWarning: 'The previous request remains in your history and may still complete. A new payment may result in another charge. Continue only if you really want an independent request.', newPaymentConfirm: 'Create a separate payment', cancelNew: 'Cancel',
     loadingOps: 'Loading operators…', opsDown: 'Operators unavailable.', retry: 'Retry', manual: 'Pay manually instead', direct: 'Direct payment',
     missing: 'Amount not found or draft expired (20 minutes).', back: 'Back to Top up', storage: 'Session storage is unavailable. The operation is blocked to prevent duplicates. Allow storage, then retry.',
-    st_pending: 'Waiting for your approval', st_processing: 'Payment is being processed', st_settling: 'Confirming payment', st_unknown: 'Result being confirmed', st_otp_required: 'Confirmation code required',
+    st_pending: 'Waiting for your approval', st_processing: 'Payment is being processed', st_settling: 'Confirming payment', st_unknown: 'Submission not confirmed', st_otp_required: 'Confirmation code required',
     st_review: 'Under review', st_failed: 'Payment failed', st_ok: 'Payment credited', st_verify: 'Payment received, credit being verified',
     ref: 'Ref.', ussd: 'Code to dial', waitHint: 'Approve on your phone. This page updates by itself.', timeout: 'Automatic checking has stopped. Check again whenever you like.',
     check: 'Check now', checking: 'Checking…', otpLabel: 'OTP you received (not your PIN)', otpSend: 'Send code', otpNote: 'Never enter your PIN here.',
     safeRetry: 'Retry this request', safeNote: 'No provider reference received. Prompt delivery is unconfirmed. Retrying keeps the same request identifier.',
-    requestRef: 'Request reference:', rotationTitle: 'Retry confirmation required', rotationRetry: 'Retry with the current configuration',
-    rotationConfirm: 'The payment configuration has changed. This retry may trigger a new charge. Do not confirm if you have already been charged for this request. Do you want to continue?',
+    requestRef: 'Request reference:', rotationTitle: 'Confirm sending the request', rotationRetry: 'Confirm and send the request',
+    rotationConfirm: 'By confirming below, you authorize sending this request with the current configuration. This may trigger a new charge. Do not confirm if you have already been charged for this request.',
+    rotationCancel: 'Do not retry — return to recharge',
     uncertain: 'The server reply was lost. Your request may exist: verify it safely (same request, no duplicate).', verifySame: 'Verify the same request',
     reviewMsg: 'Your payment is under review. Contact support; no new charge will be made.', support: 'Contact support',
     failedMsg: 'The payment did not go through. You can start a new one.', again: 'New payment', okMsg: 'Your balance has been credited.', history: 'View history', home: 'Back to Top up',
@@ -78,7 +82,6 @@ const D = {
   },
 } satisfies Record<PayLang, Record<string, string>>;
 
-const sigOf = (p: { amount: number; operator: string; payer_phone: string }) => JSON.stringify({ amount: p.amount, operator: p.operator, payer_phone: p.payer_phone });
 const isOk = (r?: PaymentRequest | null) => !!r && r.status === 'successful' && !!r.credited_at;
 
 export function DirectPay() {
@@ -86,6 +89,8 @@ export function DirectPay() {
   const [, navigate] = useLocation();
   const a = useAccount(); const qc = useQueryClient();
   const loaded = useMemo(() => loadDraft(a.id), [a.id]); const draft = loaded.draft;
+  const [clientRequestId, setClientRequestId] = useState(() => draft?.direct_request_id || uuid());
+  const [confirmNewPayment, setConfirmNewPayment] = useState(false);
   const opsQ = useGetSonaraOperators({ query: { queryKey: getGetSonaraOperatorsQueryKey(), staleTime: 30_000 } });
   const countries = useGetCountries();
   const listQ = useGetPaymentRequests({ query: { queryKey: getGetPaymentRequestsQueryKey(), refetchOnMount: 'always' } });
@@ -104,9 +109,9 @@ export function DirectPay() {
   // Choosing an amount alone must keep the operator/phone form visible.
   useEffect(() => {
     if (tracked || !draft || !listQ.data) return;
-    const m = findSubmittedPayment(draft, listQ.data);
+    const m = findSubmittedPayment(draft?.direct_request_id === clientRequestId ? draft : null, listQ.data);
     if (m) { setTracked(m.id); setSel(m.operator); setPhone(m.payer_phone.replace(prefix, '')); setUncertain(null); }
-  }, [listQ.data, tracked, draft, prefix]);
+  }, [listQ.data, tracked, draft, prefix, clientRequestId]);
 
   const one = useGetPaymentRequest(tracked ?? '', { query: {
     enabled: !!tracked, queryKey: getGetPaymentRequestQueryKey(tracked ?? ''),
@@ -124,12 +129,8 @@ export function DirectPay() {
   // Known success: clear exact draft + idem once, refresh account/history.
   useEffect(() => {
     if (!req || !isOk(req) || done.current === req.id) return;
-    done.current = req.id; clearIdem(a.id, KIND, sigOf(req)); clearDraft(a.id); refreshAll(qc);
+    done.current = req.id; clearDraft(a.id); refreshAll(qc);
   }, [req, a.id, qc]);
-
-  useEffect(() => {
-    if (req?.status === 'failed') clearIdem(a.id, KIND, sigOf(req));
-  }, [req, a.id]);
 
   // Start once per final result, not on every query refresh or language change.
   // Retrying or leaving the page cancels the redirect.
@@ -148,8 +149,8 @@ export function DirectPay() {
     if (busy.current) return; busy.current = true; setErr('');
     let client_request_id: string;
     try {
-      client_request_id = idemId(a.id, KIND, sigOf(body));
-      if (draft) writeDraft(a.id, { ...draft, payer_phone: body.payer_phone, direct_operator: body.operator });
+      client_request_id = clientRequestId;
+      if (draft) writeDraft(a.id, { ...draft, direct_request_id: clientRequestId, payer_phone: body.payer_phone, direct_operator: body.operator });
     } catch (e) { busy.current = false; return setErr(storageMsg(e)); }
     create.mutate({ data: { ...body, client_request_id } }, {
       onSuccess: (r) => { busy.current = false; setUncertain(null); qc.setQueryData(getGetPaymentRequestQueryKey(r.id), r); setTracked(r.id); listQ.refetch(); },
@@ -167,7 +168,6 @@ export function DirectPay() {
   const doRetry = (withOtp: boolean) => {
     if (!req || busy.current) return;
     const rotation = !withOtp && !req.reference && req.error_code === 'integration_key_changed';
-    if (rotation && !window.confirm(t.rotationConfirm)) return;
     busy.current = true; setErr('');
     const data = withOtp ? { otp: otp.trim() } : rotation ? { confirm_key_rotation: true } : {}; setOtp('');
     retry.mutate({ id: req.id, data }, {
@@ -175,7 +175,14 @@ export function DirectPay() {
       onError: () => { busy.current = false; setErr(t.err); },
     });
   };
-  const again = () => { if (req) clearIdem(a.id, KIND, sigOf(req)); setTracked(null); setErr(''); setOtp(''); };
+  const again = () => {
+    if (!draft || busy.current) return;
+    const nextId = uuid();
+    try { writeDraft(a.id, { amount: draft.amount, created_at: Date.now(), direct_request_id: nextId }); }
+    catch (e) { setErr(storageMsg(e)); return; }
+    setClientRequestId(nextId); setConfirmNewPayment(false); setTracked(null);
+    setUncertain(null); setErr(''); setOtp('');
+  };
 
   if (!draft) return <DirectPaymentShell><div role="alert"><p>{loaded.error ? t.storage : t.missing}</p>
     <Link className="sp-return-link" href="/recharge"><ArrowLeft aria-hidden="true" />{t.back}</Link></div></DirectPaymentShell>;
@@ -211,6 +218,7 @@ export function DirectPay() {
     {head}
     {req && stKey && <div className={`sp-status-panel ${failed ? 'sp-status-failure' : 'sp-status-processing'}`} role="status" data-testid="status-direct">
       {failed ? <div className="sp-failure-icon" aria-hidden="true"><X /></div> :
+        unknownNoRef ? <div className="sp-confirm-icon" aria-hidden="true"><Smartphone /></div> :
         <div className="sp-ring" aria-hidden="true"><span /></div>}
       <div className={failed ? 'sp-failure-copy' : 'sp-status-copy'}>
         <h2>{rotationRequired ? t.rotationTitle : t[stKey] ?? t.st_unknown}</h2>
@@ -225,7 +233,9 @@ export function DirectPay() {
       {unknownNoRef && <>
         {initiationIssue(req?.error_code, lang) && <p className="sp-notice" role="alert" data-testid="status-initiation-issue">{initiationIssue(req?.error_code, lang)}</p>}
         <p className="sp-notice">{t.safeNote}</p>
-        <button type="button" className="sp-primary" data-testid="button-retry-direct" disabled={retry.isPending} onClick={() => doRetry(false)}>{retry.isPending ? t.paying : rotationRequired ? t.rotationRetry : t.safeRetry}</button>
+        {rotationRequired && <p className="sp-notice" id="rotation-consent" data-testid="text-rotation-consent">{t.rotationConfirm}</p>}
+        <button type="button" className="sp-primary" data-testid="button-retry-direct" aria-describedby={rotationRequired ? 'rotation-consent' : undefined} disabled={retry.isPending} onClick={() => doRetry(false)}>{retry.isPending ? t.paying : rotationRequired ? t.rotationRetry : t.safeRetry}</button>
+        {rotationRequired && !retry.isPending && <Link className="sp-return-link" href="/recharge" data-testid="link-cancel-rotation">{t.rotationCancel}</Link>}
         <Link className="sp-manual-link" href="/support">{lang === 'fr' ? 'Contacter le service client' : 'Contact support'}</Link>
       </>}
       {otpReq && <form onSubmit={(e) => { e.preventDefault(); if (otp.trim()) doRetry(true); }} autoComplete="off">
@@ -237,6 +247,14 @@ export function DirectPay() {
       {req.status === 'review' && <><p className="sp-notice">{t.reviewMsg}</p><Link className="sp-primary" href="/support">{t.support}</Link></>}
       {failed && <p className="sp-failure-message">{t.failedMsg}</p>}
       {failed && <p className="sp-notice">{t.redirect}</p>}
+      {!failed && !isOk(req) && !retry.isPending && !create.isPending && <>
+        {!confirmNewPayment ? <button type="button" className="sp-primary" data-testid="button-new-payment" onClick={() => setConfirmNewPayment(true)}>{t.newPayment}</button> :
+          <div className="sp-notice" role="group" aria-label={t.newPayment}>
+            <p id="new-payment-warning">{t.newPaymentWarning}</p>
+            <button type="button" className="sp-primary" data-testid="button-confirm-new-payment" aria-describedby="new-payment-warning" onClick={again}>{t.newPaymentConfirm}</button>
+            <button type="button" className="sp-return-link" data-testid="button-cancel-new-payment" onClick={() => setConfirmNewPayment(false)}>{t.cancelNew}</button>
+          </div>}
+      </>}
     </div>}
     {failed && <button type="button" className="sp-primary sp-again" onClick={again}><span>{t.again}</span><span className="sp-round-arrow"><ArrowRight aria-hidden="true" /></span></button>}
     {tracked && !req && one.isError && <p className="sp-validation" role="alert">{t.loadErr} <button type="button" onClick={() => one.refetch()}>{t.retry}</button></p>}
