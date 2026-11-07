@@ -1,15 +1,26 @@
 from . import test_platform as fixtures
-from backend.config import SITE_CONTACTS
+from backend.config import SITE_CONTACTS, LEGACY_SITE_CONTACTS
+from backend.db import transaction, uid
+from psycopg.types.json import Jsonb
 
 
 class SiteContactsTests(fixtures.PlatformTestCase):
     def test_public_contacts_without_login(self):
         config = self.req("GET", "/config").json
         self.assertEqual(config["site"], SITE_CONTACTS)
-        self.assertEqual(config["site"]["support_url"], "https://t.me/Oepniworld")
+        self.assertEqual(config["site"]["support_url"], "https://t.me/Atlhonworld")
         self.assertEqual(config["site"]["whatsapp_url"],
-                         "https://whatsapp.com/channel/0029Vb9NP8L3gvWjCvsAkK1o")
-        self.assertEqual(config["site"]["telegram_group_url"], "https://t.me/+XOacpQ_6H0c1OGQ0")
+                         "https://whatsapp.com/channel/0029VbE5JWx2P59bOUNizy14")
+        self.assertEqual(config["site"]["telegram_group_url"], "https://t.me/+7UaoPOhEzNRhYTVk")
+
+    def test_saved_legacy_contacts_are_updated_without_losing_other_settings(self):
+        with transaction() as conn:
+            conn.execute("INSERT INTO op_resources(id,kind,data,active) VALUES(%s,'settings',%s,true)",
+                         (uid(), Jsonb({**LEGACY_SITE_CONTACTS, "about_text": "Texte conservé"})))
+        site = self.req("GET", "/config").json["site"]
+        for field, expected in SITE_CONTACTS.items():
+            self.assertEqual(site[field], expected)
+        self.assertEqual(site["about_text"], "Texte conservé")
 
     def test_admin_can_override_contacts_without_losing_unrelated_settings(self):
         admin = self.admin()

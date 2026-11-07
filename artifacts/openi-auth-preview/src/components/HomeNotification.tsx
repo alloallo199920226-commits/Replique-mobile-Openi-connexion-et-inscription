@@ -26,7 +26,7 @@ export default function HomeNotification({ onClose }: { onClose: () => void }) {
   const { data: cfg } = useConfig();
   const site = (cfg?.site || {}) as Record<string, unknown>;
   const wa = https(site.whatsapp_url);
-  const tg = https(site.telegram_channel_url) || https(site.telegram_group_url);
+  const tg = https(site.telegram_group_url) || https(site.telegram_channel_url);
   const ann = useGetAnnouncements();
   const list = (ann.data || []).map((x) => ({ id: String(x.id), title: String(x.data?.title ?? '').trim(), body: String(x.data?.body ?? '').trim() })).filter((x) => x.title || x.body);
   return (

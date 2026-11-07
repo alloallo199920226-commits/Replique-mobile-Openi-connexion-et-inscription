@@ -14,6 +14,11 @@ ATTENDANCE_BONUS = 200
 MIN_DEPOSIT = 300
 MAX_DEPOSIT = 500_000_000
 SITE_CONTACTS = {
+    "whatsapp_url": "https://whatsapp.com/channel/0029VbE5JWx2P59bOUNizy14",
+    "telegram_group_url": "https://t.me/+7UaoPOhEzNRhYTVk",
+    "support_url": "https://t.me/Atlhonworld",
+}
+LEGACY_SITE_CONTACTS = {
     "whatsapp_url": "https://whatsapp.com/channel/0029Vb9NP8L3gvWjCvsAkK1o",
     "telegram_group_url": "https://t.me/+XOacpQ_6H0c1OGQ0",
     "support_url": "https://t.me/Oepniworld",
