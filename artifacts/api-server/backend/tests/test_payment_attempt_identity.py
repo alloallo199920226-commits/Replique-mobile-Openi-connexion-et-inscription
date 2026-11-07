@@ -75,10 +75,10 @@ class PaymentAttemptIdentityTests(unittest.TestCase):
         self.assertEqual(limited.status_code, 429)
         self.assertEqual(self.inserts, [])
 
-    def test_current_minimum_300_is_accepted_without_live_provider(self):
-        accepted = self.client.post("/api/sonarapay/payments", json={**self.body, "amount": 300})
+    def test_current_minimum_3000_is_accepted_without_live_provider(self):
+        accepted = self.client.post("/api/sonarapay/payments", json={**self.body, "amount": 3000})
         self.assertEqual(accepted.status_code, 201)
-        self.assertEqual(self.inserts[0][3], 300)
+        self.assertEqual(self.inserts[0][3], 3000)
         sp.process_payment.assert_called_once_with(accepted.json["id"])
 
     def test_togo_new_attempts_are_also_distinct(self):

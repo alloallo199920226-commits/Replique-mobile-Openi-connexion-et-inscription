@@ -54,7 +54,7 @@ class SecurityAuditTests(fixtures.PlatformTestCase):
     def test_manual_request_limit_preserves_idempotent_recovery(self):
         account = self.register()
         channel = self.channel_fixture()
-        body = {"amount": 300, "payer_phone": account["phone"],
+        body = {"amount": 3000, "payer_phone": account["phone"],
                 "channel_id": channel, "client_request_id": uid()}
         created = self.req("POST", "/manual-deposits", body)
         self.assertEqual(created.status_code, 200, created.json)

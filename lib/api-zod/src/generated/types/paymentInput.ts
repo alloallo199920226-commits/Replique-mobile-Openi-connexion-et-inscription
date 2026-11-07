@@ -9,7 +9,7 @@
 export interface PaymentInput {
   client_request_id: string;
   /**
-     * @minimum 500
+     * @minimum 3000
      * @maximum 500000000
      */
   amount: number;

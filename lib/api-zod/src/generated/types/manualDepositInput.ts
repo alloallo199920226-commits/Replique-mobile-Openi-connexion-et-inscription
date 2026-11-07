@@ -9,7 +9,7 @@
 export interface ManualDepositInput {
   client_request_id: string;
   /**
-     * @minimum 300
+     * @minimum 3000
      * @maximum 500000000
      */
   amount: number;

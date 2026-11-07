@@ -5,7 +5,7 @@ import { ManualDepositList } from '../components/ManualDeposits';
 import { ErrorBox, photo, useTitle } from '../lib/ui';
 import './recharge.css';
 
-const PRESETS = [300, 3000, 6000, 15000, 40000, 100000];
+const PRESETS = [3000, 6000, 15000, 40000, 100000];
 
 type Props = {
   amount: string;
@@ -96,7 +96,7 @@ export default function AthlonRecharge({
       <section className="atrc-presets" aria-labelledby="atrc-presets-title">
         <h2 id="atrc-presets-title"><span className="atrc-zap"><Zap size={17} fill="currentColor" /></span>Sélection rapide du montant</h2>
         <div className="atrc-preset-grid">
-          {PRESETS.map((preset) => {
+          {PRESETS.filter((preset) => preset >= min && preset <= max).map((preset) => {
             const active = chosen === preset;
             return <button
               key={preset}

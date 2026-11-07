@@ -156,7 +156,7 @@ export const GetManualDepositsResponseItem = zod.object({
 export const GetManualDepositsResponse = zod.array(GetManualDepositsResponseItem)
 
 
-export const createManualDepositBodyAmountMin = 300;
+export const createManualDepositBodyAmountMin = 3000;
 export const createManualDepositBodyAmountMax = 500000000;
 
 export const createManualDepositBodyReceiptReferenceMin = 3;
@@ -632,7 +632,7 @@ export const GetPaymentRequestsResponseItem = zod.object({
 export const GetPaymentRequestsResponse = zod.array(GetPaymentRequestsResponseItem)
 
 
-export const createPaymentRequestBodyAmountMin = 500;
+export const createPaymentRequestBodyAmountMin = 3000;
 export const createPaymentRequestBodyAmountMax = 500000000;
 
 

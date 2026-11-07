@@ -42,7 +42,7 @@ class UserMaintenanceTests(fixtures.PlatformTestCase):
         self.assertEqual(self.req("POST", "/withdrawals", withdrawal).status_code, 200)
         channel = self.channel_fixture()
         self.assertEqual(self.req("POST", "/manual-deposits", {
-            "amount": 300, "channel_id": channel, "payer_phone": account["phone"],
+            "amount": 3000, "channel_id": channel, "payer_phone": account["phone"],
             "client_request_id": uid()}).status_code, 200)
         admin = self.admin()
         body = self.payload(admin)
@@ -107,7 +107,7 @@ class UserMaintenanceTests(fixtures.PlatformTestCase):
         product = self.product_fixture(price=500)
         gift_id = uid()
         with transaction() as conn:
-            approve_deposit(conn, account["id"], 300, "ISOLATED-RESET-DEPOSIT", "manual", admin="isolated-test")
+            approve_deposit(conn, account["id"], 3000, "ISOLATED-RESET-DEPOSIT", "manual", admin="isolated-test")
             conn.execute("""INSERT INTO op_resources(id,kind,data) VALUES(%s,'gifts',%s)""",
                          (gift_id, Jsonb({"code": "ISOLATED-GIFT", "limit": 1})))
             ledger(conn, account["id"], "gift", 100, f"gift:{gift_id}:{account['id']}",

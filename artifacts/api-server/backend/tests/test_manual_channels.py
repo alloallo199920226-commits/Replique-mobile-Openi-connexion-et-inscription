@@ -12,7 +12,7 @@ class ManualChannelsTests(fixtures.PlatformTestCase):
         channel_id = self.channel_fixture("+229")
         before = self.req("GET", "/me").json["balance"]
         payer = "+2290199988877"
-        body = {"client_request_id": uid(), "channel_id": channel_id, "amount": 300,
+        body = {"client_request_id": uid(), "channel_id": channel_id, "amount": 3000,
                 "payer_phone": payer}
         created = self.req("POST", "/manual-deposits", body)
         self.assertEqual(created.status_code, 200, created.json)
@@ -23,7 +23,7 @@ class ManualChannelsTests(fixtures.PlatformTestCase):
                             for r in repeated), [r.json for r in repeated])
         self.assertEqual(len(self.req("GET", "/manual-deposits").json), 1)
         self.assertEqual(self.req("GET", "/me").json["balance"], before)
-        self.assertEqual(self.req("POST", "/manual-deposits", {**body, "amount": 301}).status_code, 409)
+        self.assertEqual(self.req("POST", "/manual-deposits", {**body, "amount": 3001}).status_code, 409)
         # A deliberate new declaration is independent of the preceding one.
         another = self.req("POST", "/manual-deposits", {**body, "client_request_id": uid()})
         self.assertEqual(another.status_code, 200, another.json)
@@ -47,7 +47,7 @@ class ManualChannelsTests(fixtures.PlatformTestCase):
         for _ in range(2):
             approved = self.req("POST", path, {"decision": "approve", "funds_received": True}, client=admin)
             self.assertEqual(approved.status_code, 200, approved.json)
-        self.assertEqual(self.req("GET", "/me").json["balance"], before + 300)
+        self.assertEqual(self.req("GET", "/me").json["balance"], before + 3000)
         # One settled request plus the other pending declaration, no double row.
         history = self.req("GET", "/transaction-history?kind=deposit").json
         self.assertEqual(history["total"], 2, history)
@@ -60,19 +60,19 @@ class ManualChannelsTests(fixtures.PlatformTestCase):
         channel_id = self.channel_fixture("+229")
         before = self.req("GET", "/me").json["balance"]
         created = self.req("POST", "/manual-deposits", {
-            "client_request_id": uid(), "channel_id": channel_id, "amount": 300,
+            "client_request_id": uid(), "channel_id": channel_id, "amount": 3000,
             "payer_phone": account["phone"]})
         self.assertEqual(created.status_code, 200, created.json)
         legacy_reference = f"MANUAL-REQUEST:{created.json['id']}"
         with fixtures.transaction() as conn:
-            fixtures.approve_deposit(conn, account["id"], 300, legacy_reference,
+            fixtures.approve_deposit(conn, account["id"], 3000, legacy_reference,
                                      "manual", admin="isolated-legacy-test")
         admin = self.admin()
         for _ in range(2):
             approved = self.req("POST", f"/admin/manual-deposits/{created.json['id']}",
                                 {"decision": "approve", "funds_received": True}, client=admin)
             self.assertEqual(approved.status_code, 200, approved.json)
-        self.assertEqual(self.req("GET", "/me").json["balance"], before + 300)
+        self.assertEqual(self.req("GET", "/me").json["balance"], before + 3000)
         self.assertEqual(self.req("GET", "/transaction-history?kind=deposit").json["total"], 1)
         archive = self.req("GET", "/archive-admin/transaction-history?type=deposit", client=admin).json
         self.assertEqual(archive["total"], 1, archive)
@@ -82,7 +82,7 @@ class ManualChannelsTests(fixtures.PlatformTestCase):
         channel_id = self.channel_fixture("+229")
         for receipt in ("", "AB", 123):
             response = self.req("POST", "/manual-deposits", {
-                "client_request_id": uid(), "channel_id": channel_id, "amount": 300,
+                "client_request_id": uid(), "channel_id": channel_id, "amount": 3000,
                 "payer_phone": account["phone"], "receipt_reference": receipt})
             self.assertEqual(response.status_code, 400, response.json)
 

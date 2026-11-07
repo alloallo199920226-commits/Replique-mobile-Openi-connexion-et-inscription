@@ -887,7 +887,7 @@ components:
       required: [client_request_id, amount, operator, payer_phone]
       properties:
         client_request_id: { type: string, format: uuid }
-        amount: { type: integer, minimum: 500, maximum: 500000000 }
+        amount: { type: integer, minimum: 3000, maximum: 500000000 }
         operator: { type: string }
         payer_phone: { type: string }
     PaymentRetryInput:
@@ -1013,7 +1013,7 @@ components:
       required: [client_request_id, amount, channel_id, payer_phone]
       properties:
         client_request_id: {type: string, format: uuid}
-        amount: {type: integer, minimum: 300, maximum: 500000000}
+        amount: {type: integer, minimum: 3000, maximum: 500000000}
         channel_id: {type: string, format: uuid}
         payer_phone: {type: string}
         receipt_reference: {type: [string, "null"], minLength: 3, maxLength: 160}
