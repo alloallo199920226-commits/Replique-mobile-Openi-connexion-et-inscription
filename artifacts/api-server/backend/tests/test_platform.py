@@ -895,8 +895,8 @@ class PlatformTests(PlatformTestCase):
         from backend.policy import withdrawal_window_open
         operator = self.admin()
         with transaction() as conn:
-            zone = ZoneInfo("Africa/Casablanca")
-            for hour, expected in ((9, False), (10, True), (17, True), (18, False)):
+            zone = ZoneInfo("Africa/Lagos")
+            for hour, expected in ((9, False), (10, True), (17, True), (18, True), (23, True), (0, False)):
                 self.assertEqual(withdrawal_window_open(conn, datetime(2026, 10, 20, hour, tzinfo=zone)), expected)
         self.assertEqual(self.req("PATCH", "/archive-admin/withdraw-override", {"mode": "closed"}, client=operator).status_code, 200)
         with transaction() as conn:

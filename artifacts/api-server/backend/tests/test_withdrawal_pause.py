@@ -18,7 +18,7 @@ class WithdrawalPauseTests(fixtures.PlatformTestCase):
                 (self.local(22, 23, 59), True),
                 (self.local(23, 0), False),
                 (self.local(23, 10), True),
-                (self.local(23, 18), False),
+                (self.local(23, 18), True),
             ):
                 with self.subTest(instant=instant):
                     self.assertEqual(withdrawal_window_open(conn, instant), expected)
@@ -66,7 +66,7 @@ class WithdrawalPauseTests(fixtures.PlatformTestCase):
                 (self.local(23, 0), False),
                 (self.local(23, 9, 59), False),
                 (self.local(23, 10), True),
-                (self.local(23, 18), False),
+                (self.local(23, 18), True),
             ):
                 with self.subTest(instant=instant):
                     self.assertEqual(withdrawal_window_open(conn, instant), expected)
@@ -79,3 +79,23 @@ class WithdrawalPauseTests(fixtures.PlatformTestCase):
             self.assertFalse(withdrawal_window_open(conn, self.local(22, 20, 36)))
             conn.execute("UPDATE op_console_state SET value='open' WHERE key='withdrawal_window'")
             self.assertTrue(withdrawal_window_open(conn, self.local(22, 20, 36)))
+
+    def test_nigeria_daily_boundaries_and_utc_conversion(self):
+        self.assertEqual(WITHDRAWAL_ZONE.key, "Africa/Lagos")
+        with transaction() as conn:
+            for instant, expected in (
+                (datetime(2026, 11, 7, 8, 59, 59, tzinfo=timezone.utc), False),
+                (datetime(2026, 11, 7, 9, 0, 0, tzinfo=timezone.utc), True),
+                (datetime(2026, 11, 7, 17, 0, 0, tzinfo=timezone.utc), True),
+                (datetime(2026, 11, 7, 22, 59, 59, tzinfo=timezone.utc), True),
+                (datetime(2026, 11, 7, 23, 0, 0, tzinfo=timezone.utc), False),
+                (datetime(2026, 11, 8, 8, 59, 59, tzinfo=timezone.utc), False),
+                (datetime(2026, 11, 8, 9, 0, 0, tzinfo=timezone.utc), True),
+            ):
+                with self.subTest(instant=instant):
+                    self.assertEqual(withdrawal_window_open(conn, instant), expected)
+                    self.assertEqual(withdrawal_window_open(conn, instant.astimezone(WITHDRAWAL_ZONE)), expected)
+        message = withdrawal_closed_message(datetime(2026, 11, 7, 0, tzinfo=WITHDRAWAL_ZONE))
+        self.assertIn("10 h à 00 h", message)
+        self.assertIn("Nigeria", message)
+        self.assertIn("Africa/Lagos", message)

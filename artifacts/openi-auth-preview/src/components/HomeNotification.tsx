@@ -12,7 +12,7 @@ const CARDS: { title: string; body: string; Icon: typeof Users }[] = [
   { title: 'Bonus de bienvenue de 1,500 FCFA et commissions d’équipe de 40 % (niveau 1), 2 % (niveau 2) et 1 % (niveau 3) :', body: 'le bonus est crédité à l’inscription ; les commissions s’appliquent uniquement au premier dépôt approuvé de chaque membre. Les achats de produits ne génèrent aucune commission.', Icon: Users },
   { title: 'Bonus de présence quotidienne :', body: '200 FCFA, une fois par jour (jour UTC).', Icon: CalendarDays },
   { title: 'Vous pouvez acheter plusieurs produits.', body: 'Le premier revenu est versé après 24 heures complètes d’activation, puis toutes les 24 heures selon la durée et le revenu quotidien enregistrés sur la fiche du produit. Les revenus cessent à la fin de sa validité.', Icon: ShoppingCart },
-  { title: 'Retrait : minimum 1 500 FCFA, frais de 20 %.', body: 'Horaires normaux : 10 h–18 h, heure de Casablanca. Le montant est retenu, puis versé manuellement après vérification. Contactez le service client en cas de problème.', Icon: WalletCards },
+  { title: 'Retrait : minimum 1 500 FCFA, frais de 20 %.', body: 'Horaires normaux : 10 h–00 h (minuit), heure du Nigeria (UTC+1). Le montant est retenu, puis versé manuellement après vérification. Contactez le service client en cas de problème.', Icon: WalletCards },
 ];
 
 function Cta({ href, cls, icon, label, id }: { href: string; cls: string; icon: React.ReactNode; label: string; id: string }) {

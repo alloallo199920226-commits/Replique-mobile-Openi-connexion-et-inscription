@@ -137,7 +137,7 @@ export default function AthlonWithdraw(props: Props) {
           <li>Le montant demandé est retenu immédiatement sur votre solde ; le versement est effectué manuellement après vérification par un administrateur.</li>
           <li>Si la demande est rejetée, la totalité des fonds est restituée à votre solde.</li>
           <li>Un produit acheté encore valide ou un VIP administratif actif est nécessaire avant tout retrait.</li>
-          <li>Horaires normaux : de 10 h à 18 h, heure de Casablanca (Africa/Casablanca), sauf ouverture ou fermeture exceptionnelle par l’administration.</li>
+          <li>Horaires normaux : de 10 h à 00 h (minuit), heure du Nigeria (Africa/Lagos, UTC+1), sauf ouverture ou fermeture exceptionnelle par l’administration.</li>
         </ol>
       </section>
       <footer className="aw-page-foot"><span>ATHLON WORLD</span><span>ENDURANCE • PERFORMANCE • FAIR PLAY</span></footer>

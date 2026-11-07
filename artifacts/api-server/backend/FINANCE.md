@@ -40,7 +40,7 @@
   Aucun plafond commercial de montant ni limite de nombre de demandes :
   le solde disponible couvre chaque réservation, même en concurrence.
   Frais = montant × 20 // 100 ; net = montant − frais. Horaires normaux :
-  10 h–18 h, Africa/Casablanca, sauf dérogation administrative auditée.
+  10 h–00 h (minuit), heure du Nigeria (Africa/Lagos, UTC+1), sauf dérogation administrative auditée.
   Les demandes déjà enregistrées conservent leur net et leurs frais initiaux.
   Le montant brut est réservé dès la demande. Pas de rendement additionnel.
   Le compteur « Retiré » n'inclut que les retraits effectivement confirmés,
