@@ -10,7 +10,7 @@ class SiteContactsTests(fixtures.PlatformTestCase):
         self.assertEqual(config["site"], SITE_CONTACTS)
         self.assertEqual(config["site"]["support_url"], "https://t.me/Atlhonworld")
         self.assertEqual(config["site"]["whatsapp_url"],
-                         "https://chat.whatsapp.com/LkpOgjNReS5DIhLPV48Sgz?s=cl&p=i&mlu=4&ilr=4&iam=2")
+                         "https://whatsapp.com/channel/0029VbE5JWx2P59bOUNizy14")
         self.assertEqual(config["site"]["telegram_group_url"], "https://t.me/+7UaoPOhEzNRhYTVk")
 
     def test_saved_legacy_contacts_are_updated_without_losing_other_settings(self):
@@ -22,7 +22,7 @@ class SiteContactsTests(fixtures.PlatformTestCase):
             self.assertEqual(site[field], expected)
         self.assertEqual(site["about_text"], "Texte conservé")
 
-    def test_saved_previous_whatsapp_channel_is_replaced_with_group(self):
+    def test_saved_previous_whatsapp_group_is_replaced_with_channel(self):
         with transaction() as conn:
             conn.execute("INSERT INTO op_resources(id,kind,data,active) VALUES(%s,'settings',%s,true)",
                          (uid(), Jsonb({"whatsapp_url": PREVIOUS_WHATSAPP_URL})))
