@@ -100,9 +100,9 @@ Le contrat est implémenté dans le serveur ; l'ancienne configuration
 `SONARAPAY_CONTRACT` n'est plus utilisée.
 
 Le client choisit un opérateur compatible avec le pays de son compte.
-Le Niger reste exclusivement manuel. Wave Côte d’Ivoire reste manuel ;
+Le Niger et le Burkina Faso restent exclusivement manuels. Wave Côte d’Ivoire reste manuel ;
 Orange, MTN et Moov Côte d’Ivoire sont disponibles en direct. Le Bénin,
-le Togo, le Burkina Faso et le Cameroun utilisent les opérateurs du catalogue
+le Togo et le Cameroun utilisent les opérateurs du catalogue
 documenté. Le Cameroun utilise XAF, les autres pays directs XOF.
 
 Une réponse `requiresOtp: true` ne crée pas de paiement. Le serveur renvoie

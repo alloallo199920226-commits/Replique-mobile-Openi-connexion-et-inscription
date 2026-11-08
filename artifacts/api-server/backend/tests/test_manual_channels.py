@@ -7,6 +7,26 @@ class ManualChannelsTests(fixtures.PlatformTestCase):
     channel_fixture = fixtures.PlatformTests.channel_fixture
     parallel_requests = fixtures.PlatformTests.parallel_requests
 
+    def test_burkina_is_manual_only_and_declarations_do_not_credit(self):
+        account = self.register("+226")
+        self.assertEqual(self.req("GET", "/sonarapay/operators").json, [])
+        for operator in ("orange_bf", "moov_bf", "telecel_bf"):
+            response = self.req("POST", "/sonarapay/payments", {
+                "client_request_id": uid(), "amount": 3000,
+                "operator": operator, "payer_phone": account["phone"],
+            })
+            self.assertEqual(response.status_code, 403, response.json)
+            self.assertEqual(response.json["code"], "manual_only")
+        channel_id = self.channel_fixture("+226")
+        before = self.req("GET", "/me").json["balance"]
+        response = self.req("POST", "/manual-deposits", {
+            "client_request_id": uid(), "channel_id": channel_id,
+            "amount": 3000, "payer_phone": account["phone"],
+        })
+        self.assertEqual(response.status_code, 200, response.json)
+        self.assertEqual(response.json["status"], "pending")
+        self.assertEqual(self.req("GET", "/me").json["balance"], before)
+
     def test_declaration_without_receipt_is_pending_idempotent_and_visible(self):
         account = self.register("+229")
         channel_id = self.channel_fixture("+229")
