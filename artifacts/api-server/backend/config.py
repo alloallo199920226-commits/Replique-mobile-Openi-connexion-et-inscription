@@ -14,7 +14,7 @@ ATTENDANCE_BONUS = 200
 MIN_DEPOSIT = 3000
 MAX_DEPOSIT = 500_000_000
 SITE_CONTACTS = {
-    "whatsapp_url": "https://whatsapp.com/channel/0029VbE5JWx2P59bOUNizy14",
+    "whatsapp_url": "https://chat.whatsapp.com/LkpOgjNReS5DIhLPV48Sgz?s=cl&p=i&mlu=4&ilr=4&iam=2",
     "telegram_group_url": "https://t.me/+7UaoPOhEzNRhYTVk",
     "support_url": "https://t.me/Atlhonworld",
 }
@@ -23,6 +23,7 @@ LEGACY_SITE_CONTACTS = {
     "telegram_group_url": "https://t.me/+XOacpQ_6H0c1OGQ0",
     "support_url": "https://t.me/Oepniworld",
 }
+PREVIOUS_WHATSAPP_URL = "https://whatsapp.com/channel/0029VbE5JWx2P59bOUNizy14"
 OPERATORS = ["mtn_bj", "moov_bj", "celtiis_bj"]
 SONARAPAY_ENABLED = True  # Owner selected SDK Payin; a server-side key is still required.
 DISABLED = [

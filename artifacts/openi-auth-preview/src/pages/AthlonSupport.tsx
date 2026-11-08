@@ -135,7 +135,7 @@ export default function AthlonSupport({ loading, error, retry, site }: AthlonSup
 
         <section className="atsu-contacts" aria-label="Contacter ATHLON WORLD">
           <ContactCard href={site?.support_url} kind="telegram" label={supportHandle ? `@${supportHandle}` : 'Assistance sur Telegram'} description="Assistance rapide sur Telegram" testId="link-support-url" />
-          <ContactCard href={site?.whatsapp_url} kind="whatsapp" label="Chaîne WhatsApp officielle" description="Recevez nos actualités et assistance" testId="link-support-whatsapp" />
+          <ContactCard href={site?.whatsapp_url} kind="whatsapp" label="Groupe WhatsApp officiel" description="Recevez nos actualités et assistance" testId="link-support-whatsapp" />
           <ContactCard href={site?.telegram_group_url} kind="telegram" label="Communauté Telegram officielle" description="Échangez avec la communauté Athlon World" testId="link-telegram-group" />
           {site?.telegram_channel_url && <ContactCard href={site.telegram_channel_url} kind="telegram" label="Chaîne Telegram officielle" description="Suivez les actualités ATHLON WORLD" testId="link-telegram-channel" />}
         </section>

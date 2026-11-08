@@ -15,7 +15,7 @@ from .archive_admin import api as archive_admin_routes
 from .finance import api as finance_routes
 from .rewards import start_reward_reconciler
 from .sonarapay import api as payment_routes, configured, start_reconciler
-from .config import BONUS, MIN_DEPOSIT, MAX_DEPOSIT, RATES, DISABLED, SITE_CONTACTS, LEGACY_SITE_CONTACTS, admin_path
+from .config import BONUS, MIN_DEPOSIT, MAX_DEPOSIT, RATES, DISABLED, SITE_CONTACTS, LEGACY_SITE_CONTACTS, PREVIOUS_WHATSAPP_URL, admin_path
 from .errors import ApiError, require
 from .db import transaction, row
 
@@ -88,6 +88,8 @@ def config():
     for field, previous in LEGACY_SITE_CONTACTS.items():
         if site.get(field) == previous:
             site[field] = SITE_CONTACTS[field]
+    if site.get("whatsapp_url") == PREVIOUS_WHATSAPP_URL:
+        site["whatsapp_url"] = SITE_CONTACTS["whatsapp_url"]
     return jsonify({"bonus": BONUS, "min_deposit": MIN_DEPOSIT, "max_deposit": MAX_DEPOSIT,
                     "rates": RATES, "sonar_configured": configured(), "admin_path": admin_path(),
                     "site": {k: v for k, v in site.items() if k in public_fields}, "disabled": DISABLED})
