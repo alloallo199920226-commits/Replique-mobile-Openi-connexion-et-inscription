@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from urllib.parse import quote
 import requests
 from flask import Blueprint, jsonify, request
-from .config import MIN_DEPOSIT, SONARAPAY_ENABLED
+from .config import MIN_DEPOSIT, SONARAPAY_ENABLED, MANUAL_DEPOSITS_ONLY
 from .db import transaction, row, rows, lock, uid
 from .errors import ApiError, require, identifier, money
 from .security import require_user, normalize, digest, throttle
@@ -165,7 +165,7 @@ def process_payment(payment_id, retry=False, otp=None, confirm_key_rotation=Fals
         if not configured():
             return public_payment(p)
         if not p["reference"]:
-            permitted = any(p["country_code"] == country and p["operator"] in dict(choices)
+            permitted = not MANUAL_DEPOSITS_ONLY and any(p["country_code"] == country and p["operator"] in dict(choices)
                             for country, _, choices in COUNTRY_OPERATORS.values())
             if not permitted:
                 updated = row(conn, """UPDATE op_payment_requests SET status='review',error_code='manual_only',
@@ -246,7 +246,7 @@ def process_payment(payment_id, retry=False, otp=None, confirm_key_rotation=Fals
 @api.get("/sonarapay/operators")
 def operators():
     user = require_user()
-    if not configured():
+    if MANUAL_DEPOSITS_ONLY or not configured():
         return jsonify([])
     settings = COUNTRY_OPERATORS.get(user["country"])
     if settings is None:
@@ -265,6 +265,7 @@ def list_payments():
 @api.post("/sonarapay/payments")
 def create_payment():
     user, data = require_user(), request.get_json()
+    require(not MANUAL_DEPOSITS_ONLY, "Les dépôts sont exclusivement manuels pour tous les pays.", 403, "manual_only")
     require(configured(), "SonaraPay non configuré : clé API SDK requise.", 503, "sonarapay_not_configured")
     amount = money(data.get("amount"))
     operator = data.get("operator")

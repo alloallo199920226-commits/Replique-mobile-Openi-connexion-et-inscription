@@ -1,11 +1,33 @@
 """Manual app payments must not require a USSD template."""
 from . import test_platform as fixtures
 from backend.db import uid
+from backend.config import COUNTRIES
 
 
 class ManualChannelsTests(fixtures.PlatformTestCase):
     channel_fixture = fixtures.PlatformTests.channel_fixture
     parallel_requests = fixtures.PlatformTests.parallel_requests
+
+    def test_every_country_uses_manual_deposits(self):
+        for country in COUNTRIES:
+            with self.subTest(country=country["code"]):
+                account = self.register(country["code"])
+                self.assertEqual(self.req("GET", "/sonarapay/operators").json, [])
+                response = self.req("POST", "/sonarapay/payments", {
+                    "client_request_id": uid(), "amount": 3000,
+                    "operator": "mtn_bj", "payer_phone": account["phone"],
+                })
+                self.assertEqual(response.status_code, 403, response.json)
+                self.assertEqual(response.json["code"], "manual_only")
+                channel_id = self.channel_fixture(country["code"])
+                before = self.req("GET", "/me").json["balance"]
+                response = self.req("POST", "/manual-deposits", {
+                    "client_request_id": uid(), "channel_id": channel_id,
+                    "amount": 3000, "payer_phone": account["phone"],
+                })
+                self.assertEqual(response.status_code, 200, response.json)
+                self.assertEqual(response.json["status"], "pending")
+                self.assertEqual(self.req("GET", "/me").json["balance"], before)
 
     def test_burkina_is_manual_only_and_declarations_do_not_credit(self):
         account = self.register("+226")

@@ -67,8 +67,9 @@ class ExplicitRetryTests(unittest.TestCase):
                        error_code="provider_rejected", created_at=datetime.now(timezone.utc))
         return {**payment, **overrides}
 
-    def run_request(self, payment, retry, confirm=False, otp=None):
+    def run_request(self, payment, retry, confirm=False, otp=None, manual_only=False):
         with patch.object(sp, "transaction") as transaction, \
+                patch.object(sp, "MANUAL_DEPOSITS_ONLY", manual_only), \
                 patch.object(sp, "row", return_value=payment), \
                 patch.object(sp, "configured", return_value=True), \
                 patch.object(sp, "sdk_key", return_value="synthetic-test-key"), \
@@ -85,6 +86,21 @@ class ExplicitRetryTests(unittest.TestCase):
                                         confirm_key_rotation=confirm)
             self.audit_calls = list(audit.call_args_list)
             return result, list(provider.call_args_list), settle.call_count
+
+    def test_manual_mode_blocks_unsent_attempts_even_with_retry_consent(self):
+        for overrides in ({}, {"status": "otp_required"}, {"key_fingerprint": "previous-key"}):
+            with self.subTest(overrides=overrides):
+                _, calls, settled = self.run_request(
+                    self.payment(**overrides), retry=True, confirm=True, manual_only=True)
+                self.assertEqual(calls, [])
+                self.assertEqual(settled, 0)
+
+    def test_manual_mode_preserves_verification_of_existing_provider_reference(self):
+        _, calls, settled = self.run_request(
+            self.payment(reference="existing-reference"), retry=True, manual_only=True)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0].args[0], "GET")
+        self.assertEqual(settled, 1)
 
     def test_explicit_retry_after_three_attempts_keeps_original_key_and_payload(self):
         for attempts in (3, 4, 20):

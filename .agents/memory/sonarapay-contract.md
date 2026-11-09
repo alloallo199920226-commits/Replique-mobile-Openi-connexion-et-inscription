@@ -51,11 +51,11 @@ User-facing automatic-payment references should be stable `TXN…` display alias
 
 **How to apply:** Keep original references for API requests, reconciliation, credits and administration; display aliases are not security credentials. Preserve the dedicated manual routes for Niger, Burkina Faso and Wave Côte d’Ivoire rather than disabling those operators.
 
-Les dépôts du Burkina Faso sont exclusivement manuels.
+Les nouveaux dépôts de tous les pays sont exclusivement manuels.
 
-**Why:** L’utilisateur a demandé « Met moi le Burkina sur manuel ».
+**Why:** Après le Burkina Faso, l’utilisateur a demandé « Met moi tout les pays sur manuel ».
 
-**How to apply:** Ne pas proposer ni initier de nouveaux paiements automatiques pour le Burkina Faso. Utiliser les coordonnées marchandes configurées dans l’administration ; ne jamais inventer de compte de réception. Préserver la vérification des paiements automatiques antérieurs ayant déjà une référence prestataire.
+**How to apply:** Ne pas proposer ni initier de nouveaux paiements automatiques, quel que soit le pays. Utiliser les coordonnées marchandes configurées dans l’administration ; ne jamais inventer de compte de réception. Préserver la vérification des paiements automatiques antérieurs ayant déjà une référence prestataire.
 
 Return the customer to the home page 10 seconds after an automatic payment is credited or definitively fails.
 

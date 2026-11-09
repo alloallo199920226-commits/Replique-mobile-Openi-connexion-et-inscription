@@ -99,11 +99,12 @@ Le guide SDK fourni définit les champs `amount`, `currency`, `countryCode`,
 Le contrat est implémenté dans le serveur ; l'ancienne configuration
 `SONARAPAY_CONTRACT` n'est plus utilisée.
 
-Le client choisit un opérateur compatible avec le pays de son compte.
-Le Niger et le Burkina Faso restent exclusivement manuels. Wave Côte d’Ivoire reste manuel ;
-Orange, MTN et Moov Côte d’Ivoire sont disponibles en direct. Le Bénin,
-le Togo et le Cameroun utilisent les opérateurs du catalogue
-documenté. Le Cameroun utilise XAF, les autres pays directs XOF.
+Tous les nouveaux dépôts sont exclusivement manuels, pour tous les pays.
+Les utilisateurs choisissent un compte marchand actif configuré pour leur pays
+dans l’administration. Aucun crédit n’est accordé avant validation administrative.
+Le catalogue et le transport SonaraPay sont conservés pour vérifier les paiements
+automatiques antérieurs ayant déjà une référence prestataire ; aucune nouvelle
+initiation automatique ni relance sans référence n’est autorisée.
 
 Une réponse `requiresOtp: true` ne crée pas de paiement. Le serveur renvoie
 le code USSD au client, puis répète la même création avec la même clé
