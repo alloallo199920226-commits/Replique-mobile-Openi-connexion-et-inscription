@@ -26,7 +26,7 @@ LEGACY_SITE_CONTACTS = {
 PREVIOUS_WHATSAPP_URL = "https://chat.whatsapp.com/LkpOgjNReS5DIhLPV48Sgz?s=cl&p=i&mlu=4&ilr=4&iam=2"
 OPERATORS = ["mtn_bj", "moov_bj", "celtiis_bj"]
 SONARAPAY_ENABLED = True  # Owner selected SDK Payin; a server-side key is still required.
-MANUAL_DEPOSITS_ONLY = True  # New deposits in every country require administrative verification.
+MANUAL_DEPOSITS_ONLY = False  # Use automatic collection wherever the provider supports it.
 DISABLED = [
     "blog", "support_requests", "individual_notifications", "password_recovery",
 ]

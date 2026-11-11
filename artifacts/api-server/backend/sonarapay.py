@@ -24,6 +24,7 @@ COUNTRY_OPERATORS = {
     "+229": ("BJ", "XOF", (("mtn_bj", "MTN Mobile Money"), ("moov_bj", "Moov Money"), ("celtiis_bj", "Celtiis Cash"))),
     "+228": ("TG", "XOF", (("tmoney_tg", "T-Money (Togocom)"), ("moov_tg", "Moov Money (Flooz)"))),
     "+225": ("CI", "XOF", (("orange_ci", "Orange Money"), ("mtn_ci", "MTN Mobile Money"), ("moov_ci", "Moov Money"))),
+    "+226": ("BF", "XOF", (("orange_bf", "Orange Money"), ("moov_bf", "Moov Money"), ("telecel_bf", "Telecel Cash"))),
     "+237": ("CM", "XAF", (("mtn_cm", "MTN Mobile Money"), ("orange_cm", "Orange Money"))),
 }
 

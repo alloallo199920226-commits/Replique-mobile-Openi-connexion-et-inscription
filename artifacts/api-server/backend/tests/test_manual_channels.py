@@ -2,13 +2,16 @@
 from . import test_platform as fixtures
 from backend.db import uid
 from backend.config import COUNTRIES
+from backend import sonarapay
+from unittest.mock import patch
 
 
 class ManualChannelsTests(fixtures.PlatformTestCase):
     channel_fixture = fixtures.PlatformTests.channel_fixture
     parallel_requests = fixtures.PlatformTests.parallel_requests
 
-    def test_every_country_uses_manual_deposits(self):
+    @patch.object(sonarapay, "MANUAL_DEPOSITS_ONLY", True)
+    def test_every_country_uses_manual_deposits_when_forced(self):
         for country in COUNTRIES:
             with self.subTest(country=country["code"]):
                 account = self.register(country["code"])
@@ -29,16 +32,40 @@ class ManualChannelsTests(fixtures.PlatformTestCase):
                 self.assertEqual(response.json["status"], "pending")
                 self.assertEqual(self.req("GET", "/me").json["balance"], before)
 
-    def test_burkina_is_manual_only_and_declarations_do_not_credit(self):
+    def test_automatic_country_catalog_is_restored(self):
+        expected = {
+            "+229": {"mtn_bj", "moov_bj", "celtiis_bj"},
+            "+228": {"tmoney_tg", "moov_tg"},
+            "+225": {"orange_ci", "mtn_ci", "moov_ci"},
+            "+226": {"orange_bf", "moov_bf", "telecel_bf"},
+            "+237": {"mtn_cm", "orange_cm"},
+            "+227": set(),
+        }
+        self.assertFalse(sonarapay.MANUAL_DEPOSITS_ONLY)
+        for country, operators in expected.items():
+            with self.subTest(country=country):
+                account = self.register(country)
+                self.assertEqual(
+                    {choice["id"] for choice in self.req("GET", "/sonarapay/operators").json},
+                    operators)
+                with patch.object(sonarapay, "process_payment", return_value={"status": "pending"}) as process:
+                    for operator in sorted(operators):
+                        response = self.req("POST", "/sonarapay/payments", {
+                            "client_request_id": uid(), "amount": 3000,
+                            "operator": operator, "payer_phone": account["phone"],
+                        })
+                        self.assertEqual(response.status_code, 201, response.json)
+                    self.assertEqual(process.call_count, len(operators))
+                if not operators:
+                    response = self.req("POST", "/sonarapay/payments", {
+                        "client_request_id": uid(), "amount": 3000,
+                        "operator": "airtel_ne", "payer_phone": account["phone"],
+                    })
+                    self.assertEqual(response.status_code, 403, response.json)
+                    self.assertEqual(response.json["code"], "manual_only")
+
+    def test_burkina_manual_declarations_remain_available_and_do_not_credit(self):
         account = self.register("+226")
-        self.assertEqual(self.req("GET", "/sonarapay/operators").json, [])
-        for operator in ("orange_bf", "moov_bf", "telecel_bf"):
-            response = self.req("POST", "/sonarapay/payments", {
-                "client_request_id": uid(), "amount": 3000,
-                "operator": operator, "payer_phone": account["phone"],
-            })
-            self.assertEqual(response.status_code, 403, response.json)
-            self.assertEqual(response.json["code"], "manual_only")
         channel_id = self.channel_fixture("+226")
         before = self.req("GET", "/me").json["balance"]
         response = self.req("POST", "/manual-deposits", {

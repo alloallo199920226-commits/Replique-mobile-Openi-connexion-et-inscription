@@ -135,7 +135,7 @@ export default function AthlonRecharge({
         </div>
         <ol className="atrc-instructions">
           <li>Montant minimum : {number(min)} FCFA.</li>
-          <li>Les dépôts sont manuels pour tous les pays. Effectuez le transfert aux coordonnées affichées, puis cliquez sur « Obtenir le résultat ». Le solde est crédité après vérification par un administrateur.</li>
+          <li>Paiement direct : le solde n’est crédité qu’après confirmation vérifiée par le serveur. Paiement manuel : crédit après vérification par un administrateur.</li>
         </ol>
         <Link href="/recharge/history" className="atrc-history-link" data-testid="link-recharge-history-text">
           <FileText size={22} /><strong>Historique de recharge</strong><ChevronRight size={21} />
