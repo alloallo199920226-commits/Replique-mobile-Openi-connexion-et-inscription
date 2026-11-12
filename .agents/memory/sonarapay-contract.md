@@ -49,13 +49,13 @@ User-facing automatic-payment references should be stable `TXN…` display alias
 
 **Why:** The user explicitly requested frontend-only reference masking and removal of the manual option from automatic-payment screens.
 
-**How to apply:** Keep original references for API requests, reconciliation, credits and administration; display aliases are not security credentials. Preserve the dedicated manual routes for Niger, Burkina Faso and Wave Côte d’Ivoire rather than disabling those operators.
+**How to apply:** Keep original references for API requests, reconciliation, credits and administration; display aliases are not security credentials. Preserve the dedicated manual routes for Niger and Wave Côte d’Ivoire rather than disabling those operators.
 
-Le Burkina Faso utilise exclusivement le flux manuel. Le flux automatique reste actif pour les autres pays et opérateurs compatibles ; le Niger et Wave Côte d’Ivoire restent manuels.
+Le Burkina Faso utilise de nouveau le flux automatique, comme les autres pays et opérateurs compatibles ; le Niger et Wave Côte d’Ivoire restent manuels.
 
-**Why:** Après avoir rétabli le flux automatique général, l’utilisateur a demandé « Met moi le Burkina sur le flux manuel ».
+**Why:** L’utilisateur a remplacé sa demande de passer le Burkina en manuel par « Remet ça sur automatique de nouveau ».
 
-**How to apply:** Exclure le Burkina Faso du catalogue automatique sans modifier les autres pays. Préserver les demandes existantes et leur vérification ; ne pas inventer d’identifiant opérateur ni de coordonnées marchandes.
+**How to apply:** Inclure le Burkina Faso dans le catalogue automatique sans modifier les autres pays. Préserver les demandes existantes et leur vérification ; ne pas inventer d’identifiant opérateur ni de coordonnées marchandes.
 
 Return the customer to the home page 10 seconds after an automatic payment is credited or definitively fails.
 
