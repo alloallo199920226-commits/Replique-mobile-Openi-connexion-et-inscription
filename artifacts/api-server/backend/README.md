@@ -99,9 +99,10 @@ Le guide SDK fourni définit les champs `amount`, `currency`, `countryCode`,
 Le contrat est implémenté dans le serveur ; l'ancienne configuration
 `SONARAPAY_CONTRACT` n'est plus utilisée.
 
-Le flux automatique est activé pour le Bénin, le Togo, la Côte d’Ivoire,
-le Burkina Faso et le Cameroun, avec les opérateurs du catalogue documenté.
-Le Niger et Wave Côte d’Ivoire conservent leur parcours manuel d’origine.
+Le flux automatique est activé pour le Bénin, le Togo, la Côte d’Ivoire
+et le Cameroun, avec les opérateurs du catalogue documenté.
+Le Burkina Faso utilise exclusivement le flux manuel ; le Niger et Wave
+Côte d’Ivoire conservent leur parcours manuel d’origine.
 Le Cameroun utilise XAF, les autres pays directs XOF.
 Les demandes manuelles déjà enregistrées restent disponibles à la validation
 administrative ; le changement de parcours ne crédite ni ne supprime ces demandes.

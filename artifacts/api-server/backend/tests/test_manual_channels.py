@@ -37,7 +37,7 @@ class ManualChannelsTests(fixtures.PlatformTestCase):
             "+229": {"mtn_bj", "moov_bj", "celtiis_bj"},
             "+228": {"tmoney_tg", "moov_tg"},
             "+225": {"orange_ci", "mtn_ci", "moov_ci"},
-            "+226": {"orange_bf", "moov_bf", "telecel_bf"},
+            "+226": set(),
             "+237": {"mtn_cm", "orange_cm"},
             "+227": set(),
         }
@@ -66,6 +66,16 @@ class ManualChannelsTests(fixtures.PlatformTestCase):
 
     def test_burkina_manual_declarations_remain_available_and_do_not_credit(self):
         account = self.register("+226")
+        self.assertEqual(self.req("GET", "/sonarapay/operators").json, [])
+        with patch.object(sonarapay, "process_payment") as process:
+            for operator in ("orange_bf", "moov_bf", "telecel_bf"):
+                response = self.req("POST", "/sonarapay/payments", {
+                    "client_request_id": uid(), "amount": 3000,
+                    "operator": operator, "payer_phone": account["phone"],
+                })
+                self.assertEqual(response.status_code, 403, response.json)
+                self.assertEqual(response.json["code"], "manual_only")
+            process.assert_not_called()
         channel_id = self.channel_fixture("+226")
         before = self.req("GET", "/me").json["balance"]
         response = self.req("POST", "/manual-deposits", {
