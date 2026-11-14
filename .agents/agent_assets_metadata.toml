@@ -14,3 +14,17 @@ mtime_ms = 1793916311255
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:3b2e7843-6119-488e-80d2-9e54afab491e/df915250-20eb-4eb2-bd0b-15e8b5513fc8/b8d56737-49a0-4f62-be83-9dc37e3c0ada"
 storage_version_token = "1793916368534530"
 content_type = "text/html"
+
+[[outputs]]
+id = "zhrmmRQPvEEj5DeOKl3g7"
+uri = "file://generated-artifacts/athlon-world-paiement-manuel.zip"
+type = "unspecified"
+title = "ATHLON WORLD — Paiement manuel"
+description = "Code source avec interface, backend, administration, migrations SQL, tests et guide d’installation. Sans secrets ni données utilisateurs."
+logical_id = "1dc82daf-a530-42cb-a10e-4fd39a2a4ba4"
+content_hash = "sha256:3fcbf762974836e1084bd0551d8784a3e917a278577de723848c05dd749393dc"
+size = 6688045
+mtime_ms = 1794664176716
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:3b2e7843-6119-488e-80d2-9e54afab491e/1dc82daf-a530-42cb-a10e-4fd39a2a4ba4/87c2db41-96d7-4ab2-89b7-a57e6aa96be6"
+storage_version_token = "1794664182378334"
+content_type = "application/octet-stream"
